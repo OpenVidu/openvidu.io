@@ -13,6 +13,7 @@ from ovweb.finish import (
     add_lastmod,
     describe_view,
     finish,
+    html_links_to_markdown,
     rewrite_llms_txt,
     site_path_of_export,
     site_path_of_source,
@@ -231,3 +232,30 @@ def test_finish_applies_every_rule(tmp_path):
     assert sitemap.count("<lastmod>") == 1
     assert gzip.decompress((site / "sitemap.xml.gz").read_bytes()).decode() == sitemap
     assert (result.exports_changed, result.views_described, result.pages_dated) == (1, 1, 1)
+
+
+def test_a_titled_bracketed_target_keeps_its_title():
+    text = '[Trial](<https://openvidu.io/account/index.md> "Get a licence")'
+    assert (
+        unbracket_targets(text) == '[Trial](https://openvidu.io/account/index.md "Get a licence")'
+    )
+
+
+def test_an_html_link_in_an_export_becomes_a_markdown_link():
+    text = (
+        '<td>Get one <a href="https://openvidu.io/account/index.md" target="_blank">here </a>.</td>'
+    )
+    assert html_links_to_markdown(text) == (
+        "<td>Get one [here](https://openvidu.io/account/index.md).</td>"
+    )
+
+
+def test_an_html_link_inside_a_code_block_is_left_alone():
+    text = (
+        'See <a href="https://x/a">this</a>.\n\n```html\n<a href="#">Leave</a>\n```\n'
+        '<a href="https://x/b"><strong>B</strong></a>\n'
+    )
+    assert html_links_to_markdown(text) == (
+        'See [this](https://x/a).\n\n```html\n<a href="#">Leave</a>\n```\n'
+        "[<strong>B</strong>](https://x/b)\n"
+    )

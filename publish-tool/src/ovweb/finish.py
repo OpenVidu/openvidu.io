@@ -40,13 +40,46 @@ from .sources import newest_dates, parse_git_log
 
 # -- the Markdown exports ------------------------------------------------------------------------
 
-#: `](<target>)`: an angle-bracketed link target with no whitespace and no `>` inside.
-_BRACKETED_TARGET = re.compile(r"\]\(<([^<>\s]+)>\)")
+#: `](<target>)` or `](<target> "title")`: an angle-bracketed link target with no whitespace
+#: and no `>` inside, optionally followed by a title.
+_BRACKETED_TARGET = re.compile(r'\]\(<([^<>\s]+)>((?:\s+"[^"]*")?)\)')
+
+#: An HTML link inside an export, where its text holds no further link. Zensical's converter keeps
+#: a table it cannot express in Markdown (lists or line breaks in a cell, `colspan`) as raw HTML,
+#: and with it every `<a href>` inside; MkDocs' converter turned those tables into Markdown tables.
+_HTML_LINK = re.compile(r"<a\s[^>]*?href=\"([^\"]+)\"[^>]*>((?:(?!</?a[\s>]).)*?)</a>", re.DOTALL)
 
 
 def unbracket_targets(text: str) -> str:
     """`[x](<https://a/b>)` -> `[x](https://a/b)`; a target with whitespace keeps its brackets."""
-    return _BRACKETED_TARGET.sub(r"](\1)", text)
+    return _BRACKETED_TARGET.sub(r"](\1\2)", text)
+
+
+def html_links_to_markdown(text: str) -> str:
+    """`<a href="https://a/b" target="_blank">x</a>` -> `[x](https://a/b)` in an export.
+
+    The publish rewrites in :mod:`ovweb.rewrite.markdown` (version pinning, `/latest/`, links to
+    exports that do not exist) match Markdown link syntax only, so a link left as HTML would keep
+    whatever URL the versioned build wrote. As Markdown inside an HTML table it is not rendered by
+    a strict CommonMark renderer, but an export is read as text, by assistants, not rendered.
+    """
+
+    def repl(match: re.Match[str]) -> str:
+        label = " ".join(match.group(2).split())
+        return f"[{label}]({html.unescape(match.group(1))})"
+
+    # Code is left exactly as written: a tutorial's HTML sample holds `<a href>` of its own.
+    out, last = [], 0
+    for fence in _FENCE.finditer(text):
+        out.append(_HTML_LINK.sub(repl, text[last : fence.start()]))
+        out.append(fence.group(0))
+        last = fence.end()
+    out.append(_HTML_LINK.sub(repl, text[last:]))
+    return "".join(out)
+
+
+#: A fenced code block, ``` or ~~~, closed by the same fence.
+_FENCE = re.compile(r"^(`{3,}|~{3,})[^\n]*\n.*?^\1[ \t]*$", re.DOTALL | re.MULTILINE)
 
 
 # -- llms.txt --------------------------------------------------------------------------------------
@@ -336,7 +369,7 @@ def finish(
     # Markdown exports: link form.
     for path in site.rglob("index.md"):
         text = path.read_text(encoding="utf-8")
-        updated = unbracket_targets(text)
+        updated = html_links_to_markdown(unbracket_targets(text))
         if updated != text:
             path.write_text(updated, encoding="utf-8")
             result.exports_changed += 1
