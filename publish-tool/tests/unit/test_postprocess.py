@@ -388,6 +388,24 @@ def test_a_past_version_keeps_its_own_llms_txt_and_leaves_the_root_alone(
     assert not (modern_past_tree / "llms.txt").exists()
 
 
+def test_a_past_rebuild_pins_latest_urls_its_sources_print(modern_past_tree, config, report):
+    """`/latest/` leads to the newest version, so an export of an older one must not name it,
+    even where its source prints the URL as an example."""
+    export = modern_past_tree / PAST_VERSION / "docs" / "example.md"
+    export.write_text(
+        "Add `index.md`, as in `https://openvidu.io/latest/docs/getting-started/index.md`.\n",
+        encoding="utf-8",
+    )
+
+    postprocess(
+        modern_past_tree, config=config, version=PAST_VERSION, update_latest=False, report=report
+    )
+
+    assert export.read_text() == (
+        f"Add `index.md`, as in `https://openvidu.io/{PAST_VERSION}/docs/getting-started/index.md`.\n"
+    )
+
+
 def versioned_exports(tree: Path, version: str) -> dict[str, str]:
     return {
         path.relative_to(tree).as_posix(): path.read_text()

@@ -120,9 +120,15 @@ def postprocess(
         if path.suffix != MARKDOWN:
             return rewrite_versioned_file(text, version=version, layout=layout)
         text = rewrite_versioned_markdown(text, version=version, layout=layout)
-        if holds_alias and not is_releases_export(path, version_dir=version_dir, layout=layout):
-            text = point_versioned_markdown_at_latest(text, version=version, layout=layout)
-        return text
+        if is_releases_export(path, version_dir=version_dir, layout=layout):
+            return text
+        if holds_alias:
+            return point_versioned_markdown_at_latest(text, version=version, layout=layout)
+        # A version without the alias must not send a reader to /latest/, which leads to another
+        # version. A `latest` publish pins the superseded version's exports
+        # (`_pin_superseded_exports`); a later `past` rebuild of that version must do the same, or
+        # a literal `/latest/` URL its sources print (an example in inline code) comes back.
+        return pin_versioned_markdown(text, version=version, layout=layout)
 
     changed = 0
     for directory in layout.versioned_pages:
