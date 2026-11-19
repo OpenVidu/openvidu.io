@@ -54,6 +54,21 @@ def executable_for(builder: str) -> str:
     return os.environ.get("OVWEB_MIKE_ZENSICAL", "mike")
 
 
+def run_env(executable: str, extra: dict[str, str] | None = None) -> dict[str, str]:
+    """The environment to run `executable` in: its own directory first on PATH.
+
+    mike runs the builder by name (`mkdocs`/`properdocs`, `zensical`) from PATH, so a mike in
+    another environment — the MkDocs venv of the past branches — must find that environment's
+    builder, not whatever the calling environment has.
+    """
+    environ = {**os.environ, **(extra or {})}
+    resolved = shutil.which(executable)
+    if resolved:
+        directory = str(Path(resolved).parent)
+        environ["PATH"] = os.pathsep.join([directory, environ.get("PATH", "")])
+    return environ
+
+
 class Mike:
     def __init__(
         self,
@@ -95,9 +110,7 @@ class Mike:
         if self.dry_run:
             return
         Mike.require(builder)
-        result = subprocess.run(
-            command, cwd=self.root, check=False, env={**os.environ, **(env or {})}
-        )
+        result = subprocess.run(command, cwd=self.root, check=False, env=run_env(command[0], env))
         if result.returncode != 0:
             raise MikeError(f"`{' '.join(command)}` failed with exit code {result.returncode}")
 

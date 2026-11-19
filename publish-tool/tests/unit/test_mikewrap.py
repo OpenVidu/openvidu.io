@@ -23,3 +23,19 @@ def test_the_executables_can_be_pointed_elsewhere(monkeypatch):
     assert executable_for(MKDOCS) == "mike-mkdocs"
     monkeypatch.setenv("OVWEB_MIKE_MKDOCS", "/opt/mkdocs/bin/mike")
     assert executable_for(MKDOCS) == "/opt/mkdocs/bin/mike"
+
+
+def test_a_mike_from_another_environment_finds_its_own_builder(tmp_path, monkeypatch):
+    from ovweb.mikewrap import run_env
+
+    venv = tmp_path / "mkdocs" / "bin"
+    venv.mkdir(parents=True)
+    mike = venv / "mike"
+    mike.write_text("#!/bin/sh\n")
+    mike.chmod(0o755)
+    monkeypatch.setenv("PATH", "/usr/bin")
+
+    env = run_env(str(mike), {"X": "1"})
+
+    assert env["PATH"].split(":")[0] == str(venv)
+    assert env["X"] == "1"
