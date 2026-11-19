@@ -788,8 +788,10 @@ def _check_root_search_index_uses_latest(
     findings = []
     for page in config.layout.versioned_pages:
         for version in published:
-            needle = f'"location":"/{version}/{page}/'
-            if needle in text:
+            # Material's absolute form, or Zensical's relative one.
+            needles = (f'"location":"/{version}/{page}/', f'"location":"{version}/{page}/')
+            needle = next((n for n in needles if n in text), None)
+            if needle:
                 findings.append(
                     Finding(
                         "root-search-index",
@@ -834,6 +836,8 @@ def _check_search_index_absolute(tree: Path, config: SiteConfig) -> list[Finding
     if not path.is_file():
         return [Finding("search-index", where, "missing")]
     text = fsops.read_text(path)
+    if path.name == "search.json":
+        return _check_relative_root_search_index(text, where, config)
     findings = []
     for page in (*config.layout.versioned_pages, *config.layout.non_versioned_pages):
         needle = f'"location":"{page}/'
@@ -844,6 +848,34 @@ def _check_search_index_absolute(tree: Path, config: SiteConfig) -> list[Finding
                     where,
                     f"holds the relative location {needle!r}; the root index is served from / so "
                     "every location must be absolute",
+                )
+            )
+    return findings
+
+
+def _check_relative_root_search_index(text: str, where: str, config: SiteConfig) -> list[Finding]:
+    """Zensical's root index: locations relative to `/`, versioned hits through `latest/`.
+
+    Its theme resolves a hit as `new URL("./" + location, base)`, so an absolute location breaks
+    every result, a `../` climbs above the site root, and a bare `docs/…` hits the unversioned
+    redirect stub instead of the page.
+    """
+    findings = []
+    if '"location":"/' in text or '"location":"http' in text:
+        findings.append(
+            Finding(
+                "search-index", where, "holds an absolute location; Zensical needs them relative"
+            )
+        )
+    if '"location":"../' in text:
+        findings.append(Finding("search-index", where, "holds a location climbing above the root"))
+    for page in config.layout.versioned_pages:
+        if f'"location":"{page}/' in text:
+            findings.append(
+                Finding(
+                    "search-index",
+                    where,
+                    f"sends {page}/ hits to the unversioned stub; they belong under latest/",
                 )
             )
     return findings

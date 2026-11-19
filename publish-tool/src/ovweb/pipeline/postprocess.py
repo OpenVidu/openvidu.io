@@ -41,6 +41,7 @@ from ..report import Reporter
 from ..rewrite import (
     promote_root_sitemap,
     promote_search_index,
+    promote_search_index_relative,
     prune_version_sitemap,
     repair_export_links,
     rewrite_404,
@@ -48,6 +49,7 @@ from ..rewrite import (
     rewrite_non_versioned_file,
     rewrite_promoted_markdown,
     rewrite_search_index,
+    rewrite_search_index_relative,
     rewrite_versioned_file,
     rewrite_versioned_markdown,
     sync_version_sitemap,
@@ -63,7 +65,8 @@ from ..rewrite.markdown import SUFFIX as MARKDOWN
 
 SITEMAP = "sitemap.xml"
 #: Where the search index is: Zensical writes `search.json` at the build root, MkDocs (the past
-#: `X.Y` branches) `search/search_index.json`. Same `"location":` format in both.
+#: `X.Y` branches) `search/search_index.json`. Same `"location":` format in both, but the themes
+#: resolve it differently (see :mod:`ovweb.rewrite.search_index`).
 SEARCH_INDEXES = ("search.json", "search/search_index.json")
 
 
@@ -149,11 +152,11 @@ def postprocess(
 
     # 3. Search index: relative locations become absolute.
     report.step("rewrite-search-index", "Absolutise the search index locations")
+    index = search_index_of(version_dir)
+    # Zensical's theme resolves locations relative to the index; Material's took absolute ones.
+    rule = rewrite_search_index_relative if index.name == "search.json" else rewrite_search_index
     changed = int(
-        fsops.rewrite_single(
-            search_index_of(version_dir),
-            lambda text: rewrite_search_index(text, version=version, layout=layout),
-        )
+        fsops.rewrite_single(index, lambda text: rule(text, version=version, layout=layout))
     )
     result.counts["rewrite-search-index"] = changed
     report.result("rewrite-search-index", files_changed=changed)
@@ -413,11 +416,10 @@ def _promote_search_index(
     """
     report.step("promote-search-index", "Point the root search index at /latest/")
 
+    index = search_index_of(tree)
+    rule = promote_search_index_relative if index.name == "search.json" else promote_search_index
     changed = int(
-        fsops.rewrite_single(
-            search_index_of(tree),
-            lambda text: promote_search_index(text, version=version, layout=config.layout),
-        )
+        fsops.rewrite_single(index, lambda text: rule(text, version=version, layout=config.layout))
     )
 
     result.counts["promote-search-index"] = changed

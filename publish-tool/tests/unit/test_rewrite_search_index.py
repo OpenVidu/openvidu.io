@@ -96,3 +96,34 @@ def test_promotion_leaves_another_version_alone(layout):
     """Only the version being published is repointed."""
     text = '{"location":"/3.4/docs/"}'
     assert promote_search_index(text, version=VERSION, layout=layout) == text
+
+
+# -- Zensical's relative index ---------------------------------------------------------------------
+
+from ovweb.rewrite.search_index import (  # noqa: E402
+    promote_search_index_relative,
+    rewrite_search_index_relative,
+)
+
+ZENSICAL_INDEX = (
+    '{"items":[{"location":""},{"location":"#why"},{"location":"docs/"},'
+    '{"location":"meet/x/#y"},{"location":"pricing/"},{"location":"blog/2026/10/07/post/"}]}'
+)
+
+
+def test_a_version_index_reaches_the_root_pages_one_folder_up(layout):
+    """Zensical resolves `new URL("./" + location, base)` with base `/3.9/` (or `/latest/`)."""
+    assert rewrite_search_index_relative(ZENSICAL_INDEX, version=VERSION, layout=layout) == (
+        '{"items":[{"location":"../"},{"location":"../#why"},{"location":"docs/"},'
+        '{"location":"meet/x/#y"},{"location":"../pricing/"},'
+        '{"location":"../blog/2026/10/07/post/"}]}'
+    )
+
+
+def test_the_root_index_sends_versioned_hits_to_latest(layout):
+    version_index = rewrite_search_index_relative(ZENSICAL_INDEX, version=VERSION, layout=layout)
+    assert promote_search_index_relative(version_index, version=VERSION, layout=layout) == (
+        '{"items":[{"location":""},{"location":"#why"},{"location":"latest/docs/"},'
+        '{"location":"latest/meet/x/#y"},{"location":"pricing/"},'
+        '{"location":"blog/2026/10/07/post/"}]}'
+    )

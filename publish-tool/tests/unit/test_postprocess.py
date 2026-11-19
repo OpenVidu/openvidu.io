@@ -620,12 +620,9 @@ def test_root_search_index_points_at_latest_but_the_version_keeps_its_version(
     root = json.loads((latest_tree / "search.json").read_text())
     version = json.loads((latest_tree / VERSION / "search.json").read_text())
 
-    assert [entry["location"] for entry in root["items"]] == ["/", "/latest/docs/", "/pricing/"]
-    assert [entry["location"] for entry in version["items"]] == [
-        "/",
-        f"/{VERSION}/docs/",
-        "/pricing/",
-    ]
+    # Zensical's index: locations relative to the folder the index is served from.
+    assert [entry["location"] for entry in root["items"]] == ["", "latest/docs/", "pricing/"]
+    assert [entry["location"] for entry in version["items"]] == ["../", "docs/", "../pricing/"]
 
 
 # -- re-publishing an older version ------------------------------------------------------
