@@ -1,11 +1,11 @@
 name: Validate Web
 
-# Fast feedback guard: build the docs with --strict on every PR and on pushes to the
-# main/next branches. --strict turns every MkDocs WARNING (broken relative link, absolute
-# link that can't be resolved against docs_dir, page missing from nav, unrecognized link,
-# etc.) into an error, so broken links are caught before they reach the publish workflow.
-# Anchor issues stay at INFO level (see mkdocs.yml validation.links.anchors) and do not fail
-# the build, because pymdownx.tabbed generates tab anchors that MkDocs's validator can't see.
+# Fast feedback guard: build the docs with Zensical in --strict mode on every PR and on pushes
+# to the main/next branches. --strict turns every warning (a link to a page that does not exist,
+# among others) into an error, so broken links are caught before they reach the publish
+# workflow. `ovweb build` then applies the finishing rules that replaced the MkDocs hooks
+# (publish-tool/src/ovweb/finish.py), which fail on a page listed in llms.txt without a
+# `title` or `description`.
 #
 # This is NOT the real deployed build: the production-only optimize (image compression) and
 # privacy (external-asset self-hosting) plugins are disabled via CI=false, so it runs fast
@@ -19,8 +19,8 @@ on:
       - "shared/**"
       - "overrides/**"
       - "mkdocs.yml"
-      # The build reads publish-tool/ovweb.yaml through mkdocs_hook.py, and the pin check
-      # below reads pyproject.toml, requirements-publish.txt and both Dockerfiles.
+      # The build loads ovweb.mdext and the llmstxt preprocess script from publish-tool/, and
+      # the pin check below reads pyproject.toml, both locks and both Dockerfiles.
       - "publish-tool/**"
       - "Dockerfile"
       - "Dockerfile.mike"
@@ -61,15 +61,16 @@ jobs:
         run: |
           # Lightweight: this is a link/warning check, not the real deployed build, so the
           # production-only optimize + privacy plugins are disabled (CI=false in the build
-          # step). That means the imaging stack (mkdocs-material[imaging], cairo, pngquant)
-          # is not needed here — only the pins that affect link resolution and rendering.
+          # step). That means pngquant is not needed here — only the pins that affect link
+          # resolution and rendering.
           pip install "./publish-tool[validate]"
 
       - name: Check that the pinned versions agree
-        # mkdocs-material is pinned in pyproject.toml and named again as the base-image tag of
-        # both Dockerfiles, and every pin recurs in requirements-publish.txt. They had drifted
-        # to three different values before this check existed, and a different theme version
-        # builds different markup — which the release-notes splice matches on.
+        # Zensical and the other build inputs are pinned in pyproject.toml and named again in
+        # both Dockerfiles and the lock; the MkDocs toolchain of the past branches in its own
+        # extra and lock. They had drifted to three different values before this check existed,
+        # and a different version builds different markup — which the release-notes splice
+        # matches on.
         run: ovweb doctor --pins
 
       - name: Validate the redirect configuration
@@ -78,7 +79,7 @@ jobs:
         run: ovweb redirects check
 
       - name: Lint the authoring conventions
-        # What --strict cannot see: raw-HTML links and images (MkDocs never processes HTML),
+        # What --strict cannot see: raw-HTML links and images (the builder never checks HTML),
         # link form in the files that move at publish, version-pin discipline, and the page
         # composition conventions. Source-based and fast, so it runs before spending minutes
         # on the build. On PRs, additionally: every page the PR removes or renames must be
@@ -103,7 +104,11 @@ jobs:
           # mkdocs.yml). This keeps validation fast and free of flaky external fetches — the
           # real production build runs them in publish-web.yaml.
           CI: "false"
-        run: mkdocs build --strict --site-dir /tmp/mkdocs-strict-validation
+        # Zensical builds into site/ inside the checkout (it has no --site-dir). --no-fetch:
+        # the header's GitHub counts are decoration, not worth an API call per pull request.
+        run: |
+          ovweb build --strict --no-fetch
+          mv site /tmp/mkdocs-strict-validation
 
       - name: Lint the built site
         # The built HTML is the truth the source lint approximates: snippets inlined, templates

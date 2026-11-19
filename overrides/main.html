@@ -6,7 +6,9 @@
     Material shows the bar whenever this block yields any text, so the whitespace trims are
     load-bearing. -#}
 {%- set announce_until = "2026-11-04" -%}
-{%- if build_date_utc.strftime("%Y-%m-%d") < announce_until -%}
+{#- `extra.build_date` is "YYYY-MM-DD UTC", set by ovweb (publish-tool/src/ovweb/buildenv.py).
+    A plain `zensical serve` has none and leaves the bar out. -#}
+{%- if config.extra.build_date and config.extra.build_date[:10] < announce_until -%}
 <div id="announce">
   New: the <a href="/blog/2026/10/07/openvidu-agent-plugin/">OpenVidu Agent Plugin</a>
   brings the official OpenVidu documentation into your AI coding agent.
@@ -140,7 +142,10 @@
 
 {% block scripts %}
 
-{# Owns the lightbox on every page: one gallery per page, theme-aware #}
+{# Owns the lightbox on every page: one gallery per page, theme-aware. Loads before the theme
+   bundle ({{ super() }} below) on purpose: it takes the anchors over before the bundle can bind
+   its own instance, and the vendored library keeps the bundle from fetching one from unpkg. #}
+<script src="{{ 'javascripts/vendor/glightbox.min.js' | url }}"></script>
 <script src="{{ 'javascripts/glightbox-gallery.js' | url }}"></script>
 
 {% if page.meta and page.meta.page_features and "revealonscroll" in page.meta.page_features %}
@@ -184,6 +189,8 @@
 {% endblock %}
 
 {% block styles %}
+
+<link rel="stylesheet" href="{{ 'stylesheets/glightbox.min.css' | url }}" />
 
 {% if page.meta and page.meta.page_features and "setupcarousel" in page.meta.page_features %}
 <link rel="stylesheet" href="{{ 'stylesheets/splide.min.css' | url }}" />

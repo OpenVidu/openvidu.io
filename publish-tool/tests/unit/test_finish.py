@@ -1,0 +1,233 @@
+"""The finishing rules that replace the MkDocs hooks on a Zensical build."""
+
+from __future__ import annotations
+
+import gzip
+import subprocess
+
+import pytest
+
+from ovweb.finish import (
+    FinishError,
+    PageInfo,
+    add_lastmod,
+    describe_view,
+    finish,
+    rewrite_llms_txt,
+    site_path_of_export,
+    site_path_of_source,
+    unbracket_targets,
+    view_kind,
+)
+
+SITE = "https://openvidu.io/"
+
+# -- exports ---------------------------------------------------------------------------------------
+
+
+def test_a_bracketed_target_loses_its_brackets():
+    text = "[Docs](<https://openvidu.io/docs/index.md#x>) and ![i](<../a.png>)"
+    assert unbracket_targets(text) == (
+        "[Docs](https://openvidu.io/docs/index.md#x) and ![i](../a.png)"
+    )
+
+
+def test_a_target_with_a_space_keeps_its_brackets():
+    text = "[x](<a b.md>)"
+    assert unbracket_targets(text) == text
+
+
+# -- llms.txt --------------------------------------------------------------------------------------
+
+PAGES = {
+    "": PageInfo("docs/index.md", "Self-hosted video", "Run video on your servers."),
+    "pricing/": PageInfo("docs/pricing.md", "Pricing", "What it costs."),
+}
+
+
+def test_entries_take_the_pages_own_title_and_description():
+    text = (
+        "# OpenVidu\n\n> Video &amp; WebRTC.\n\n## Product\n\n"
+        "- [Home](<https://openvidu.io/index.md>)\n"
+        "- [Pricing](<https://openvidu.io/pricing/index.md>)\n"
+    )
+    assert rewrite_llms_txt(text, site_url=SITE, pages=PAGES) == (
+        "# OpenVidu\n\n> Video & WebRTC.\n\n## Product\n\n"
+        "- [Self-hosted video](https://openvidu.io/index.md): Run video on your servers.\n"
+        "- [Pricing](https://openvidu.io/pricing/index.md): What it costs.\n"
+    )
+
+
+def test_rewriting_llms_txt_twice_changes_nothing():
+    once = rewrite_llms_txt(
+        "- [Home](<https://openvidu.io/index.md>)\n", site_url=SITE, pages=PAGES
+    )
+    assert rewrite_llms_txt(once, site_url=SITE, pages=PAGES) == once
+
+
+def test_a_versioned_build_resolves_against_its_own_site_url():
+    pages = {"docs/": PageInfo("docs/docs/index.md", "Platform", "SDKs.")}
+    text = "- [OpenVidu Platform](<https://openvidu.io/3.10/docs/index.md>)\n"
+    assert rewrite_llms_txt(text, site_url="https://openvidu.io/3.10/", pages=pages) == (
+        "- [Platform](https://openvidu.io/3.10/docs/index.md): SDKs.\n"
+    )
+
+
+@pytest.mark.parametrize("missing", ["title", "description"])
+def test_a_listed_page_without_title_or_description_fails(missing):
+    info = {"title": "T", "description": "D", missing: None}
+    pages = {"pricing/": PageInfo("docs/pricing.md", info["title"], info["description"])}
+    with pytest.raises(FinishError, match=f"no `{missing}`"):
+        rewrite_llms_txt(
+            "- [P](<https://openvidu.io/pricing/index.md>)\n", site_url=SITE, pages=pages
+        )
+
+
+def test_an_entry_with_no_source_page_fails():
+    with pytest.raises(FinishError, match="no source page"):
+        rewrite_llms_txt("- [X](<https://openvidu.io/x/index.md>)\n", site_url=SITE, pages={})
+
+
+def test_site_path_of_an_export():
+    assert site_path_of_export("https://openvidu.io/index.md", SITE) == ""
+    assert site_path_of_export("https://openvidu.io/meet/x/index.md", SITE) == "meet/x/"
+    assert site_path_of_export("https://example.com/index.md", SITE) is None
+
+
+# -- source pages ----------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("rel", "expected"),
+    [
+        ("index.md", ""),
+        ("pricing.md", "pricing/"),
+        ("meet/index.md", "meet/"),
+        ("docs/self-hosting/local.md", "docs/self-hosting/local/"),
+        ("logo.png", None),
+    ],
+)
+def test_site_path_of_a_page(rel, expected):
+    assert site_path_of_source(rel, {}) == expected
+
+
+def test_a_blog_post_is_served_at_its_date_and_slug():
+    meta = {"date": {"created": "2026-10-07"}, "slug": "openvidu-agent-plugin"}
+    assert (
+        site_path_of_source("blog/posts/2026/10/openvidu-agent-plugin.md", meta)
+        == "blog/2026/10/07/openvidu-agent-plugin/"
+    )
+
+
+def test_a_blog_post_without_a_slug_is_not_mapped():
+    assert (
+        site_path_of_source("blog/posts/2026/10/x.md", {"date": {"created": "2026-10-07"}}) is None
+    )
+
+
+# -- blog views ------------------------------------------------------------------------------------
+
+
+def view(heading: str, posts: int, title: str = "AI - OpenVidu") -> str:
+    articles = '<article class="md-post md-post--excerpt">x</article>' * posts
+    return (
+        f"<title>{title}</title>"
+        '<meta name="description" content="Site default.">'
+        '<meta property="og:title" content="AI" />'
+        '<meta property="og:description" content="Site default." />'
+        f'<h1 id="a">{heading}<a class="headerlink" href="#a" title="x">#</a></h1>{articles}'
+    )
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("blog/archive/2026/10/", ("archive", "")),
+        ("blog/category/ai/", ("category", "")),
+        ("blog/category/ai/page/2/", ("category", "2")),
+        ("blog/page/3/", ("index", "3")),
+        ("blog/2026/10/07/post/", None),
+        ("pricing/", None),
+    ],
+)
+def test_view_kind(path, expected):
+    assert view_kind(path) == expected
+
+
+def test_a_category_view_is_described_by_its_name_and_post_count():
+    out = describe_view(view("AI", 6), kind="category", number="")
+    expected = (
+        "Every OpenVidu Blog article filed under AI: 6 posts, on self-hosted video conferencing "
+        "and WebRTC engineering."
+    )
+    assert f'<meta name="description" content="{expected}">' in out
+    assert f'<meta property="og:description" content="{expected}" />' in out
+    assert "<title>AI - OpenVidu</title>" in out
+
+
+def test_a_single_post_is_not_pluralised():
+    out = describe_view(view("October 2026", 1), kind="archive", number="")
+    assert "published in October 2026: 1 post, on" in out
+
+
+def test_a_paginated_view_gets_its_own_title():
+    page = view("OpenVidu Blog", 10, title="OpenVidu Blog - OpenVidu")
+    out = describe_view(page, kind="index", number="2")
+    assert "<title>OpenVidu Blog — page 2 - OpenVidu</title>" in out
+    assert '<meta property="og:title" content="OpenVidu Blog — page 2" />' in out
+    assert "Page 2 of the OpenVidu Blog: more articles on" in out
+
+
+# -- sitemap ---------------------------------------------------------------------------------------
+
+
+def test_lastmod_is_added_where_a_date_is_known():
+    sitemap = (
+        "<urlset>\n    <url>\n         <loc>https://openvidu.io/</loc>\n    </url>\n"
+        "    <url>\n         <loc>https://openvidu.io/blog/archive/2026/10/</loc>\n    </url>\n"
+        "</urlset>"
+    )
+    out = add_lastmod(sitemap, dates={"": "2026-11-19"}, site_url=SITE)
+    assert "<loc>https://openvidu.io/</loc>\n         <lastmod>2026-11-19</lastmod>" in out
+    assert out.count("<lastmod>") == 1
+
+
+# -- the whole step ------------------------------------------------------------------------------
+
+
+def _git(root, *args):
+    subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+
+
+def test_finish_applies_every_rule(tmp_path):
+    source = tmp_path / "src"
+    (source / "docs").mkdir(parents=True)
+    (source / "shared").mkdir()
+    (source / "docs" / "index.md").write_text(
+        "---\ntitle: Home page\ndescription: The home page.\n---\n# Home\n", encoding="utf-8"
+    )
+    _git(source, "init", "-q")
+    _git(source, "-c", "user.name=t", "-c", "user.email=t@t", "add", ".")
+    _git(source, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x")
+
+    site = tmp_path / "site"
+    (site / "blog" / "category" / "ai").mkdir(parents=True)
+    (site / "index.md").write_text("[Home](<https://openvidu.io/index.md>)\n", encoding="utf-8")
+    (site / "llms.txt").write_text("- [Home](<https://openvidu.io/index.md>)\n", encoding="utf-8")
+    (site / "blog" / "category" / "ai" / "index.html").write_text(view("AI", 2), encoding="utf-8")
+    (site / "sitemap.xml").write_text(
+        "<urlset>\n    <url>\n         <loc>https://openvidu.io/</loc>\n    </url>\n</urlset>",
+        encoding="utf-8",
+    )
+
+    result = finish(site, source_root=source)
+
+    assert (site / "index.md").read_text() == "[Home](https://openvidu.io/index.md)\n"
+    assert (site / "llms.txt").read_text() == (
+        "- [Home page](https://openvidu.io/index.md): The home page.\n"
+    )
+    assert "filed under AI: 2 posts" in (site / "blog/category/ai/index.html").read_text()
+    sitemap = (site / "sitemap.xml").read_text()
+    assert sitemap.count("<lastmod>") == 1
+    assert gzip.decompress((site / "sitemap.xml.gz").read_bytes()).decode() == sitemap
+    assert (result.exports_changed, result.views_described, result.pages_dated) == (1, 1, 1)

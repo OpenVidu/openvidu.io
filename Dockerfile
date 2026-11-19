@@ -1,7 +1,16 @@
-# Keep the tag in step with the mkdocs-material pin in publish-tool/pyproject.toml.
-# `ovweb doctor --pins` fails when they disagree: a different theme version builds different
-# markup, and the release-notes splice matches on that markup.
-FROM squidfunk/mkdocs-material:9.8.0@sha256:dc3b5de76c6e30d18dc0922d4c4a7bed817e5e155f9ff0e594a53eb56e537e64
-RUN pip install mkdocs==1.6.1 pymdown-extensions==12.3 mkdocs-glightbox==0.5.3 mkdocs-llmstxt==0.5.1 mkdocs-rss-plugin==1.19.0 pygments==2.21.0 gitpython==3.1.62 selectolax==0.4.11
-ENTRYPOINT ["/sbin/tini", "--", "mkdocs"]
-CMD ["serve", "--dev-addr=0.0.0.0:8000", "--livereload", "--dirty"]
+# Local preview with Zensical. Keep every pin in step with the `build`/`validate` extras in
+# publish-tool/pyproject.toml: `ovweb doctor --pins` fails when they disagree, because a different
+# version builds different markup and the release-notes splice matches on that markup.
+#
+#   docker build -t openvidu-io-zensical .
+#   docker run --rm -p 8000:8000 -v ${PWD}:/docs openvidu-io-zensical
+#
+# publish-tool/src goes on PYTHONPATH rather than being installed: mkdocs.yml loads the
+# `ovweb.mdext` Markdown extension from it, and the checkout is mounted, not copied.
+FROM python:3.14-slim@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f
+RUN pip install --no-cache-dir zensical==0.1.2 pymdown-extensions==13.1 pygments==2.21.0 beautifulsoup4==4.15.0
+ENV PYTHONPATH=/docs/publish-tool/src
+WORKDIR /docs
+EXPOSE 8000
+ENTRYPOINT ["zensical"]
+CMD ["serve", "--dev-addr=0.0.0.0:8000"]

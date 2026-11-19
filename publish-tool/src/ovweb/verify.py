@@ -20,7 +20,7 @@ from .discovery import (
     versions_in_tree,
 )
 from .expand import alias_entries, expand_alias, mirror_redirects, mirror_rule, scan_tree
-from .pipeline.postprocess import LLMS_TXT
+from .pipeline.postprocess import LLMS_TXT, search_index_of
 from .redirects import (
     REDIRECT_MAX_BYTES,
     REFRESH_TARGET,
@@ -780,7 +780,8 @@ def _check_root_search_index_uses_latest(
     they are repointed. Each version's own index keeps its version on purpose, so only the root
     copy is checked here.
     """
-    path = tree / "search" / "search_index.json"
+    path = search_index_of(tree)
+    where = str(path.relative_to(tree))
     if not path.is_file():
         return []
     text = fsops.read_text(path)
@@ -792,7 +793,7 @@ def _check_root_search_index_uses_latest(
                 findings.append(
                     Finding(
                         "root-search-index",
-                        "search/search_index.json",
+                        where,
                         f"holds {needle!r}; a hit on versioned documentation should point at "
                         "/latest/, which is the canonical URL and does not go stale",
                     )
@@ -828,9 +829,10 @@ def _check_root_pages_have_no_version(
 
 
 def _check_search_index_absolute(tree: Path, config: SiteConfig) -> list[Finding]:
-    path = tree / "search" / "search_index.json"
+    path = search_index_of(tree)
+    where = str(path.relative_to(tree))
     if not path.is_file():
-        return [Finding("search-index", "search/search_index.json", "missing")]
+        return [Finding("search-index", where, "missing")]
     text = fsops.read_text(path)
     findings = []
     for page in (*config.layout.versioned_pages, *config.layout.non_versioned_pages):
@@ -839,7 +841,7 @@ def _check_search_index_absolute(tree: Path, config: SiteConfig) -> list[Finding
             findings.append(
                 Finding(
                     "search-index",
-                    "search/search_index.json",
+                    where,
                     f"holds the relative location {needle!r}; the root index is served from / so "
                     "every location must be absolute",
                 )

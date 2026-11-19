@@ -152,7 +152,7 @@
     }
 {%- endmacro -%}
 
-{%- if page and page.file and page.file.src_uri == "index.md" %}
+{%- if page and page.url == "" %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -164,7 +164,7 @@
   ]
 }
 </script>
-{%- elif page and page.file and page.file.src_uri == "meet/index.md" %}
+{%- elif page and page.url == "meet/" %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -174,7 +174,7 @@
   ]
 }
 </script>
-{%- elif page and page.file and page.file.src_uri == "docs/index.md" %}
+{%- elif page and page.url == "docs/" %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -184,7 +184,7 @@
   ]
 }
 </script>
-{%- elif page and page.file and page.file.src_uri == "support/index.md" %}
+{%- elif page and page.url == "support/" %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -322,7 +322,7 @@
   ]
 }
 </script>
-{%- elif page and page.file and page.file.src_uri == "blog/index.md" %}
+{%- elif page and page.url == "blog/" %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -336,15 +336,15 @@
       "description": "Articles on self-hosted videoconferencing, WebRTC development, benchmarks and OpenVidu product news, written by the OpenVidu team.",
       "inLanguage": "en",
       "publisher": { "@id": "https://openvidu.io/#organization" }
-      {%- if page.posts %},
+      {%- if posts %},
       "blogPost": [
-        {%- for post in page.posts %}
+        {%- for post in posts %}
         {
           "@type": "BlogPosting",
           "headline": {{ post.title | string | tojson }},
           "url": {{ post.canonical_url | tojson }}
           {%- if post.config and post.config.date and post.config.date.created %},
-          "datePublished": {{ post.config.date.created.strftime("%Y-%m-%d") | tojson }}
+          "datePublished": {{ (post.config.date.created | string)[:10] | tojson }}
           {%- endif %}
         }{{ "," if not loop.last }}
         {%- endfor %}
@@ -354,7 +354,7 @@
   ]
 }
 </script>
-{%- elif page and page.file and page.file.src_uri.startswith("blog/posts/") %}
+{%- elif page and page.meta and page.meta.template == "blog-post.html" %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -372,17 +372,19 @@
       {#- Same cover_image resolution as partials/og.html: bare filename ->
           the post's image folder; "/..." -> site-absolute; "http..." -> as-is. -#}
       {%- if page.meta.cover_image %}
-      {%- if page.meta.cover_image.startswith("http") %}
+      {%- if page.meta.cover_image[:4] == "http" %}
       "image": {{ page.meta.cover_image | tojson }},
-      {%- elif page.meta.cover_image.startswith("/") %}
+      {%- elif page.meta.cover_image[:1] == "/" %}
       "image": {{ ("https://openvidu.io" ~ page.meta.cover_image) | tojson }},
       {%- else %}
-      "image": {{ ("https://openvidu.io/assets/images/blog/" ~ (page.file.src_uri | replace("blog/posts/", "", 1))[:-3] ~ "/" ~ page.meta.cover_image) | tojson }},
+      {#- "blog/YYYY/MM/DD/<slug>/" -> "YYYY/MM/<slug>" (fixed-width date segments) -#}
+    {%- set post_folder = page.url[5:12] ~ "/" ~ page.url[16:-1] %}
+      "image": {{ ("https://openvidu.io/assets/images/blog/" ~ post_folder ~ "/" ~ page.meta.cover_image) | tojson }},
       {%- endif %}
       {%- endif %}
       {%- if page.config and page.config.date and page.config.date.created %}
-      "datePublished": {{ page.config.date.created.strftime("%Y-%m-%d") | tojson }},
-      "dateModified": {{ (page.config.date.updated or page.config.date.created).strftime("%Y-%m-%d") | tojson }},
+      "datePublished": {{ (page.config.date.created | string)[:10] | tojson }},
+      "dateModified": {{ ((page.config.date.updated or page.config.date.created) | string)[:10] | tojson }},
       {%- endif %}
       "inLanguage": "en",
       {%- if page.authors %}
@@ -390,7 +392,7 @@
         {%- for author in page.authors %}
         {
           "@type": "Person",
-          "name": {{ author.name | tojson }}{% if author.url and author.url.startswith("http") %},
+          "name": {{ author.name | tojson }}{% if author.url and author.url[:4] == "http" %},
           "url": {{ author.url | tojson }}{% endif %}
         }{{ "," if not loop.last }}
         {%- endfor %}

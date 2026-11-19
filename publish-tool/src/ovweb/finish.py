@@ -1,0 +1,398 @@
+"""What the MkDocs hooks used to do, applied to Zensical's output after the build.
+
+Zensical runs no MkDocs `hooks:` (and has no plugin API yet), so the four hooks this site carried
+were replaced. Two needed nothing after the build: the GitHub facts and the build date reach the
+templates through `!ENV` values that :mod:`ovweb.buildenv` sets, and the escaped code-block
+filenames are restored while the page renders, by the :mod:`ovweb.mdext` Markdown extension. The
+rest is here, as rewrites of the built tree:
+
+* **llms.txt entries** (was `llmstxt_entries_hook.py`): Zensical writes each entry as
+  `- [nav label](<url>)`; the published form is `- [frontmatter title](url): frontmatter
+  description`, both read from the page itself. A listed page missing either fails the build,
+  as before.
+* **Link form in the Markdown exports**: Zensical writes every link target in angle brackets,
+  `[x](<https://…>)`. That is valid CommonMark, but the publish rewrites in
+  :mod:`ovweb.rewrite.markdown` match `](https://…)`, so a target with no space in it loses the
+  brackets (one with a space keeps them: it needs them).
+* **Blog view metadata** (was `mkdocs_hook.on_env`): an archive, category or paginated view has
+  no source file and so no frontmatter; it gets a description, and a paginated copy a title of
+  its own, derived from the view itself.
+* **sitemap `<lastmod>`** (was `mkdocs_hook.on_env`): the newest git date across a page and the
+  snippets it includes. Left out when git cannot answer (a shallow clone, no git), as before.
+
+:func:`finish` is the impure entry point; every rule it applies is a pure function below.
+"""
+
+from __future__ import annotations
+
+import gzip
+import html
+import re
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from pathlib import Path
+
+import yaml
+
+from .gitrepo import Git, GitError
+from .sources import newest_dates, parse_git_log
+
+# -- the Markdown exports ------------------------------------------------------------------------
+
+#: `](<target>)`: an angle-bracketed link target with no whitespace and no `>` inside.
+_BRACKETED_TARGET = re.compile(r"\]\(<([^<>\s]+)>\)")
+
+
+def unbracket_targets(text: str) -> str:
+    """`[x](<https://a/b>)` -> `[x](https://a/b)`; a target with whitespace keeps its brackets."""
+    return _BRACKETED_TARGET.sub(r"](\1)", text)
+
+
+# -- llms.txt --------------------------------------------------------------------------------------
+
+#: An entry as Zensical writes it: `- [label](<url>)`, optionally already carrying a description.
+_LLMS_ENTRY = re.compile(r"^- \[(?P<label>.*)\]\(<?(?P<url>[^)<>\s]+)>?\)(?P<rest>.*)$")
+
+
+class FinishError(Exception):
+    """The build output cannot be finished: a page lacks what the published site needs."""
+
+
+@dataclass(frozen=True)
+class PageInfo:
+    """What the finishing rules need to know about one source page."""
+
+    src: str  # repository-relative, e.g. "docs/pricing.md"
+    title: str | None
+    description: str | None
+
+
+def one_line(value: object) -> str:
+    """A frontmatter value as a single line, so it cannot break llms.txt's one-entry-per-line."""
+    return " ".join(str(value).split())
+
+
+def rewrite_llms_txt(text: str, *, site_url: str, pages: dict[str, PageInfo]) -> str:
+    """Give every entry its page's own title and description, and unescape the summary line.
+
+    `pages` maps a site path ("pricing/") to its source. An entry whose page cannot be found, or
+    whose page lacks a title or a description, raises :class:`FinishError` — the same contract as
+    the MkDocs hook: together they are the line that tells an assistant whether to read the page.
+    """
+    base = site_url.rstrip("/") + "/"
+    out = []
+    for line in text.splitlines():
+        if line.startswith("> "):
+            # Zensical HTML-escapes site_description here (`&amp;`); llms.txt is Markdown.
+            out.append(html.unescape(line))
+            continue
+        match = _LLMS_ENTRY.match(line)
+        if not match:
+            out.append(line)
+            continue
+        url = match.group("url")
+        path = site_path_of_export(url, base)
+        info = pages.get(path) if path is not None else None
+        if info is None:
+            raise FinishError(f"llms.txt lists {url}, which no source page under docs/ builds.")
+        for key in ("title", "description"):
+            if not getattr(info, key):
+                raise FinishError(
+                    f"'{info.src}' is listed in the llmstxt sections but has no `{key}` in its "
+                    f"frontmatter. Every exported page needs a `title` and a `description`: "
+                    f"together they are the line that tells an assistant whether to read the page."
+                )
+        out.append(f"- [{info.title}]({url}): {info.description}")
+    return "\n".join(out) + ("\n" if text.endswith("\n") else "")
+
+
+def site_path_of_export(url: str, base: str) -> str | None:
+    """`https://openvidu.io/3.10/pricing/index.md` (base `…/3.10/`) -> `pricing/`; home -> ``."""
+    if not url.startswith(base) or not url.endswith("index.md"):
+        return None
+    return url[len(base) : -len("index.md")]
+
+
+# -- source pages ----------------------------------------------------------------------------------
+
+_FRONTMATTER = re.compile(r"\A---\s*\n(.*?)\n---\s*(?:\n|\Z)", re.DOTALL)
+
+
+def frontmatter(text: str) -> dict:
+    match = _FRONTMATTER.match(text)
+    if not match:
+        return {}
+    try:
+        data = yaml.safe_load(match.group(1))
+    except yaml.YAMLError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _as_date(value: object) -> date | None:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str):
+        try:
+            return date.fromisoformat(value[:10])
+        except ValueError:
+            return None
+    return None
+
+
+def site_path_of_source(rel: str, meta: dict, *, blog_dir: str = "blog") -> str | None:
+    """The site path a page under docs/ is served at (directory URLs), or None if it is not a page.
+
+    `pricing.md` -> `pricing/`, `meet/index.md` -> `meet/`, `index.md` -> ``. A blog post is
+    served at `blog/YYYY/MM/DD/<slug>/` from its `date.created` and its `slug`, which every post
+    on this site sets (`ovweb lint`); a post without either is not mapped.
+    """
+    if not rel.endswith(".md"):
+        return None
+    posts = f"{blog_dir}/posts/"
+    if rel.startswith(posts):
+        created = meta.get("date")
+        created = created.get("created") if isinstance(created, dict) else created
+        day = _as_date(created)
+        slug = meta.get("slug")
+        if day is None or not slug:
+            return None
+        return f"{blog_dir}/{day:%Y/%m/%d}/{slug}/"
+    stem = rel[: -len(".md")]
+    if stem == "index":
+        return ""
+    if stem.endswith("/index"):
+        return stem[: -len("index")]
+    return stem + "/"
+
+
+def scan_sources(docs_dir: Path) -> dict[str, PageInfo]:
+    """Every page under `docs_dir`, keyed by the site path it is served at."""
+    root_name = docs_dir.name
+    pages: dict[str, PageInfo] = {}
+    for path in sorted(docs_dir.rglob("*.md")):
+        rel = path.relative_to(docs_dir).as_posix()
+        meta = frontmatter(path.read_text(encoding="utf-8"))
+        site_path = site_path_of_source(rel, meta)
+        if site_path is None:
+            continue
+        title = one_line(meta["title"]) if meta.get("title") else None
+        description = one_line(meta["description"]) if meta.get("description") else None
+        pages[site_path] = PageInfo(f"{root_name}/{rel}", title, description)
+    return pages
+
+
+# -- blog views ------------------------------------------------------------------------------------
+
+#: Same wording as the MkDocs hook it replaces. Templates rather than a hard-coded list, because a
+#: post a week means a new archive month every month.
+VIEW_DESCRIPTIONS = {
+    "archive": "Every OpenVidu Blog article published in {name}{page}: {posts}, on {topic}.",
+    "category": "Every OpenVidu Blog article filed under {name}{page}: {posts}, on {topic}.",
+    #: Page 1 of the blog index has its own frontmatter; only its paginated copies need this.
+    "index": "Page {number} of the OpenVidu Blog: more articles on {topic}.",
+}
+VIEW_TOPIC = "self-hosted video conferencing and WebRTC engineering"
+
+_PAGINATED = re.compile(r"/page/(\d+)/$")
+_H1 = re.compile(r"<h1[^>]*>(.*?)</h1>", re.DOTALL)
+_POST = re.compile(r'<article class="md-post[ "]')
+_TITLE = re.compile(r"<title>(.*?)</title>", re.DOTALL)
+_META_DESCRIPTION = re.compile(r'(<meta name="description" content=")[^"]*(")')
+_OG_DESCRIPTION = re.compile(r'(<meta property="og:description" content=")[^"]*(")')
+_OG_TITLE = re.compile(r'(<meta property="og:title" content=")[^"]*(")')
+
+
+def view_kind(site_path: str, *, blog_dir: str = "blog") -> tuple[str, str] | None:
+    """(`archive` | `category` | `index`, page number or "") for a generated blog view."""
+    if not site_path.startswith(f"{blog_dir}/"):
+        return None
+    within = site_path[len(blog_dir) + 1 :]
+    paginated = _PAGINATED.search("/" + within)
+    number = paginated.group(1) if paginated else ""
+    if within.startswith("archive/"):
+        return "archive", number
+    if within.startswith("category/"):
+        return "category", number
+    if within.startswith("page/") and paginated:
+        return "index", number
+    return None
+
+
+_HEADERLINK = re.compile(r'<a class="headerlink"[^>]*>.*?</a>', re.DOTALL)
+
+
+def _strip_tags(value: str) -> str:
+    """Text of a heading: without the toc extension's permalink, then without markup."""
+    value = _HEADERLINK.sub("", value)
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", "", value)).split())
+
+
+def describe_view(page_html: str, *, kind: str, number: str) -> str:
+    """Rewrite one generated blog view's description, and a paginated view's title."""
+    if kind == "index":
+        description = VIEW_DESCRIPTIONS[kind].format(number=number, topic=VIEW_TOPIC)
+    else:
+        heading = _H1.search(page_html)
+        name = _strip_tags(heading.group(1)) if heading else ""
+        count = len(_POST.findall(page_html))
+        description = VIEW_DESCRIPTIONS[kind].format(
+            name=name,
+            page=f", page {number}" if number else "",
+            posts=f"{count} post" if count == 1 else f"{count} posts",
+            topic=VIEW_TOPIC,
+        )
+    escaped = html.escape(description, quote=True)
+    page_html = _META_DESCRIPTION.sub(lambda m: m.group(1) + escaped + m.group(2), page_html, 1)
+    page_html = _OG_DESCRIPTION.sub(lambda m: m.group(1) + escaped + m.group(2), page_html, 1)
+    if number:
+        # A paginated view is a copy of the view it pages; without this `/blog/page/2/` repeats
+        # `/blog/`'s title exactly.
+        match = _TITLE.search(page_html)
+        if match:
+            full = match.group(1)
+            base, sep, site = full.rpartition(" - ")
+            base = base if sep else full
+            title = f"{base} — page {number}"
+            page_html = (
+                page_html[: match.start(1)]
+                + (f"{title} - {site}" if sep else title)
+                + page_html[match.end(1) :]
+            )
+            page_html = _OG_TITLE.sub(
+                lambda m: m.group(1) + html.escape(title, quote=True) + m.group(2), page_html, 1
+            )
+    return page_html
+
+
+# -- sitemap ---------------------------------------------------------------------------------------
+
+_URL_ENTRY = re.compile(r"(<url>\s*<loc>([^<]+)</loc>)(\s*</url>)")
+
+
+def add_lastmod(sitemap: str, *, dates: dict[str, str], site_url: str) -> str:
+    """Add `<lastmod>` to every entry whose site path has a date. Others are left without one."""
+    base = site_url.rstrip("/") + "/"
+
+    def repl(match: re.Match[str]) -> str:
+        loc = html.unescape(match.group(2))
+        if not loc.startswith(base):
+            return match.group(0)
+        day = dates.get(loc[len(base) :])
+        if not day:
+            return match.group(0)
+        return f"{match.group(1)}\n         <lastmod>{day}</lastmod>{match.group(3)}"
+
+    return _URL_ENTRY.sub(repl, sitemap)
+
+
+def _site_url_of_sitemap(sitemap: str) -> str | None:
+    """The base URL of the build, read off the home page's entry: the shortest `<loc>`."""
+    locs = [html.unescape(loc) for loc in re.findall(r"<loc>([^<]+)</loc>", sitemap)]
+    return min(locs, key=len) if locs else None
+
+
+# -- the impure entry point --------------------------------------------------------------------
+
+
+@dataclass
+class FinishResult:
+    exports_changed: int = 0
+    views_described: int = 0
+    pages_dated: int = 0
+    notes: list[str] = field(default_factory=list)
+
+
+def _source_dates(root: Path, trees: Iterable[str]) -> dict[str, str] | None:
+    git = Git(root)
+    try:
+        if git.is_shallow():
+            return None
+        return parse_git_log(git.log_dates_for(*trees))
+    except (GitError, OSError):
+        return None
+
+
+def finish(
+    site: Path,
+    *,
+    source_root: Path,
+    docs_dir: str = "docs",
+    snippets_dir: str = "shared",
+    log: Callable[[str], None] | None = None,
+) -> FinishResult:
+    """Apply every rule above to the built tree at `site`, built from `source_root`."""
+    say = log or (lambda _message: None)
+    result = FinishResult()
+    pages = scan_sources(source_root / docs_dir)
+
+    sitemap_path = site / "sitemap.xml"
+    sitemap = sitemap_path.read_text(encoding="utf-8") if sitemap_path.is_file() else ""
+    site_url = _site_url_of_sitemap(sitemap) or ""
+
+    # Markdown exports: link form.
+    for path in site.rglob("index.md"):
+        text = path.read_text(encoding="utf-8")
+        updated = unbracket_targets(text)
+        if updated != text:
+            path.write_text(updated, encoding="utf-8")
+            result.exports_changed += 1
+
+    # llms.txt: titles and descriptions from the pages.
+    llms = site / "llms.txt"
+    if llms.is_file():
+        if not site_url:
+            raise FinishError("sitemap.xml lists no URL, so llms.txt entries cannot be resolved.")
+        llms.write_text(
+            rewrite_llms_txt(llms.read_text(encoding="utf-8"), site_url=site_url, pages=pages),
+            encoding="utf-8",
+        )
+
+    # Generated blog views: description, and a title for the paginated ones.
+    for path in sorted(site.rglob("index.html")):
+        site_path = path.parent.relative_to(site).as_posix() + "/"
+        if site_path in pages:
+            continue
+        kind = view_kind(site_path)
+        if kind is None:
+            continue
+        text = path.read_text(encoding="utf-8")
+        updated = describe_view(text, kind=kind[0], number=kind[1])
+        if updated != text:
+            path.write_text(updated, encoding="utf-8")
+            result.views_described += 1
+
+    # sitemap <lastmod>.
+    if sitemap:
+        dates_by_source = _source_dates(source_root, (docs_dir, snippets_dir))
+        if dates_by_source is None:
+            result.notes.append("git cannot date the sources here: sitemap.xml has no <lastmod>.")
+        else:
+
+            def read(rel: str) -> str | None:
+                candidate = source_root / rel
+                try:
+                    return candidate.read_text(encoding="utf-8") if candidate.is_file() else None
+                except OSError:
+                    return None
+
+            by_src = newest_dates(
+                (info.src for info in pages.values()), dates=dates_by_source, read=read
+            )
+            dates = {p: by_src[i.src] for p, i in pages.items() if i.src in by_src}
+            sitemap = add_lastmod(sitemap, dates=dates, site_url=site_url)
+            result.pages_dated = len(dates)
+        sitemap_path.write_text(sitemap, encoding="utf-8")
+        # MkDocs shipped a gzipped copy beside it; keep publishing one.
+        (site / "sitemap.xml.gz").write_bytes(gzip.compress(sitemap.encode("utf-8"), mtime=0))
+
+    say(
+        f"finish: {result.exports_changed} exports relinked, {result.views_described} blog views "
+        f"described, {result.pages_dated} pages dated in sitemap.xml"
+    )
+    for note in result.notes:
+        say(f"finish: {note}")
+    return result

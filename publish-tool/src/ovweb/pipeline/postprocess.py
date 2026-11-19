@@ -62,7 +62,18 @@ from ..rewrite.markdown import (
 from ..rewrite.markdown import SUFFIX as MARKDOWN
 
 SITEMAP = "sitemap.xml"
-SEARCH_INDEX = "search/search_index.json"
+#: Where the search index is: Zensical writes `search.json` at the build root, MkDocs (the past
+#: `X.Y` branches) `search/search_index.json`. Same `"location":` format in both.
+SEARCH_INDEXES = ("search.json", "search/search_index.json")
+
+
+def search_index_of(root: Path) -> Path:
+    """The search index under `root`, whichever builder wrote it (the Zensical one by default)."""
+    for name in SEARCH_INDEXES:
+        if (root / name).is_file():
+            return root / name
+    return root / SEARCH_INDEXES[0]
+
 
 #: The index of the Markdown exports. Every version folder keeps its own, pruned to the pages
 #: served under it; the root's is the newest version's full index, rewritten like a promoted page.
@@ -134,7 +145,7 @@ def postprocess(
     report.step("rewrite-search-index", "Absolutise the search index locations")
     changed = int(
         fsops.rewrite_single(
-            version_dir / SEARCH_INDEX,
+            search_index_of(version_dir),
             lambda text: rewrite_search_index(text, version=version, layout=layout),
         )
     )
@@ -398,7 +409,7 @@ def _promote_search_index(
 
     changed = int(
         fsops.rewrite_single(
-            tree / SEARCH_INDEX,
+            search_index_of(tree),
             lambda text: promote_search_index(text, version=version, layout=config.layout),
         )
     )

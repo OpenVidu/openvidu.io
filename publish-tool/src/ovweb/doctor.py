@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass
 from importlib import metadata
@@ -13,15 +14,26 @@ from .config import ConfigError, SiteConfig, load_site_config
 from .discovery import known_versions, version_branches
 from .expand import mirror_rule
 from .gitrepo import Git, GitError
-from .mikewrap import Mike
+from .mikewrap import MKDOCS, ZENSICAL, Mike, executable_for
 from .redirects import RedirectError, resolve_file_redirects
 from .versions import parse
 
-#: Every distribution that is a build input, pinned from the freeze of a known-good publish
-#: run. Each is named in pyproject.toml, in the Dockerfiles (mkdocs-material as the base-image
-#: tag, the rest in the pip install lines) and in the lock compiled from pyproject.toml, so all
-#: the places must agree.
+#: Every distribution that is a build input of the Zensical toolchain, pinned from the freeze of
+#: a known-good build. Each is named in pyproject.toml (the `build` and `validate` extras), in
+#: the Dockerfiles' pip install lines and in the lock compiled from pyproject.toml, so all the
+#: places must agree. `mike` is squidfunk's fork for Zensical, not on PyPI: its "version" is the
+#: commit of the archive it is installed from.
 PINNED_DISTRIBUTIONS = (
+    "zensical",
+    "pymdown-extensions",
+    "pygments",
+    "beautifulsoup4",
+    "mike",
+)
+
+#: The MkDocs toolchain the past `X.Y` branches still build with (`build-mkdocs` extra), checked
+#: against its own lock. Installed in a separate environment, so not against this one.
+LEGACY_DISTRIBUTIONS = (
     "mkdocs",
     "pymdown-extensions",
     "mkdocs-material",
@@ -33,6 +45,9 @@ PINNED_DISTRIBUTIONS = (
     # Pulled in by mkdocs-rss-plugin; pinned because it has had security releases of its own.
     "gitpython",
 )
+
+#: The fork of mike, pinned by commit: `…/squidfunk/mike/archive/<sha>.tar.gz`.
+MIKE_FORK = re.compile(r"squidfunk/mike/archive/([0-9a-f]{40})\.tar\.gz")
 
 #: Build inputs every past version branch carries as a verbatim copy of this checkout's, each with
 #: the first version whose branch needs it. MkDocs loads them by path from the checked-out branch,
@@ -47,8 +62,8 @@ BRANCH_FILES = (
 DOCKERFILES = ("Dockerfile", "Dockerfile.mike")
 #: The hash-locked resolution of the `build` extra that the publish workflow installs from.
 LOCKFILE = "publish-tool/requirements-publish.txt"
-#: The tag may carry a digest (`9.7.7@sha256:…`); the version is the part before it.
-DOCKER_TAG = re.compile(r"^FROM\s+squidfunk/mkdocs-material:([^@\s]+)", re.MULTILINE)
+#: The same for the `build-mkdocs` extra, installed into the past branches' MkDocs environment.
+LEGACY_LOCKFILE = "publish-tool/requirements-publish-mkdocs.txt"
 
 
 @dataclass
@@ -86,79 +101,140 @@ def run_checks(
     return checks
 
 
+def _extras(pyproject_text: str) -> dict[str, list[str]]:
+    """The optional-dependency lists, by extra name (top-level lists are accepted too)."""
+    try:
+        data = tomllib.loads(pyproject_text)
+    except tomllib.TOMLDecodeError:
+        return {}
+    extras = data.get("project", {}).get("optional-dependencies") or data
+    return {name: value for name, value in extras.items() if isinstance(value, list)}
+
+
+def _pin_pattern(distribution: str) -> re.Pattern[str]:
+    if distribution == "mike":
+        # Either upstream (`mike==2.2.0`) or the fork's archive (`mike @ …/<sha>.tar.gz`).
+        return re.compile(rf"(?:\bmike==([A-Za-z0-9._-]+)|{MIKE_FORK.pattern})")
+    return re.compile(rf"\b{re.escape(distribution)}(?:\[[^\]]*\])?==([A-Za-z0-9._-]+)")
+
+
+def _versions(pattern: re.Pattern[str], text: str) -> list[str]:
+    return [match.group(match.lastindex or 0) for match in pattern.finditer(text)]
+
+
 def check_pins(
     repo_root: Path, *, installed_version: Callable[[str], str | None] | None = None
 ) -> list[Check]:
     """Assert that every place naming a pinned distribution names the same version.
 
-    The pyproject pins, the Dockerfiles (base-image tag for mkdocs-material, pip install lines
-    for the rest), the lock compiled from pyproject and the installed environment. A different
-    theme or plugin version builds different markup — which the release-notes splice matches
-    on — so drift is an error, not a warning. A lock that lags pyproject is the same drift one
-    step later: the publish workflow installs from the lock, not from pyproject.
+    The pyproject pins, the Dockerfiles' pip install lines, the lock compiled from pyproject and
+    the installed environment, for the Zensical toolchain; and, for the MkDocs toolchain of the
+    past branches, its pyproject extra against its own lock. A different version builds different
+    markup — which the release-notes splice matches on — so drift is an error, not a warning. A
+    lock that lags pyproject is the same drift one step later: the publish workflow installs from
+    the lock, not from pyproject.
     """
     pyproject = repo_root / "publish-tool" / "pyproject.toml"
     pyproject_text = pyproject.read_text(encoding="utf-8") if pyproject.is_file() else ""
-    lockfile = repo_root / LOCKFILE
-    lock_text = lockfile.read_text(encoding="utf-8") if lockfile.is_file() else ""
-    dockerfiles = {
-        name: (repo_root / name).read_text(encoding="utf-8")
-        for name in DOCKERFILES
-        if (repo_root / name).is_file()
-    }
+    extras = _extras(pyproject_text)
 
+    def read(rel: str) -> str:
+        path = repo_root / rel
+        return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+    dockerfiles = {name: read(name) for name in DOCKERFILES if (repo_root / name).is_file()}
+    lookup = installed_version or _distribution_version
+
+    checks = _check_pin_set(
+        PINNED_DISTRIBUTIONS,
+        declared_text="\n".join([*extras.get("build", []), *extras.get("validate", [])]),
+        pyproject_present=bool(pyproject_text),
+        dockerfiles=dockerfiles,
+        lock_name=LOCKFILE,
+        lock_text=read(LOCKFILE),
+        # The fork reports `2.2.0+zensical-…`, not the commit it was installed from.
+        installed=lambda name: None if name == "mike" else lookup(name),
+        label="",
+    )
+    if "build-mkdocs" in extras:
+        checks += _check_pin_set(
+            LEGACY_DISTRIBUTIONS,
+            declared_text="\n".join(extras["build-mkdocs"]),
+            pyproject_present=True,
+            dockerfiles={},
+            lock_name=LEGACY_LOCKFILE,
+            lock_text=read(LEGACY_LOCKFILE),
+            installed=lambda _name: None,
+            label="mkdocs toolchain: ",
+        )
+    return checks
+
+
+def _check_pin_set(
+    distributions: tuple[str, ...],
+    *,
+    declared_text: str,
+    pyproject_present: bool,
+    dockerfiles: dict[str, str],
+    lock_name: str,
+    lock_text: str,
+    installed: Callable[[str], str | None],
+    label: str,
+) -> list[Check]:
     checks = []
-    for distribution in PINNED_DISTRIBUTIONS:
-        pin = re.compile(rf"\b{re.escape(distribution)}(?:\[[^\]]*\])?==([A-Za-z0-9._-]+)")
+    for distribution in distributions:
+        pin = _pin_pattern(distribution)
         found: dict[str, str] = {}
 
-        declared = set(pin.findall(pyproject_text))
+        declared = set(_versions(pin, declared_text))
         if len(declared) > 1:
             checks.append(
                 Check(
                     "pins",
                     False,
-                    f"{distribution} is pinned to {len(declared)} different versions inside "
-                    "publish-tool/pyproject.toml",
+                    f"{label}{distribution} is pinned to {len(declared)} different versions "
+                    "inside publish-tool/pyproject.toml",
                 )
             )
             continue
-        if pyproject_text and not declared:
+        if pyproject_present and not declared:
             # The pyproject pin is the source of truth; the other places agree *with it*.
             checks.append(
-                Check("pins", False, f"{distribution} is not pinned in publish-tool/pyproject.toml")
+                Check(
+                    "pins",
+                    False,
+                    f"{label}{distribution} is not pinned in publish-tool/pyproject.toml",
+                )
             )
             continue
         if declared:
             found["publish-tool/pyproject.toml"] = declared.pop()
 
         for name, text in dockerfiles.items():
-            match = (
-                DOCKER_TAG.search(text) if distribution == "mkdocs-material" else pin.search(text)
-            )
-            if match:
-                found[name] = match.group(1)
+            versions = _versions(pin, text)
+            if versions:
+                found[name] = versions[0]
 
         if lock_text:
-            match = pin.search(lock_text)
-            if not match:
-                checks.append(Check("pins", False, f"{distribution} is not in {LOCKFILE}"))
+            versions = _versions(pin, lock_text)
+            if not versions:
+                checks.append(Check("pins", False, f"{label}{distribution} is not in {lock_name}"))
                 continue
-            found[LOCKFILE] = match.group(1)
+            found[lock_name] = versions[0]
 
-        installed = (installed_version or _distribution_version)(distribution)
-        if installed:
-            found["installed"] = installed
+        version = installed(distribution)
+        if version:
+            found["installed"] = version
 
         if not found:
-            checks.append(Check("pins", False, f"no {distribution} version found anywhere"))
+            checks.append(Check("pins", False, f"{label}no {distribution} version found anywhere"))
             continue
         unique = set(found.values())
         if len(unique) == 1:
-            checks.append(Check("pins", True, f"{distribution} {unique.pop()} everywhere"))
+            checks.append(Check("pins", True, f"{label}{distribution} {unique.pop()} everywhere"))
             continue
         rendered = ", ".join(f"{where}={version}" for where, version in sorted(found.items()))
-        checks.append(Check("pins", False, f"{distribution} versions disagree: {rendered}"))
+        checks.append(Check("pins", False, f"{label}{distribution} versions disagree: {rendered}"))
     return checks
 
 
@@ -242,12 +318,22 @@ def _distribution_version(name: str) -> str | None:
 
 def _check_dependencies() -> list[Check]:
     missing_hint = 'not found — `pip install "./publish-tool[build]"`'
+    legacy_hint = (
+        f"`{executable_for(MKDOCS)}` not found — only needed to publish a past X.Y branch "
+        "(see OVWEB_MIKE_MKDOCS in publish-tool/README.md)"
+    )
     return [
-        Check("mike", Mike.is_available(), Mike.version() or missing_hint),
+        Check("mike", Mike.is_available(ZENSICAL), Mike.version(ZENSICAL) or missing_hint),
         Check(
-            "mkdocs",
-            _distribution_version("mkdocs") is not None,
-            _distribution_version("mkdocs") or missing_hint,
+            "zensical",
+            _distribution_version("zensical") is not None,
+            _distribution_version("zensical") or missing_hint,
+        ),
+        Check(
+            "mike (mkdocs)",
+            Mike.is_available(MKDOCS),
+            Mike.version(MKDOCS) or legacy_hint,
+            fatal=False,
         ),
         Check(
             "git",

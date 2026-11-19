@@ -80,7 +80,8 @@ def build_tree(root: Path, layout, *, version: str, modern: bool = True, config=
     base = root / version
     (base / "docs" / "releases").mkdir(parents=True)
     for asset in layout.assets:
-        (base / asset).mkdir()
+        if not asset.endswith(".json"):  # search.json is a file, written below
+            (base / asset).mkdir()
     for page in layout.non_versioned_pages:
         (base / page).mkdir()
         # Every promoted page carries its own canonical URL and two links into versioned
@@ -172,9 +173,10 @@ def build_tree(root: Path, layout, *, version: str, modern: bool = True, config=
     (base / "blog" / "category" / "release" / "index.html").write_text(
         '<a href="../../2026/09/30/release-390/">OpenVidu 3.9.0</a>', encoding="utf-8"
     )
-    (base / "search" / "search_index.json").write_text(
+    # Zensical's index: one file at the build root, its entries under `items`.
+    (base / "search.json").write_text(
         json.dumps(
-            {"docs": [{"location": ""}, {"location": "docs/"}, {"location": "pricing/"}]},
+            {"items": [{"location": ""}, {"location": "docs/"}, {"location": "pricing/"}]},
             separators=(",", ":"),
         ),
         encoding="utf-8",
@@ -597,11 +599,11 @@ def test_root_search_index_points_at_latest_but_the_version_keeps_its_version(
     the root copy is served on the evergreen root pages and should not pin one."""
     postprocess(latest_tree, config=config, version=VERSION, update_latest=True, report=report)
 
-    root = json.loads((latest_tree / "search" / "search_index.json").read_text())
-    version = json.loads((latest_tree / VERSION / "search" / "search_index.json").read_text())
+    root = json.loads((latest_tree / "search.json").read_text())
+    version = json.loads((latest_tree / VERSION / "search.json").read_text())
 
-    assert [entry["location"] for entry in root["docs"]] == ["/", "/latest/docs/", "/pricing/"]
-    assert [entry["location"] for entry in version["docs"]] == [
+    assert [entry["location"] for entry in root["items"]] == ["/", "/latest/docs/", "/pricing/"]
+    assert [entry["location"] for entry in version["items"]] == [
         "/",
         f"/{VERSION}/docs/",
         "/pricing/",

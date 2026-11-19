@@ -985,10 +985,13 @@ div[data-md-component="outdated"] aside a {
 /* A standalone image is centred whether or not the lightbox wrapped it in an anchor
    (`skip-gallery` images never get one), and whether its parent is a paragraph or a layout
    cell: an image written into a `markdown="span"` cell has no paragraph at all, and without
-   the second pair it sits hard against the neighbouring text column. */
+   the second pair it sits hard against the neighbouring text column. `ov-glightbox` is the
+   same anchor once javascripts/glightbox-gallery.js has taken it over from Zensical. */
 p:has(> a.glightbox),
+p:has(> a.ov-glightbox),
 p:has(> img),
 div[class*="grid-"]:has(> a.glightbox),
+div[class*="grid-"]:has(> a.ov-glightbox),
 div[class*="grid-"]:has(> img) {
   text-align: center;
 }
@@ -1394,7 +1397,20 @@ h1.meetplatform-slogan {
   vertical-align: middle;
 }
 
-/* Lightbox (mkdocs-glightbox) */
+/* Lightbox (GLightbox, vendored: javascripts/vendor/glightbox.min.js). The first block is what
+   the mkdocs-glightbox plugin used to inline in every page for `background: none` and
+   `shadow: false`, options Zensical's glightbox extension accepts but ignores. */
+
+html.glightbox-open { overflow: initial; height: 100%; }
+.gslide-title { margin-top: 0px; user-select: text; }
+.gslide-desc { color: #666; user-select: text; }
+.gslide-image img { background: none; }
+.glightbox-clean .gslide-media { -webkit-box-shadow: none; box-shadow: none; }
+.gscrollbar-fixer { padding-right: 15px; }
+.gdesc-inner { font-size: 0.75rem; }
+body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
 
 .gslide-image {
   max-width: 1500px;

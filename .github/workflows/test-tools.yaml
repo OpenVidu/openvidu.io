@@ -32,13 +32,8 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          # The Python inside squidfunk/mkdocs-material, which is where this code has to keep
-          # working: `docker run … squidfunk/mkdocs-material` (the documented way to serve the
-          # site locally) runs mkdocs_hook.py on it, and the hook imports ovweb from the
-          # checkout. Nothing else exercises that interpreter, while 3.14 — what the publish and
-          # validate workflows use — is exercised by validate-web on every pull request.
-          # Keep in step with the base image in Dockerfile and with requires-python.
-          python-version: "3.11"
+          # What the publish and validate workflows and both Dockerfiles run.
+          python-version: "3.14"
 
       - name: Install safe-chain
         uses: OpenVidu/actions/install-safe-chain@000cbf6a8b545a5588f11028f71fe18a54c18579 # v1.0.27
@@ -53,9 +48,12 @@ jobs:
         # --require-hashes and a write token in hand. A lock pip cannot satisfy — one
         # transitive line bumped on its own, a hash that no longer matches — must fail here
         # instead. --dry-run resolves and verifies every hash without installing anything.
-        run: >-
-          pip install --dry-run --ignore-installed --require-hashes
-          -r publish-tool/requirements-publish.txt
+        # Both locks: the Zensical toolchain and the MkDocs one the past branches build with.
+        run: |
+          pip install --dry-run --ignore-installed --require-hashes \
+            -r publish-tool/requirements-publish.txt
+          pip install --dry-run --ignore-installed --require-hashes \
+            -r publish-tool/requirements-publish-mkdocs.txt
 
       - name: Lint
         working-directory: ./publish-tool

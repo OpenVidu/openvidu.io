@@ -1,8 +1,12 @@
 // Owns the page's GLightbox instance.
 //
-// It is the only instance on the page: the plugin hands its mkdocs.yml configuration over as
-// `glightboxOptions` instead of building an instance of its own (see mkdocs_hook.py), and this
-// script adds the video player options that configuration cannot express.
+// Zensical's glightbox Markdown extension wraps each image in `<a class="glightbox">`, and its
+// theme bundle would then bind its own instance to those anchors, fetching the library from
+// unpkg.com at runtime when it is not already on the page. That instance knows nothing of the
+// merged gallery or the video options below, and a second instance would bind every thumbnail
+// twice, so the anchors are handed over before the bundle runs: this file loads ahead of it and
+// renames their class to `ov-glightbox`, which the bundle does not look for. The library itself
+// is vendored (javascripts/vendor/glightbox.min.js), so a visitor never contacts unpkg.
 //
 // It also merges the galleries. `auto_themed` puts every themed image in a `dark` or a
 // `light` gallery, so a page mixing themed and plain assets ends up with several disjoint
@@ -11,6 +15,10 @@
 // gallery per page — once, however many times the page repeats it — and the variant the current
 // palette hides is kept out of the instance, so the lightbox holds exactly what the page shows.
 // Rebuilt on a palette change.
+document.querySelectorAll("a.glightbox").forEach((anchor) => {
+  anchor.classList.replace("glightbox", "ov-glightbox");
+});
+
 document.addEventListener("DOMContentLoaded", () => {
   if (typeof GLightbox === "undefined") return;
 
@@ -39,9 +47,17 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   };
 
-  // What the mkdocs-glightbox plugin computed from the `glightbox:` block in mkdocs.yml, handed
-  // over by the hook (publish-tool/mkdocs_hook.py) in place of the instance it would build itself.
-  const pluginOptions = typeof glightboxOptions === "undefined" ? {} : glightboxOptions;
+  // GLightbox's slide behaviour, as the mkdocs-glightbox plugin used to hand it over from its
+  // defaults. Image size and captions travel per anchor, from the `glightbox:` block in mkdocs.yml.
+  const pluginOptions = {
+    touchNavigation: true,
+    loop: false,
+    zoomable: true,
+    draggable: true,
+    openEffect: "zoom",
+    closeEffect: "zoom",
+    slideEffect: "slide",
+  };
 
   // The URL identifies the picture: the same asset used twice on a page, and the slides Splide
   // clones to loop a carousel, are the same picture and belong in the gallery once.
@@ -61,7 +77,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const primaries = new Map();
-  document.querySelectorAll("a.glightbox").forEach((anchor) => {
+  document.querySelectorAll("a.ov-glightbox").forEach((anchor) => {
     anchor.dataset.themeVariant = themeVariantOf(anchor);
     anchor.setAttribute("data-gallery", "page");
     const primary = primaries.get(assetOf(anchor));
@@ -88,7 +104,7 @@ document.addEventListener("DOMContentLoaded", () => {
     instance = GLightbox({
       ...pluginOptions,
       ...videoOptions,
-      selector: `a.glightbox:not([data-theme-variant="${hidden}"]):not([data-gallery-repeat])`,
+      selector: `a.ov-glightbox:not([data-theme-variant="${hidden}"]):not([data-gallery-repeat])`,
     });
     instance.on("close", () => {
       if (!rebuildWhenClosed) return;

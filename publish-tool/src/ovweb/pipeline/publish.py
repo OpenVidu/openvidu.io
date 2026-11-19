@@ -13,8 +13,9 @@ from pathlib import Path
 
 from ..config import SiteConfig
 from ..discovery import published_versions
+from ..finish import finish
 from ..gitrepo import Git, GitError
-from ..mikewrap import Mike
+from ..mikewrap import MKDOCS, ZENSICAL, Mike
 from ..model import PublishPlan
 from ..report import Reporter
 from .postprocess import postprocess
@@ -41,10 +42,14 @@ def publish(
     """Publish `plan.version`."""
     # Under --dry-run these are reported rather than raised: inspecting a plan is the moment when
     # the build toolchain may not be installed, or the tree may still be dirty.
+    # Which of the two mike builds the version needs depends on the branch it is built from
+    # (mikewrap.py), which is not checked out yet; one of them must exist, and the deploy itself
+    # requires the right one.
+    any_mike = Mike.is_available(ZENSICAL) or Mike.is_available(MKDOCS)
     if repo.dry_run:
-        if not Mike.is_available():
+        if not any_mike:
             report.warn("mike is not installed, so this plan could not actually be run.")
-    else:
+    elif not any_mike:
         Mike.require()
     _require_clean(repo, report=report)
 
@@ -305,6 +310,12 @@ def _post_process_gh_pages(
 
     with repo.worktree(gh_branch, keep=keep_worktree) as tree:
         report.detail(f"Worktree for '{gh_branch}' at {tree}")
+        # A Zensical build (it writes search.json; MkDocs writes search/search_index.json) still
+        # needs what the MkDocs hooks used to do. It reads the sources, so it runs while the
+        # version's branch is still checked out at the repository root.
+        if (tree / plan.version / "search.json").is_file():
+            report.step("finish", "Apply the finishing rules to Zensical's output")
+            finish(tree / plan.version, source_root=repo.root, log=report.detail)
         result = postprocess(
             tree,
             config=config,

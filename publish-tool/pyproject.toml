@@ -7,8 +7,7 @@ name = "ovweb"
 version = "1.0.0"
 description = "Build, version and publish the openvidu.io website"
 readme = "README.md"
-# The Python in squidfunk/mkdocs-material 9.8.0, the oldest interpreter this code runs on:
-# the mkdocs hook imports this package inside that image when the site is served locally.
+# The oldest interpreter this code runs on (the MkDocs environment of the past branches).
 requires-python = ">=3.11"
 dependencies = [
     "typer>=0.12",
@@ -20,8 +19,33 @@ dependencies = [
 [project.optional-dependencies]
 # Everything needed for a real publish build. Every build input is pinned, from the freeze of
 # a known-good publish run; `ovweb doctor --pins` asserts these versions agree with the two
-# Dockerfiles and the installed environment.
+# Dockerfiles, the lock and the installed environment.
+#
+# The site builds with Zensical. mike is squidfunk's fork for Zensical (`2.2.0+zensical-*`),
+# which is not on PyPI: it is pinned to a commit archive, so the lock can still carry its hash.
 build = [
+    "zensical==0.1.2",
+    "mike @ https://github.com/squidfunk/mike/archive/2d4ad799442f4592db8ad53b179bfb33db8c69ac.tar.gz",
+    "pymdown-extensions==13.1",
+    "pygments==2.21.0",
+    # zensical_llmstxt_preprocess.py parses each page's HTML with it.
+    "beautifulsoup4==4.15.0",
+    # The build backend, so the publish workflow can install this package with
+    # --no-build-isolation from the hash-locked requirements-publish.txt.
+    "hatchling==1.32.4",
+]
+# Same, minus mike: the lightweight link-validation build.
+validate = [
+    "zensical==0.1.2",
+    "pymdown-extensions==13.1",
+    "pygments==2.21.0",
+    "beautifulsoup4==4.15.0",
+]
+# The MkDocs toolchain the past `X.Y` branches were written for (they declare `hooks:`, which
+# Zensical cannot run). Installed apart, in its own environment, because upstream mike and the
+# Zensical fork are both packaged as `mike`; ovweb calls it through OVWEB_MIKE_MKDOCS
+# (src/ovweb/mikewrap.py). Its lock is requirements-publish-mkdocs.txt.
+build-mkdocs = [
     "mike==2.2.0",
     "mkdocs==1.6.1",
     "pymdown-extensions==12.3",
@@ -31,20 +55,7 @@ build = [
     "mkdocs-llmstxt==0.5.1",
     "mkdocs-rss-plugin==1.19.0",
     "gitpython==3.1.62",
-    # The build backend, so the publish workflow can install this package with
-    # --no-build-isolation from the hash-locked requirements-publish.txt.
     "hatchling==1.32.4",
-]
-# Same, minus mike and the imaging extra: the lightweight link-validation build.
-validate = [
-    "mkdocs==1.6.1",
-    "pymdown-extensions==12.3",
-    "mkdocs-material==9.8.0",
-    "pygments==2.21.0",
-    "mkdocs-glightbox==0.5.3",
-    "mkdocs-llmstxt==0.5.1",
-    "mkdocs-rss-plugin==1.19.0",
-    "gitpython==3.1.62",
 ]
 dev = [
     "pytest>=8",
@@ -56,10 +67,16 @@ dev = [
     "beautifulsoup4",
     "mkdocs",
     "mkdocs-llmstxt",
+    # test_mdext.py renders a real fenced block through ovweb.mdext.
+    "pymdown-extensions",
 ]
 
 [project.scripts]
 ovweb = "ovweb.cli:main"
+
+[tool.hatch.metadata]
+# The Zensical fork of mike is a direct URL reference (see the `build` extra).
+allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ovweb"]

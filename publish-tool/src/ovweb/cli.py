@@ -13,6 +13,7 @@ from typing import Annotated
 import typer
 
 from . import __version__, fsops
+from .buildenv import build_env
 from .config import ConfigError, SiteConfig, load_site_config
 from .discovery import (
     known_versions,
@@ -31,6 +32,7 @@ from .expand import (
     version_redirects,
     wipe_owned,
 )
+from .finish import FinishError, finish
 from .gitrepo import Git, GitError, open_repository
 from .lint import ERROR, WARN, run_lint
 from .lint.removed import check_removed_pages
@@ -70,6 +72,7 @@ EXPECTED_ERRORS = (
     # A built file the post-processing reads is missing or unreadable: reported, not a traceback.
     OSError,
     ConfigError,
+    FinishError,
     GitError,
     MikeError,
     PostprocessError,
@@ -596,6 +599,52 @@ def versions_list(context: typer.Context) -> None:
 
 
 # -- verify ----------------------------------------------------------------------------------
+
+
+@app.command("build")
+def build_command(
+    context: typer.Context,
+    strict: Annotated[
+        bool, typer.Option("--strict", help="Abort on the first Zensical warning (what CI runs).")
+    ] = False,
+    fetch: Annotated[
+        bool,
+        typer.Option(
+            "--fetch/--no-fetch", help="Fetch the header's GitHub facts from api.github.com."
+        ),
+    ] = True,
+) -> None:
+    """Build the site into site/ with Zensical, then apply ovweb's finishing rules.
+
+    The unversioned build a pull request validates and a contributor previews. Versioned builds
+    go through `ovweb publish`, which runs the same finishing step on mike's output.
+    """
+    import os
+    import subprocess
+
+    ctx: Context = context.obj
+    root = ctx.repo.root
+    env = {**os.environ, **build_env(fetch=fetch)}
+    command = ["zensical", "build", "--clean", *(["--strict"] if strict else [])]
+    ctx.report.info(" ".join(command))
+    if subprocess.run(command, cwd=root, env=env, check=False).returncode != 0:
+        ctx.report.error("zensical build failed.")
+        raise typer.Exit(1)
+    finish(root / "site", source_root=root, log=ctx.report.info)
+    ctx.report.success("Built site/.")
+
+
+@app.command("finish")
+def finish_command(
+    context: typer.Context,
+    site: Annotated[
+        Path, typer.Argument(help="A tree Zensical built (site/, or a version folder).")
+    ],
+) -> None:
+    """Apply ovweb's finishing rules to a tree Zensical already built."""
+    ctx: Context = context.obj
+    finish(site.resolve(), source_root=ctx.repo.root, log=ctx.report.info)
+    ctx.report.success(f"Finished {site}.")
 
 
 @app.command("verify")
