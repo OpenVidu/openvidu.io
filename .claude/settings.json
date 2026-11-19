@@ -3,6 +3,9 @@
     "allow": [
       "Bash(docker build:*)",
       "Bash(docker run:*)",
+      "Bash(zensical build:*)",
+      "Bash(zensical serve:*)",
+      "Bash(ovweb build:*)",
       "Bash(mkdocs build:*)",
       "Bash(mkdocs serve:*)",
       "Bash(mike serve:*)",

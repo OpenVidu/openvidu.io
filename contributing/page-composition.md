@@ -142,7 +142,7 @@ feature key) — see [checks.md](checks.md).
 ### Images
 
 Write images as plain Markdown with a **relative** path — never hand-write
-`<a class="glightbox">` wrappers around images (the mkdocs-glightbox plugin generates the
+`<a class="glightbox">` wrappers around images (Zensical's glightbox extension generates the
 lightbox anchor, and `auto_themed` assigns the dark/light gallery from the `#only-*` suffix):
 
 ```markdown
@@ -254,13 +254,17 @@ Rules for both patterns:
 Every image and video on a page shares **one** gallery, so the arrows walk the whole page.
 [`glightbox-gallery.js`](../docs/javascripts/glightbox-gallery.js) is loaded site-wide and owns
 the only [GLightbox](https://biati-digital.github.io/glightbox/) instance; nothing needs a page
-feature key. What each side controls:
+feature key. The library is vendored (`javascripts/vendor/glightbox.min.js`), and the script
+loads before Zensical's theme bundle and renames every `a.glightbox` to `a.ov-glightbox`, so the
+bundle neither builds a second instance nor fetches the library from unpkg.com. Hand-written
+anchors keep `class="glightbox"`; the rename covers them too. What each side controls:
 
-- **mkdocs.yml** (`glightbox:`) configures the image slides — width, effects, `zoomable`, the
-  classes that opt out. The plugin computes it, the hook hands it over as `glightboxOptions`
-  and the script builds its instance on top, so that block stays the one place to change them.
-- **The script** adds what that configuration cannot express: the Plyr player options and the
-  wider video frame.
+- **mkdocs.yml** (`glightbox:`) configures how images are wrapped — width, the classes that opt
+  out, `auto_themed`. Zensical ignores the plugin's effect options (`zoomable`, effects,
+  background, shadow); the script sets those, and the plugin's old inline CSS lives in
+  `extra.css`.
+- **The script** adds what that configuration cannot express: the slide effects, the Plyr player
+  options and the wider video frame.
 - **The palette** decides membership. A themed pair contributes only the variant currently on
   screen, and the gallery is rebuilt when the palette changes — so `data-gallery="dark"` /
   `"light"` is a *marker*, not a gallery name (the `#only-*` suffix serves as a fallback).
@@ -278,9 +282,16 @@ Material theme customization lives in [`overrides/`](../overrides) (`custom_dir`
 - `home.html` extends `main.html` (the landing page template).
 - `partials/` adds or overrides partials: `header.html`, `footer.html`, `tabs.html`,
   `tabs-item.html`, `json-ld.html`, `og.html`.
-- `sitemap.xml` is MkDocs' own template (Material ships none) with one added clause: a page
-  declaring `robots: noindex` is left out, so the sitemap never submits a URL that then
-  refuses indexing. Re-copy it from `mkdocs/templates/sitemap.xml` on a MkDocs bump.
+- `sitemap.xml` is Zensical's own template with one added clause: a page declaring
+  `robots: noindex` is left out, so the sitemap never submits a URL that then refuses indexing.
+  `<lastmod>` is added after the build by `ovweb finish`. Re-copy it from Zensical's
+  `zensical_ui/templates/sitemap.xml` on a Zensical bump.
+
+Templates render with **MiniJinja**, not Jinja2: no Python method calls on values (`strftime`,
+`startswith`, `split` — use slicing and filters), no `page.file` (key off `page.url` or
+`page.meta.template`, e.g. `blog-post.html`), and the search plugin is keyed `search`. A blog
+post's date is `page.config.date.created`, a string. Values computed at build time (build date,
+GitHub facts) reach templates through `!ENV` entries under `extra` in `mkdocs.yml`.
 
 Site-wide changes go here — follow the "before/after" comment markers inside the blocks.
 Comments in these templates use the Jinja form (`{# … #}`): an HTML comment is copied into every
@@ -321,7 +332,7 @@ tokens, Material's colour variables and the per-scheme overrides),
 Material overrides, utilities, components, page areas, then one `@media` block per breakpoint) and
 [`unsemantic-grid.css`](../docs/stylesheets/unsemantic-grid.css) (the complete grid build: use any
 of its classes, never edit it). Everything else is linked by a feature key from `main.html`'s
-`styles` block, which MkDocs emits *before* those three, in this order: `home.css`, `product.css`
+`styles` block, which the theme emits *before* those three, in this order: `home.css`, `product.css`
 with `meet.css`/`platform.css` on top, `carousel.css`, `sal.css`, `lead-form.css` and the account
 page's bundle styles (Splide's own `splide.min.css` alone precedes even Material's stylesheet). So at
 equal specificity a feature sheet loses to `extra.css`, and `meet.css` beats `home.css`.
@@ -379,7 +390,7 @@ To put Markdown inside a styled element, pick the mechanism by **where the eleme
 **`md_in_html` does not work at depth.** Its preprocessor runs before the block parsers, so once
 content sits inside a tab or an admonition the attribute is never read: it is passed through into
 the page as a literal `markdown=""`, the element is treated as inline HTML, and the Markdown inside
-loses its paragraph. `mkdocs build --strict` reports nothing. This bites snippets hardest, because
+loses its paragraph. The strict build reports nothing. This bites snippets hardest, because
 [`tutorials/application-client/tabs.md`](../shared/tutorials/application-client/tabs.md) includes
 the client snippets indented inside tabs while the tutorial pages include the same files at the top
 level — no attribute is right in both places, so those snippets use `/// html` blocks

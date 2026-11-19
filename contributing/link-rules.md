@@ -1,8 +1,8 @@
 # Link rules
 
 There is **one convention for Markdown links** and a separate one for raw HTML. The goal is a
-**zero-warning build**: every link is validated by MkDocs, and `mkdocs build --strict` (run in CI)
-fails the build on any broken link.
+**zero-warning build**: every link is validated by the builder (Zensical, which keeps MkDocs'
+link rules), and `ovweb build --strict` (run in CI) fails the build on any broken link.
 
 ## 1. Markdown links and images in regular pages → relative, including the `.md` extension
 
@@ -151,13 +151,12 @@ same pinned form — see the blog conventions). The full releases-pages contract
 
 > [!IMPORTANT]
 > **Anchors:** links to a `pymdownx.tabbed` tab label (`=== "Run OpenVidu locally"` →
-> `#run-openvidu-locally`) work at runtime but MkDocs's anchor validator can't see tab-generated
-> ids, so it logs a **false-positive `INFO` "no such anchor"**. This is expected. Anchor
-> validation is therefore kept at `info` (not `warn`) in `mkdocs.yml`, so it never fails
-> `--strict`. The authoritative anchor check with no false positives is `ovweb lint --site` over
+> `#run-openvidu-locally`) work at runtime but the build's anchor validator can't see
+> tab-generated ids. Anchor validation is therefore kept at `info` (not `warn`) in `mkdocs.yml`,
+> so it never fails `--strict`. The authoritative anchor check with no false positives is `ovweb lint --site` over
 > a built tree — see [checks.md](checks.md).
 
 > [!NOTE]
-> When serving/building the site locally there should be **no `WARNING` messages at all**. `INFO`
-> messages about anchors are expected (see above). If you add a page that is intentionally not in
+> When serving/building the site locally there should be **no warnings at all** (Zensical prints
+> "No issues found"). If you add a page that is intentionally not in
 > the nav, add it to `not_in_nav` in `mkdocs.yml` so it doesn't warn.

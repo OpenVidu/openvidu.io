@@ -52,8 +52,8 @@ versions — details in [`contributing/versioning.md`](../../../contributing/ver
    content).
 2. Page renders correctly locally (both light and dark themes if you touched styling or
    theme-dependent images).
-3. **Zero `WARNING`s** in the mkdocs console (`mkdocs build --strict` must pass — CI enforces
-   it). Anchor `INFO`s are expected (tab-anchor false positives).
+3. **No warnings** in the Zensical console (`ovweb build --strict` must pass — CI enforces it).
+   Templates under `overrides/` are MiniJinja: no Python method calls, no `page.file`.
 4. New pages: `nav` updated, `title` + `description` frontmatter present and within budget,
    `llmstxt` section line only if no glob covers the folder, `publish-tool/ovweb.yaml` updated
    if a new area was created, intentionally-non-nav pages in `not_in_nav`.

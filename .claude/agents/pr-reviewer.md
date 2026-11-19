@@ -37,7 +37,7 @@ for the caller.
    `git fetch origin pull/<number>/head` and `git diff`/`git show` against FETCH_HEAD), run
    `ovweb lint` on the changed files from FETCH_HEAD content only when it can be done without
    touching the working tree; otherwise apply the checks manually from the diff.
-5. Do not flag: the ~110 pymdownx.tabbed anchor INFOs, the `YYYY/MM` placeholder folders or
+5. Do not flag: anchor-validation INFOs for pymdownx.tabbed tab anchors, the `YYYY/MM` placeholder folders or
    temporary dates on blog drafts, deliberate relative sibling links in
    `shared/self-hosting/` snippets, or pre-existing issues in untouched lines (mention those
    separately as observations at most).

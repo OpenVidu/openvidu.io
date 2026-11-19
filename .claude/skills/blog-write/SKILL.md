@@ -60,7 +60,7 @@ formatting.
   ```
   Common ones here: `!!! tip`, `!!! abstract "What you'll build"`, `!!! note`.
 
-**Links** (the build runs `mkdocs build --strict`, and `ovweb lint` checks the form — a bad
+**Links** (the build runs `ovweb build --strict`, and `ovweb lint` checks the form — a bad
 link fails CI): follow the link rules in
 [`references/conventions.md`](references/conventions.md). The two most-missed ones: internal
 links are root-absolute **with the `.md` extension**, and in the **excerpt** (before

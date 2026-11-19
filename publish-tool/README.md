@@ -3,9 +3,13 @@
 This folder holds **`ovweb`**, the command line tool that publishes and maintains the
 versions of the [openvidu.io](https://openvidu.io) documentation website.
 
-The site is built with **MkDocs Material** and versioned with
-[**mike**](https://github.com/jimporter/mike), which hosts every version in the `gh-pages`
-branch of the repository (served through GitHub Pages). `ovweb` wraps `mike` to solve a problem
+The site is built with [**Zensical**](https://zensical.org) (which reads `mkdocs.yml`) and
+versioned with [**mike**](https://github.com/jimporter/mike) — squidfunk's
+[fork for Zensical](https://github.com/squidfunk/mike) — which hosts every version in the
+`gh-pages` branch of the repository (served through GitHub Pages). Past `X.Y` branches, written
+for MkDocs Material, still build with MkDocs and upstream mike: `mikewrap.py` picks the
+toolchain per checked-out branch (a `hooks:` key in its `mkdocs.yml` means MkDocs) and finds the
+MkDocs `mike` through `OVWEB_MIKE_MKDOCS` (default `mike-mkdocs`). `ovweb` wraps `mike` to solve a problem
 `mike` alone does not: keeping a set of **global, non-versioned pages** (pricing, blog,
 support…) served once at the site root while the **versioned documentation** lives under
 version-aliased paths.
@@ -101,13 +105,13 @@ correctly.
 
 ## The core problem this tool solves
 
-`mike` builds the **entire** MkDocs site — versioned _and_ non-versioned pages — into each
+`mike` builds the **entire** site — versioned _and_ non-versioned pages — into each
 version folder. Two things follow:
 
 1. **Duplication.** The pricing page, blog, etc. would be published once per version. We want a
    single canonical copy served at the root (`/pricing/`), always reflecting the most recent
    release.
-2. **Broken links.** MkDocs Material emits **relative** links (e.g. `../../pricing/`). Once
+2. **Broken links.** The theme emits **relative** links (e.g. `../../pricing/`). Once
    files are relocated — non-versioned pages moved to the root, versioned docs left under
    `/latest/` — those relative links no longer resolve.
 
@@ -162,6 +166,7 @@ publish
  ├── mike delete                # `publish latest` / `publish past` only, tolerant of a missing version
  ├── mike deploy                # build the version and commit it to gh-pages
  ├── worktree gh-pages          # a throwaway checkout, outside the repository
+ │    ├── finish                # Zensical builds only: what the MkDocs hooks did (ovweb.finish)
  │    └── postprocess           # the steps below
  ├── commit + push
  └── sync-branch                # `publish latest` only: rebase X.Y onto main, push with --force-with-lease
@@ -247,29 +252,37 @@ tests) are documented in [`contributing/checks.md`](../contributing/checks.md).
 ## Dependency pins
 
 [`pyproject.toml`](pyproject.toml) is the single place the publishing dependencies are declared,
-with two extras: `build` (the real publish, including `mkdocs-material[imaging]`) and `validate`
-(the same minus the imaging stack). `mkdocs-material` is also named as the base-image tag of
-[`Dockerfile`](../Dockerfile) and [`Dockerfile.mike`](../Dockerfile.mike), the rest of the pins
-in their `pip install` lines, and every pin again in the lock below; `ovweb doctor --pins` fails
-when any of those places disagrees. A different theme version builds different markup, and the
-release-notes splice matches on that markup.
+with three extras: `build` (the real publish: Zensical, squidfunk's fork of mike pinned by
+commit archive, and the Markdown extensions), `validate` (the same minus mike) and
+`build-mkdocs` (the MkDocs Material toolchain the past `X.Y` branches build with). The Zensical
+pins are named again in the `pip install` lines of [`Dockerfile`](../Dockerfile) and
+[`Dockerfile.mike`](../Dockerfile.mike) and in `requirements-publish.txt`; the MkDocs ones in
+`requirements-publish-mkdocs.txt`. `ovweb doctor --pins` fails when any of those places
+disagrees. A different version builds different markup, and the release-notes splice matches on
+that markup.
 
-The publish workflow does not install from the extra directly. It installs
-[`requirements-publish.txt`](requirements-publish.txt) with `pip install --require-hashes`: the
+The publish workflow does not install from the extras directly. It installs
+[`requirements-publish.txt`](requirements-publish.txt) with `pip install --require-hashes`, and
+[`requirements-publish-mkdocs.txt`](requirements-publish-mkdocs.txt) the same way into a
+separate venv (both mikes are packaged as `mike`), exported as `OVWEB_MIKE_MKDOCS`. Each lock is the
 `build` extra fully resolved, every transitive dependency pinned and every file hash listed, so a
 job holding a write token never installs a release that differs from the one recorded here. The
 tool itself is then installed with `--no-deps --no-build-isolation`, which is why `hatchling` is
 part of the `build` extra. After changing a pin in `pyproject.toml`, regenerate the lock and
-commit both:
+commit them:
 
 ```bash
 uv pip compile pyproject.toml --extra build --universal --generate-hashes \
-  --python-version 3.11 --no-header -o requirements-publish.txt
+  --python-version 3.12 --no-header -o requirements-publish.txt
+uv pip compile pyproject.toml --extra build-mkdocs --universal --generate-hashes \
+  --python-version 3.11 --no-header -o requirements-publish-mkdocs.txt
 ```
 
-`--universal` keeps the environment markers, so the same file installs on the 3.11 floor and on
-the 3.14 the workflow runs. `test-tools.yaml` resolves the lock with `--require-hashes` on every
-change under `publish-tool/`, so a lock pip cannot satisfy fails there rather than in the publish.
+`--universal` keeps the environment markers, so the same file installs on its floor and on the
+3.14 the workflow runs. The Zensical lock's floor is 3.12 because `pymdown-extensions` 13 needs
+3.11.5 or later, which a universal 3.11 resolution cannot express. `test-tools.yaml` resolves both
+locks with `--require-hashes` on every change under `publish-tool/`, so a lock pip cannot satisfy
+fails there rather than in the publish.
 
 Dependabot (`.github/dependabot.yml`) proposes updates only for the pins named in
 `pyproject.toml`. Without a `requirements.in` it reads the lock as a plain manifest, so left to
@@ -295,7 +308,8 @@ regenerate the lock, and close the pull request.
   publish, a destination-side one warns and leaves that page as built — so treat a
   `could not splice release notes` line in a publish log as something to fix, not noise.
 - **Per-version search indexes are not updated by the splice.** It rewrites the rendered
-  `index.html`, but each version's `search/search_index.json` still holds that version's original
+  `index.html`, but each version's search index (`search.json`; `search/search_index.json` in an MkDocs-built
+  version) still holds that version's original
   releases text. The page a visitor sees is current; in-version search results for the releases
   page may lag until that version is rebuilt.
 - **The branches before 3.4 do not generate `llms.txt` or the RSS feeds.** Their `mkdocs.yml`

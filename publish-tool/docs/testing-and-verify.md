@@ -55,9 +55,9 @@ Two layers of checking, because "identical to `autoclean` except on purpose" is 
   be one of those above.
 
   ```bash
-  mkdocs build --strict -d /tmp/withhook
+  ovweb build --strict && mv site /tmp/withhook
   # then flip autoclean to true, drop the preprocess line, and:
-  mkdocs build --strict -d /tmp/baseline
+  ovweb build --strict && mv site /tmp/baseline
   diff -r /tmp/baseline /tmp/withhook
   ```
 

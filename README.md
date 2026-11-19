@@ -33,11 +33,11 @@ link+anchor lint. Details: [`contributing/checks.md`](contributing/checks.md).
 ## Quickstart (manual)
 
 ```bash
-# Once: build the dev image (mkdocs-material + this repo's extra plugins)
-docker build --pull --no-cache --rm=true -t squidfunk/mkdocs-material .
+# Once: build the dev image (Zensical + this repo's pins)
+docker build -t openvidu-io-zensical .
 
 # Serve with live reload at http://localhost:8000
-docker run --name=mkdocs --rm -it -p 8000:8000 -v ${PWD}:/docs squidfunk/mkdocs-material
+docker run --rm -it -p 8000:8000 -v ${PWD}:/docs openvidu-io-zensical
 ```
 
 Everything else — full builds, validating like CI, previewing the versioned layout — is in
