@@ -63,10 +63,9 @@ publishing — live in
 
 ## 3. Raw HTML links and images (inside HTML blocks) → absolute URL form
 
-MkDocs does **not** process links inside raw HTML (`<a href>`, `<img src>`), so they are neither
-validated nor rewritten at build time. Relative paths would need a fragile per-page `../` depth
-(relative to the **built** folder, not the source file) and are impossible to get right in shared
-snippets — so use absolute URLs:
+The build does **not** validate links inside raw HTML (`<a href>`, `<img src>`), and leaves the
+absolute ones exactly as written. Relative ones are rewritten (see below), which no shared snippet
+can get right for every page that includes it — so use absolute URLs:
 
 ```html
 <a href="/pricing/">Pricing</a>                      <!-- non-versioned page: trailing-slash URL -->
@@ -84,9 +83,12 @@ see [checks.md](checks.md).
 
 Links from HTML to **versioned** pages depend on where the linking page is served from:
 
-- **From another versioned page**, use relative-to-built-folder paths: a page `performance.md`
-  builds to `performance/index.html`, so add one extra `../` compared to the Markdown path
-  (unless linking from an `index.md`). This works only **within one version**, where source and
+- **From another versioned page**, use a path **relative to the source file**, in directory form:
+  from `docs/meet/embedded/intro.md`, `<a href="step-by-step-guide/">` reaches
+  `meet/embedded/step-by-step-guide/`. Zensical rewrites a relative raw-HTML link the way it
+  rewrites a Markdown one, adding the `../` a page that is not an `index.md` needs (MkDocs left raw
+  HTML alone, so links on the MkDocs-built `X.Y` branches are written relative to the *built*
+  folder instead, one `../` deeper). This works only **within one version**, where source and
   target share the version folder.
 - **From a page served from the root** (`non_versioned_pages` — the landing, pricing, the
   comparisons, and every blog page including a post's excerpt), use the root-absolute form
