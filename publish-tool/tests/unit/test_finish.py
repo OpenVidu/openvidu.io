@@ -15,6 +15,7 @@ from ovweb.finish import (
     finish,
     html_links_to_markdown,
     rewrite_llms_txt,
+    root_relative_again,
     site_path_of_export,
     site_path_of_source,
     unbracket_targets,
@@ -259,3 +260,20 @@ def test_an_html_link_inside_a_code_block_is_left_alone():
         'See [this](https://x/a).\n\n```html\n<a href="#">Leave</a>\n```\n'
         "[<strong>B</strong>](https://x/b)\n"
     )
+
+
+def test_a_root_link_in_a_versioned_build_becomes_root_relative_again():
+    text = (
+        "[A](https://openvidu.io/docs/x/index.md#y) "
+        "[B](https://openvidu.io/3.10/docs/x/index.md) "
+        "[C](https://example.com/docs/)"
+    )
+    assert root_relative_again(text, site_url="https://openvidu.io/3.10/") == (
+        "[A](/docs/x/index.md#y) [B](https://openvidu.io/3.10/docs/x/index.md) "
+        "[C](https://example.com/docs/)"
+    )
+
+
+def test_an_unversioned_build_keeps_its_absolute_links():
+    text = "[A](https://openvidu.io/docs/x/index.md)"
+    assert root_relative_again(text, site_url="https://openvidu.io/") == text

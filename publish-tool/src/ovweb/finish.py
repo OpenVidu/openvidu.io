@@ -32,6 +32,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -53,6 +54,25 @@ _HTML_LINK = re.compile(r"<a\s[^>]*?href=\"([^\"]+)\"[^>]*>((?:(?!</?a[\s>]).)*?
 def unbracket_targets(text: str) -> str:
     """`[x](<https://a/b>)` -> `[x](https://a/b)`; a target with whitespace keeps its brackets."""
     return _BRACKETED_TARGET.sub(r"](\1\2)", text)
+
+
+def root_relative_again(text: str, *, site_url: str) -> str:
+    """`](https://openvidu.io/docs/x/index.md)` -> `](/docs/x/index.md)` in a versioned build.
+
+    Zensical resolves a root-absolute link from raw HTML (`href="/docs/x/"`) against the domain,
+    not against the versioned `site_url` (`https://openvidu.io/3.10/`), so in an export it reads
+    as an unversioned absolute URL that no publish rule recognises. MkDocs' converter left it
+    root-relative, which :mod:`ovweb.rewrite.markdown` points at `/latest/` (versioned sections)
+    or absolutises (root pages). So a link on the site's domain but outside this build's version
+    goes back to root-relative. An unversioned build (`site_url` is the domain root) is left alone.
+    """
+    parts = urlsplit(site_url)
+    version = parts.path.strip("/")
+    if not version:
+        return text
+    domain = f"{parts.scheme}://{parts.netloc}"
+    pattern = re.compile(rf"\]\({re.escape(domain)}/(?!{re.escape(version)}/)")
+    return pattern.sub("](/", text)
 
 
 def html_links_to_markdown(text: str) -> str:
@@ -370,6 +390,7 @@ def finish(
     for path in site.rglob("index.md"):
         text = path.read_text(encoding="utf-8")
         updated = html_links_to_markdown(unbracket_targets(text))
+        updated = root_relative_again(updated, site_url=site_url)
         if updated != text:
             path.write_text(updated, encoding="utf-8")
             result.exports_changed += 1

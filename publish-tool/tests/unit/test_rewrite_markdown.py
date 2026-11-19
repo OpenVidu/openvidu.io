@@ -248,6 +248,12 @@ def test_repair_keeps_the_fragment(layout):
     assert repair(text, layout) == "[deep](https://openvidu.io/account/#sign-up)"
 
 
+def test_repair_keeps_a_link_title(layout):
+    """Zensical's converter keeps the `title` of a link."""
+    text = '[trial](https://openvidu.io/account/index.md "Get a licence")'
+    assert repair(text, layout) == '[trial](https://openvidu.io/account/ "Get a licence")'
+
+
 def test_repair_handles_a_nested_path(layout):
     text = "[typedoc](https://openvidu.io/latest/docs/reference-docs/openvidu-components-angular/index.md)"
     assert repair(text, layout) == (
