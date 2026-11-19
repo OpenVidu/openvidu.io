@@ -304,7 +304,8 @@ regenerate the lock, and close the pull request.
   version only when that version is re-published.
 - **The releases-content splice is coupled to two Material markup strings.** A theme upgrade that
   renames the `md-content__inner` article or the `md-nav--secondary` table-of-contents
-  `aria-label` breaks it. It fails loudly rather than silently — a source-side failure aborts the
+  `aria-label` breaks it. The label differs between the two builders ("Table of contents" in
+  Material for MkDocs, "On this page" in Zensical); `ovweb.releases.TOC_MARKERS` accepts both. It fails loudly rather than silently — a source-side failure aborts the
   publish, a destination-side one warns and leaves that page as built — so treat a
   `could not splice release notes` line in a publish log as something to fix, not noise.
 - **Per-version search indexes are not updated by the splice.** It rewrites the rendered

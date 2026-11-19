@@ -139,3 +139,36 @@ def test_an_export_of_absolute_and_anchor_links_is_copied_as_it_is(target):
 def test_an_export_with_a_relocatable_link_is_rejected(target):
     with pytest.raises(SourceRegionError, match="relative to the version folder"):
         check_releases_export(f"## 3.9.0\n\n[x]({target})\n")
+
+
+ZENSICAL_TOC = '<nav class="md-nav md-nav--secondary" aria-label="On this page">'
+
+
+def test_a_zensical_source_splices_into_a_material_destination():
+    """The newest version is built by Zensical, which labels the table of contents "On this
+    page"; the past versions were built by Material for MkDocs, which says "Table of contents"."""
+    source = (
+        f'{ZENSICAL_TOC}<a href="#v310">3.10</a></nav>'
+        f'{ARTICLE_MARKER}<h2 id="v310">3.10</h2></article>'
+    )
+    destination = (
+        f'{TOC_MARKER}<a href="#v39">3.9</a></nav>'
+        f"<main>{ARTICLE_MARKER}<h2>3.9</h2></article></main>"
+        f'{TOC_MARKER}<a href="#v39">3.9</a></nav>'
+    )
+
+    result = splice_releases(source, destination)
+
+    assert result.tocs_replaced == 2
+    assert result.html.count('href="#v310"') == 2
+    assert "#v39" not in result.html
+
+
+def test_a_material_source_splices_into_a_zensical_destination():
+    source = f'{TOC_MARKER}<a href="#a">a</a></nav>{ARTICLE_MARKER}new</article>'
+    destination = f"{ZENSICAL_TOC}old</nav>{ARTICLE_MARKER}old</article>"
+
+    result = splice_releases(source, destination)
+
+    assert result.tocs_replaced == 1
+    assert "old" not in result.html
