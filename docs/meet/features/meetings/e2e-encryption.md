@@ -19,6 +19,7 @@ E2EE can be enabled or disabled on a per-room basis when [creating](../rooms/man
     - **Recording is not available** for encrypted rooms: the server cannot decrypt the content, so it cannot produce a [recording](../recordings/overview.md). To record, disable E2EE for the room.
     - **Live broadcast is not available** for encrypted rooms either: the server cannot decrypt the meeting to stream it to a [live broadcast](live-broadcast.md) destination. Turning live broadcast on disables E2EE for the room.
     - **Live captions are not available** for encrypted rooms: the captions assistant cannot decrypt the audio, so it cannot produce [live captions](live-captions.md). Turning E2EE on turns live captions off for the room.
+    - **Chat is not saved** in encrypted rooms: the server cannot read the messages, so it cannot keep them. Turning E2EE on turns [saving the room's chat](configuration.md#chat-saving) off, and the chat panel says that messages are not saved.
     - All participants must use **exactly the same passphrase** — there is no per-role or partial access.
 
 ## What is protected
@@ -71,7 +72,8 @@ When a member accesses an E2E-encrypted room, the [Join view](lifecycle.md#join-
 If a participant's passphrase does not match the rest of the meeting, they are **locked out of all content**, while the meeting continues for everyone else. Because audio, video, chat and names share the same passphrase, the lockout is symmetric:
 
 - **Others can't see or hear them.** Their video shows an encryption error and their name is masked as `******` in the video grid and the **"Participants"** panel.
-- **They can't see, hear or read anyone else.** Every other participant appears as an encryption error with a masked name, and the chat stays empty — messages encrypted with a different key are never decrypted. A chat warning explains why.
+- **They can't see, hear or read anyone else.** Every other participant appears as an encryption error with a masked name, and the chat stays empty — messages encrypted with a different key are never decrypted. A notice in the chat explains why.
+- **The others are told in the chat.** When someone joins with a different passphrase, the chat of each participant shows a notice among the messages, with its time and without naming anyone: it says that someone joined with a different encryption key, that their messages will not arrive and that they will not see the participant's own. The notice raises no unread count or sound.
 
 A wrong passphrase grants no partial access: the correct key sees everything, a wrong key sees nothing.
 

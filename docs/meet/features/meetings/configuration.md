@@ -10,12 +10,13 @@ A few settings of a [room](../rooms/overview.md) shape every meeting held in it.
 - A [participant limit](#participant-limit).
 - A [duration limit](#duration-limit).
 - The [initial state of the microphone and the camera](#initial-device-state) of every participant.
+- Whether the room [saves its chat](#chat-saving).
 
 ![Meeting step of the room configuration wizard](../../../assets/images/meet/meetings/configuration/room-wizard-meeting-dark.png#only-dark){ .round-corners loading=lazy }
 ![Meeting step of the room configuration wizard](../../../assets/images/meet/meetings/configuration/room-wizard-meeting-light.png#only-light){ .round-corners loading=lazy }
 
 !!! info
-    The **Features** section of the same step toggles the in-meeting features that have their own page: [End-to-End Encryption](e2e-encryption.md), [Live Captions](live-captions.md), chat and [Virtual Backgrounds](virtual-background.md).
+    The **Features** section of the same step toggles the in-meeting features that have their own page: [End-to-End Encryption](e2e-encryption.md), [Live Captions](live-captions.md), chat and [Virtual Backgrounds](virtual-background.md). The chat feature has its own saving setting, described [below](#chat-saving).
 
     The **Room Access** step holds one more setting that shapes who enters every meeting: the [locked room](locked-room.md), the `lock` property of the room access settings, which makes participants ask to join and wait until a moderator admits them.
 
@@ -43,6 +44,26 @@ Via the REST API it is the `config.maxDurationMinutes` property of the room conf
 This is an initial state, not a restriction: a participant can turn the device on or off at any time during the meeting. To prevent a participant from publishing audio or video, deny the `mediaPublishAudio` or `mediaPublishVideo` [permission](../rooms/access.md#predefined-roles) instead; a denied permission always wins over the initial state.
 
 Via the REST API these are the `config.initialAudioActive` and `config.initialVideoActive` properties of the room configuration. When OpenVidu Meet is [embedded](../../embedded/intro.md), the `initial-audio-active` and `initial-video-active` [attributes](../../embedded/reference/webcomponent.md#attributes) of the Web Component take precedence over the room's setting whenever they are set.
+
+## Chat saving { #chat-saving }
+
+With **Save the room's chat** on, the server keeps the chat messages of the room's meetings. The setting is available while chat is on: with chat off it is shown disabled and keeps its value.
+
+Below it, the question **People who join the meeting see** sets what a participant who joins, reloads the page, reconnects or is granted permission to read the chat finds in the chat panel. It is disabled while saving is off and keeps its value:
+
+| Answer                                  | What a participant sees                                                                                                                                  |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **No messages from before they joined** | Only what is written while they are in the meeting. Reloading clears it. The messages are still saved.                                                   |
+| **Messages from the current meeting**   | The messages of the meeting in progress. This is the default.                                                                                            |
+| **Messages from all meetings**          | The messages of the meeting in progress and, scrolling up, those of the room's earlier meetings, each meeting under a divider with the day it started.   |
+
+The last 20 messages are shown first and earlier ones load as the participant scrolls up. The setting applies from the next meeting of the room: a meeting keeps the configuration it started with.
+
+Rooms created from the application or through the REST API save their chat by default; rooms that existed before OpenVidu Meet 3.11.0 keep not saving it. In a room that does not save its chat, messages exist only among the participants of the meeting, and the chat panel says that they are removed when the meeting ends.
+
+Messages of anonymous participants are saved too and, in every room, other participants see them labelled **Anonymous** next to the name. The messages stay on the server until the [room is deleted](../rooms/management.md#delete-rooms), even when saving is later turned off, and removing a member from the room does not remove their messages: they stay in the history, with the name the member had and the label **Former member**. Rooms with [end-to-end encryption](e2e-encryption.md) never save their chat.
+
+Via the REST API they are the `config.chat.persist` and `config.chat.history` properties of the room configuration (`none`, `current_meeting` and `all_meetings`). Saving the chat requires the OpenVidu Meet server to reach the media nodes over WebRTC, see the [deployment overview](../../deployment/overview.md#chat-saving).
 
 ## REST API reference { #rest-api-reference }
 

@@ -28,7 +28,7 @@ The advanced wizard guides you through the following steps:
 | Step             | What you configure                                                                                                                                                                                                |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Room Details** | The room **name** and an optional [auto-deletion date](#room-auto-deletion).                                                                                                                                     |
-| **Meeting**      | The [meeting configuration](../meetings/configuration.md) (a **participant limit**, a **duration limit** and whether participants join with the **microphone** and **camera** on) and the in-meeting features: **End-to-End Encryption**, **Live Captions**, **Chat** and **Virtual Backgrounds**. |
+| **Meeting**      | The [meeting configuration](../meetings/configuration.md) (a **participant limit**, a **duration limit** and whether participants join with the **microphone** and **camera** on) and the in-meeting features: **End-to-End Encryption**, **Live Captions**, **Chat** (whether the room saves it and what people who join see) and **Virtual Backgrounds**. |
 | **Recording**    | Whether meetings can be [recorded](../recordings/configuration.md#enabling-recordings) and, if so, the [trigger](../recordings/configuration.md#recording-trigger) that starts the recording, its [layout](../recordings/configuration.md#recording-layouts) and [anonymous recording sharing](../recordings/configuration.md#anonymous-recording-sharing). |
 | **Live broadcast** | Whether meetings can be [streamed live](../meetings/live-broadcast.md) and, if so, the room's default destinations and the layout of the stream. |
 | **Room Access**  | Enable/disable **anonymous** access per role (Moderator / Speaker), allow **all users** to join, [lock the room](../meetings/locked-room.md) so participants wait to be admitted, with an optional message, customize the default permissions of the `Moderator` and `Speaker` [roles](access.md#predefined-roles), and add [room members](../room-members/management.md). |
@@ -91,7 +91,7 @@ Clicking a room opens its **details page**, which shows the room information and
 
 ## Delete rooms { #delete-rooms }
 
-Rooms can be deleted individually or in bulk from the **"Rooms"** page. Deleting a room removes it and all associated data (meetings, members and recordings).
+Rooms can be deleted individually or in bulk from the **"Rooms"** page. Deleting a room removes it and all associated data (meetings, members, recordings and the [saved chat](../meetings/configuration.md#chat-saving)).
 
 <a class="glightbox" href="/assets/videos/meet/rooms/management/delete-room-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/rooms/management/delete-room-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
 <a class="glightbox" href="/assets/videos/meet/rooms/management/delete-room-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/rooms/management/delete-room-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
@@ -104,6 +104,10 @@ Rooms can be deleted individually or in bulk from the **"Rooms"** page. Deleting
     - For recordings: whether to delete them along with the room, or close the room instead (keeping the recordings).
 
     If you cancel the policy dialog, the deletion is cancelled.
+
+!!! info
+
+    The chat messages a room has saved are deleted only together with the room. [Removing a member](../room-members/management.md) from a room keeps the messages they sent: the chat shows them with the name the member had and the label **Former member**.
 
 ### Room auto-deletion
 
