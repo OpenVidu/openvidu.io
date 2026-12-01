@@ -131,27 +131,6 @@ My expertise spans backend development (Java, Node.js, Golang), frontend develop
 ---
 
 <div class="grid-50 tablet-grid-50" markdown>
-## Juan Carlos Moreno
-
-**I'm currently working as a Full-Stack Software Engineer, contributing to the design, development, and deployment of tools that enhance the OpenVidu platform.**
-
-I hold a Double Degree in Computer Engineering and Software Engineering from Universidad Rey Juan Carlos, where I graduated top of my class and received the Extraordinary End-of-Degree Award. I also completed a Master’s Degree in Development and Operations (DevOps) at Universidad Internacional de La Rioja, achieving a GPA of 9.85.
-
-I have professional experience mainly with Node.js, TypeScript, and Angular, as well as with Java, Spring Boot, and Go. I also have solid experience with Docker, Kubernetes, and AWS, focusing on automation and observability across development and deployment processes.
-
-<div class="md-social" markdown="span">
-[:simple-github:](https://github.com/juancarmore){ .md-social__link title="github.com" target="_blank" }
-</div>
-
-</div>
-
-<div class="grid-50 tablet-grid-50" markdown="span">
-![Portrait of Juan Carlos Moreno](assets/images/about-us/authorJCM.jpg){ .round-corners .about-us-img loading=lazy width=750 height=1000 }
-</div>
-
----
-
-<div class="grid-50 tablet-grid-50" markdown>
 ## Sergio Fernández
 
 **I'm currently involved in Cloud Deployments of OpenVidu and CI, as a DevOps.**
@@ -168,6 +147,35 @@ My experience includes working with the most common public clouds and with their
 
 <div class="grid-50 tablet-grid-50" markdown="span">
 ![Portrait of Sergio Fernández](assets/images/about-us/authorSF.jpg){ .round-corners .about-us-img loading=lazy width=1200 height=1478 }
+</div>
+
+</div>
+
+---
+
+<div class="centered-section" markdown>
+## Former members
+</div>
+
+<div class="flex-row-center" markdown>
+
+<div class="grid-50 tablet-grid-50" markdown>
+### Juan Carlos Moreno
+
+**I worked on the OpenVidu team as a Full-Stack Software Engineer, contributing to the design, development, and deployment of tools that enhance the OpenVidu platform.**
+
+I hold a Double Degree in Computer Engineering and Software Engineering from Universidad Rey Juan Carlos, where I graduated top of my class and received the Extraordinary End-of-Degree Award. I also completed a Master’s Degree in Development and Operations (DevOps) at Universidad Internacional de La Rioja, achieving a GPA of 9.85.
+
+I have professional experience mainly with Node.js, TypeScript, and Angular, as well as with Java, Spring Boot, and Go. I also have solid experience with Docker, Kubernetes, and AWS, focusing on automation and observability across development and deployment processes.
+
+<div class="md-social" markdown="span">
+[:simple-github:](https://github.com/juancarmore){ .md-social__link title="github.com" target="_blank" }
+</div>
+
+</div>
+
+<div class="grid-50 tablet-grid-50" markdown="span">
+![Portrait of Juan Carlos Moreno](assets/images/about-us/authorJCM.jpg){ .round-corners .about-us-img loading=lazy width=750 height=1000 }
 </div>
 
 </div>
