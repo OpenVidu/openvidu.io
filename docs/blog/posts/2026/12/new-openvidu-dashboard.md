@@ -24,8 +24,8 @@ authors:
 
 # Monitor self-hosted video calls with the new OpenVidu Dashboard
 
-![Overview page of the new OpenVidu Dashboard, with live counters of rooms, participants, egress, ingress and agents, the figures of the day and the state of each media node](/assets/images/blog/YYYY/MM/new-openvidu-dashboard/poster-light.png#only-light "The new OpenVidu Dashboard"){ .round-corners }
-![Overview page of the new OpenVidu Dashboard, with live counters of rooms, participants, egress, ingress and agents, the figures of the day and the state of each media node](/assets/images/blog/YYYY/MM/new-openvidu-dashboard/poster-dark.png#only-dark "The new OpenVidu Dashboard"){ .round-corners }
+![Overview page of the new OpenVidu Dashboard, with live counters of rooms, participants, egress, ingress and agents, the figures of the day and the state of each media node](/assets/images/blog/2026/12/new-openvidu-dashboard/poster-light.png#only-light "The new OpenVidu Dashboard"){ .round-corners }
+![Overview page of the new OpenVidu Dashboard, with live counters of rooms, participants, egress, ingress and agents, the figures of the day and the state of each media node](/assets/images/blog/2026/12/new-openvidu-dashboard/poster-dark.png#only-dark "The new OpenVidu Dashboard"){ .round-corners }
 
 A user writes to you: "yesterday's call sounded terrible". What can you answer? If you run your own video infrastructure, you are the one who has to find out whether it was their Wi-Fi, your server or your application. And the day your boss asks how much the platform is used, or whether it's time for a bigger machine, you need an answer for that too.
 
@@ -59,8 +59,8 @@ Live pages refresh on their own, and they are honest about it. The label next to
 
 The **Analytics** page looks at a whole time range, from the last hour to the last 90 days or any custom range. Use it to follow growth, to size your infrastructure against the busiest moments and to compare one period with another.
 
-![Analytics page of OpenVidu Dashboard, with rooms created, participant sessions, data transferred and the charts of active rooms and room topology](/assets/images/blog/YYYY/MM/new-openvidu-dashboard/analytics-light.png#only-light){ .round-corners loading=lazy }
-![Analytics page of OpenVidu Dashboard, with rooms created, participant sessions, data transferred and the charts of active rooms and room topology](/assets/images/blog/YYYY/MM/new-openvidu-dashboard/analytics-dark.png#only-dark){ .round-corners loading=lazy }
+![Analytics page of OpenVidu Dashboard, with rooms created, participant sessions, data transferred and the charts of active rooms and room topology](/assets/images/blog/2026/12/new-openvidu-dashboard/analytics-light.png#only-light){ .round-corners loading=lazy }
+![Analytics page of OpenVidu Dashboard, with rooms created, participant sessions, data transferred and the charts of active rooms and room topology](/assets/images/blog/2026/12/new-openvidu-dashboard/analytics-dark.png#only-dark){ .round-corners loading=lazy }
 
 A few of the things it answers:
 
@@ -77,20 +77,20 @@ Back to the complaint of the introduction. With OpenVidu **PRO**{ .openvidu-tag 
 
 **1. Find the room.** Press `/` and type its name. The page of a room tells its whole story: three charts follow its active participants, bitrate and quality, with every join, leave and recording marked on them. If quality dropped at 22:41, you see what else happened at 22:41.
 
-![Room details page of OpenVidu Dashboard, with the figures of the room and the chart of active participants with joins and leaves marked](/assets/images/blog/YYYY/MM/new-openvidu-dashboard/room-light.png#only-light){ .round-corners loading=lazy }
-![Room details page of OpenVidu Dashboard, with the figures of the room and the chart of active participants with joins and leaves marked](/assets/images/blog/YYYY/MM/new-openvidu-dashboard/room-dark.png#only-dark){ .round-corners loading=lazy }
+![Room details page of OpenVidu Dashboard, with the figures of the room and the chart of active participants with joins and leaves marked](/assets/images/blog/2026/12/new-openvidu-dashboard/room-light.png#only-light){ .round-corners loading=lazy }
+![Room details page of OpenVidu Dashboard, with the figures of the room and the chart of active participants with joins and leaves marked](/assets/images/blog/2026/12/new-openvidu-dashboard/room-dark.png#only-dark){ .round-corners loading=lazy }
 
 **2. Open the participant who had the problem.** Their page shows what that person experienced: the browser, device and network they used, the connection type, how many times the connection had to be resumed, and the quality, packet loss, jitter and round-trip time over time.
 
 **3. Go down to the track.** If only their camera froze, open it from the published tracks. The track panel shows its codec, resolution and simulcast layers, and the statistics of each of its subscribers. That is how you tell a bad uplink from one subscriber with a bad downlink.
 
-![Track panel of the participant details page, with the codec, layers, publish statistics and subscribers of a video track](/assets/images/blog/YYYY/MM/new-openvidu-dashboard/participant-track-light.png#only-light){ .round-corners loading=lazy }
-![Track panel of the participant details page, with the codec, layers, publish statistics and subscribers of a video track](/assets/images/blog/YYYY/MM/new-openvidu-dashboard/participant-track-dark.png#only-dark){ .round-corners loading=lazy }
+![Track panel of the participant details page, with the codec, layers, publish statistics and subscribers of a video track](/assets/images/blog/2026/12/new-openvidu-dashboard/participant-track-light.png#only-light){ .round-corners loading=lazy }
+![Track panel of the participant details page, with the codec, layers, publish statistics and subscribers of a video track](/assets/images/blog/2026/12/new-openvidu-dashboard/participant-track-dark.png#only-dark){ .round-corners loading=lazy }
 
 And when the question is not about one call but about all of them, the PRO sections of Analytics help. **Quality** draws the average quality score over time, **Top rooms** ranks the rooms of the range with the worst quality, and **Diagnostics** shows why participants disconnected, why rooms ended and which API calls failed.
 
-![Diagnostics section of the Analytics page, with disconnect reasons, room end reasons, subscribe failures and API calls by method](/assets/images/blog/YYYY/MM/new-openvidu-dashboard/analytics-diagnostics-light.png#only-light){ .round-corners loading=lazy }
-![Diagnostics section of the Analytics page, with disconnect reasons, room end reasons, subscribe failures and API calls by method](/assets/images/blog/YYYY/MM/new-openvidu-dashboard/analytics-diagnostics-dark.png#only-dark){ .round-corners loading=lazy }
+![Diagnostics section of the Analytics page, with disconnect reasons, room end reasons, subscribe failures and API calls by method](/assets/images/blog/2026/12/new-openvidu-dashboard/analytics-diagnostics-light.png#only-light){ .round-corners loading=lazy }
+![Diagnostics section of the Analytics page, with disconnect reasons, room end reasons, subscribe failures and API calls by method](/assets/images/blog/2026/12/new-openvidu-dashboard/analytics-diagnostics-dark.png#only-dark){ .round-corners loading=lazy }
 
 !!! tip "The dashboard and Grafana complement each other"
     The dashboard explains your rooms and your users. When you need to see what the services themselves were doing, OpenVidu also ships a [Grafana stack](/docs/self-hosting/production-ready/observability/grafana-stack.md) with the logs of every service of your deployment.
@@ -103,15 +103,15 @@ Rooms are not only people. The services that join them have their own pages:
 - **Ingress.** An ingress is a reusable input, and each stream published to it is a session, with its video and audio details.
 - **Agents.** Every agent session with its agent name, room and duration. Agents from the official collection of [OpenVidu agents](/docs/ai/openvidu-agents/overview.md) carry an **OpenVidu** tag, and a filter separates them from your own.
 
-![Agents page of OpenVidu Dashboard, listing agent sessions with their agent name, the OpenVidu tag, room, status and duration](/assets/images/blog/YYYY/MM/new-openvidu-dashboard/agents-light.png#only-light){ .round-corners loading=lazy }
-![Agents page of OpenVidu Dashboard, listing agent sessions with their agent name, the OpenVidu tag, room, status and duration](/assets/images/blog/YYYY/MM/new-openvidu-dashboard/agents-dark.png#only-dark){ .round-corners loading=lazy }
+![Agents page of OpenVidu Dashboard, listing agent sessions with their agent name, the OpenVidu tag, room, status and duration](/assets/images/blog/2026/12/new-openvidu-dashboard/agents-light.png#only-light){ .round-corners loading=lazy }
+![Agents page of OpenVidu Dashboard, listing agent sessions with their agent name, the OpenVidu tag, room, status and duration](/assets/images/blog/2026/12/new-openvidu-dashboard/agents-dark.png#only-dark){ .round-corners loading=lazy }
 
 ### Is every media node healthy?
 
 In OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag } Elastic and High Availability deployments, rooms are spread over several media nodes, and the dashboard follows them.
 
-![Media nodes page of OpenVidu Dashboard, with the state, version, active rooms and participants of each media node](/assets/images/blog/YYYY/MM/new-openvidu-dashboard/media-nodes-light.png#only-light){ .round-corners loading=lazy }
-![Media nodes page of OpenVidu Dashboard, with the state, version, active rooms and participants of each media node](/assets/images/blog/YYYY/MM/new-openvidu-dashboard/media-nodes-dark.png#only-dark){ .round-corners loading=lazy }
+![Media nodes page of OpenVidu Dashboard, with the state, version, active rooms and participants of each media node](/assets/images/blog/2026/12/new-openvidu-dashboard/media-nodes-light.png#only-light){ .round-corners loading=lazy }
+![Media nodes page of OpenVidu Dashboard, with the state, version, active rooms and participants of each media node](/assets/images/blog/2026/12/new-openvidu-dashboard/media-nodes-dark.png#only-dark){ .round-corners loading=lazy }
 
 The **Media nodes** page tells whether each node is alive, draining before it stops, not reporting or stopped. It also counts the rooms OpenVidu Server had to close itself because their node disappeared, which is the number to watch if you suspect crashes. From there, any figure of the Analytics page can be seen for a single node, and the Rooms list filters by node.
 
@@ -139,8 +139,8 @@ All this data is yours, so you decide how long it lives. Each class has its own 
 
 In practice: the fine detail of a call is there for a week, the list of what happened for three months, and the usage figures for as long as you want. The **Data** tab of Settings shows how much space each class takes and estimates how much it will take once it reaches its retention.
 
-![Data tab of the Settings page, with the retention, documents and size of each class of analytics data](/assets/images/blog/YYYY/MM/new-openvidu-dashboard/settings-data-light.png#only-light){ .round-corners loading=lazy }
-![Data tab of the Settings page, with the retention, documents and size of each class of analytics data](/assets/images/blog/YYYY/MM/new-openvidu-dashboard/settings-data-dark.png#only-dark){ .round-corners loading=lazy }
+![Data tab of the Settings page, with the retention, documents and size of each class of analytics data](/assets/images/blog/2026/12/new-openvidu-dashboard/settings-data-light.png#only-light){ .round-corners loading=lazy }
+![Data tab of the Settings page, with the retention, documents and size of each class of analytics data](/assets/images/blog/2026/12/new-openvidu-dashboard/settings-data-dark.png#only-dark){ .round-corners loading=lazy }
 
 Privacy is the default as well. Client IP addresses are anonymized unless you say otherwise, and credentials such as stream keys, storage keys or tokens in URLs are never stored. The [analytics settings](/docs/self-hosting/configuration/reference.md#analytics-settings) list every option.
 
