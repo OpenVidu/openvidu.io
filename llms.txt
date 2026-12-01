@@ -49,6 +49,7 @@ OpenVidu is self-hosted: it runs on infrastructure you control. Two products sha
 - [How to choose a video codec for video conferencing](https://openvidu.io/blog/2026/11/17/best-video-codec-video-conferencing/index.md): Why AV1, VP9, H.264 and VP8 each win in different rooms, and how to pick a WebRTC video codec from your users' devices and the network they are on.
 - [How Eventials cut live streaming incidents by 90% with OpenVidu](https://openvidu.io/blog/2026/11/10/eventials-live-streaming-openvidu/index.md): How Brazilian webinar platform Eventials streams live broadcasts to 30,000+ viewers on OpenVidu, and why incidents dropped after moving to OpenVidu 3.
 - [OpenVidu 3.10.0 release notes](https://openvidu.io/blog/2026/11/27/release-3100/index.md): OpenVidu 3.10.0 is out with live broadcasts, locked rooms and reactions in Meet, plus a new Dashboard and Participant Passthrough Egress.
+- [Monitor self-hosted video calls with the new OpenVidu Dashboard](https://openvidu.io/blog/2026/12/01/new-openvidu-dashboard/index.md): OpenVidu 3.10 ships a rebuilt dashboard to watch rooms, participants and recordings live and to analyze usage and call quality over time.
 
 ## OpenVidu Meet
 

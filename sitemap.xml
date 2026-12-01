@@ -169,6 +169,10 @@
          <lastmod>2026-11-27</lastmod>
     </url>
     <url>
+         <loc>https://openvidu.io/blog/2026/12/01/new-openvidu-dashboard/</loc>
+         <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
          <loc>https://openvidu.io/conditions/cookie-policy/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
@@ -953,6 +957,10 @@
          <lastmod>2026-09-15</lastmod>
     </url>
     <url>
+         <loc>https://openvidu.io/blog/archive/2026/12/</loc>
+         
+    </url>
+    <url>
          <loc>https://openvidu.io/blog/archive/2026/11/</loc>
          
     </url>
@@ -985,11 +993,15 @@
          
     </url>
     <url>
-         <loc>https://openvidu.io/blog/category/release/</loc>
+         <loc>https://openvidu.io/blog/category/openvidu/</loc>
          
     </url>
     <url>
          <loc>https://openvidu.io/blog/category/technology/</loc>
+         
+    </url>
+    <url>
+         <loc>https://openvidu.io/blog/category/release/</loc>
          
     </url>
     <url>
@@ -1014,10 +1026,6 @@
     </url>
     <url>
          <loc>https://openvidu.io/blog/category/ai/</loc>
-         
-    </url>
-    <url>
-         <loc>https://openvidu.io/blog/category/openvidu/</loc>
          
     </url>
     <url>
@@ -1046,6 +1054,10 @@
     </url>
     <url>
          <loc>https://openvidu.io/blog/page/3/</loc>
+         
+    </url>
+    <url>
+         <loc>https://openvidu.io/blog/page/4/</loc>
          
     </url>
     <url>
