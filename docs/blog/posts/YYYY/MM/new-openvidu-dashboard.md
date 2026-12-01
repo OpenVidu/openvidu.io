@@ -2,7 +2,7 @@
 title: Monitor self-hosted video calls with the new OpenVidu Dashboard
 draft: false
 date:
-  created: 2026-11-20
+  created: 2026-12-01
 slug: new-openvidu-dashboard
 description: >-
   OpenVidu 3.10 ships a rebuilt dashboard to watch rooms, participants and
