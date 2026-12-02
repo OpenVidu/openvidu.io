@@ -65,6 +65,16 @@ Messages of anonymous participants are saved too and, in every room, other parti
 
 Via the REST API they are the `config.chat.persist` and `config.chat.history` properties of the room configuration (`none`, `current_meeting` and `all_meetings`). Saving the chat requires the OpenVidu Meet server to reach the media nodes over WebRTC, see the [deployment overview](../../deployment/overview.md#chat-saving).
 
+## Chat and your application { #chat-integration }
+
+OpenVidu Meet lets your application send messages to a meeting's chat and learn about the messages written in it.
+
+**System messages (REST API).** The [`chatSendMessage` :fontawesome-solid-external-link:{.external-link-icon}](../../embedded/reference/api.html#/operations/chatSendMessage){:target="_blank"} operation sends a text of up to 500 characters to the chat of a room's running meeting. It only accepts the [API key](../../embedded/reference/rest-api.md#generate-an-api-key). The message is a system message: participants with permission to read the chat receive it live, and the chat panel shows it as a centred notice, without a sender name. While the panel is closed, a **Notice** notification previews its text and opens the chat. The room needs chat enabled and a meeting running. In a room that saves its chat, system messages are saved like any other message; in one that does not, only the participants in the meeting receive them. Each call sends a new message, so repeating a call, for example to retry after a timeout, shows the message twice.
+
+**Webhook.** The `chatMessageReceived` [webhook](../../embedded/reference/webhooks.md) is sent at most once for every saved message, participants' and system ones. Rooms that do not save their chat and rooms with [end-to-end encryption](e2e-encryption.md) send no webhook, so it is not a way to observe every message of a meeting.
+
+**Embedded events and commands.** When OpenVidu Meet is [embedded](../../embedded/intro.md), the `chatMessageReceived` [event](../../embedded/reference/webcomponent.md#events) tells the host application about every new message of the meeting, in any room with chat and also in encrypted ones: other participants' messages as they arrive, the local participant's own when sent, and system messages. It is sent to participants with permission to read the chat, never for the history loaded when joining, and its `sendDate` is the time the participant's browser received or sent the message. The `chatSendMessage` [command](../../embedded/reference/webcomponent.md#commands) sends a message as the local participant, as if they typed it, and requires the `chatWrite` and `chatRead` permissions.
+
 ## REST API reference { #rest-api-reference }
 
 All of these settings live in the room configuration, managed with the [OpenVidu Meet REST API](../../embedded/reference/rest-api.md). Their exact ranges and defaults are documented in the [MeetRoomConfig :fontawesome-solid-external-link:{.external-link-icon}](../../embedded/reference/api.html#/schemas/MeetRoomConfig){:target="_blank"} schema.
