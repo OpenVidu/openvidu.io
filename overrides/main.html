@@ -122,6 +122,12 @@
 {% block extrahead %}
 {{ super() }}
 
+{# The blog's RSS feeds, announced on every page as the MkDocs rss plugin did. Zensical writes
+   the feeds but does not link them. On a versioned page the publish turns these into
+   root-absolute links: the feeds exist only at the site root. #}
+<link rel="alternate" type="application/rss+xml" title="RSS feed" href="{{ 'feed_rss_created.xml' | url }}">
+<link rel="alternate" type="application/rss+xml" title="RSS feed of updated content" href="{{ 'feed_rss_updated.xml' | url }}">
+
 {# Fonts. `theme.font` is false, so this is the site's only font stylesheet. The privacy
    plugin vendors every URL below at build time, preload hrefs included; in the `CI=false`
    validation build they stay remote.

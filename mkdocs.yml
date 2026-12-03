@@ -543,6 +543,8 @@ markdown_extensions:
   - attr_list
   - md_in_html
   - toc:
+      # The sidebar heading: Zensical's default reads "On this page"; MkDocs' read this.
+      title: Table of contents
       permalink: "#"
       permalink_title: Anchor link to this section for reference
   - pymdownx.details
