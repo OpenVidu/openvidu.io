@@ -40,6 +40,7 @@ def run_lint(root: Path, *, layout: SiteLayout, paths: list[str] | None = None) 
         *conventions.check_target_blank_form(corpus),
         *conventions.check_external_link_icon(corpus),
         *conventions.check_asset_placement(corpus),
+        *conventions.check_video_placement(corpus),
         *conventions.check_light_dark_pairs(corpus),
         *conventions.check_snippet_names(corpus),
         *conventions.check_blog_asset_mirroring(corpus),
