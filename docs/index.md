@@ -62,9 +62,8 @@ page_features:
 <p class="ov-wrap ov-compare">Not sure which door? <a href="/openvidu-meet-vs-openvidu-platform/">Compare Meet and Platform</a></p>
 
 <section class="ov-wrap ov-section ov-shared" aria-labelledby="data-sovereignty" data-sal="slide-up">
-  <p class="ov-eyebrow">Same engine behind both doors</p>
   <h2 class="ov-h2" id="data-sovereignty">Self-hosted means <span class="ov-mark">sovereign.</span></h2>
-  <p class="ov-lead">Meet and Platform both run on infrastructure you control. Your users' video, recordings and data stay there, under the laws you answer to.</p>
+  <p class="ov-lead">OpenVidu Meet and OpenVidu Platform both run on infrastructure you control. Your users' video, recordings and data stay there, under the laws you answer to.</p>
   <div class="ov-grid ov-grid--3 ov-shared__pillars">
     <div class="ov-card ov-card--key">
       <span class="ov-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="18" height="7" rx="2"></rect><rect x="3" y="13.5" width="18" height="7" rx="2"></rect><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"></path></svg></span>
@@ -84,9 +83,9 @@ page_features:
   </div>
   <p class="ov-shared__proof"><span class="ov-shared__quote">“Privacy was one of our most important selection criteria.”</span> <span class="ov-shared__by">Janne Sikiö, CEO at Dicode.</span> <a href="/blog/2026/10/27/dicode-private-video-calls-openvidu/">Why GDPR and EU data residency decided it for Dicode →</a></p>
   <div class="ov-shared__grid">
-    <div class="ov-shared__item"><span class="ov-shared__title">Any cloud</span><span class="ov-shared__text">AWS, Azure, Google Cloud, DigitalOcean, Oracle Cloud or on-premises.</span></div>
-    <div class="ov-shared__item"><span class="ov-shared__title">LiveKit compatible</span><span class="ov-shared__text">Familiar APIs and SDKs, with mediasoup at the core.</span></div>
-    <div class="ov-shared__item"><span class="ov-shared__title">Open source</span><span class="ov-shared__text">COMMUNITY is free under Apache 2.0. PRO when you scale.</span></div>
+    <div class="ov-shared__item"><span class="ov-shared__title">Any infra or cloud</span><span class="ov-shared__text">On-premises in your own hardware, or in any cloud: AWS, Azure, GCP, DigitalOcean, OCI.</span></div>
+    <div class="ov-shared__item"><span class="ov-shared__title">LiveKit compatible</span><span class="ov-shared__text">Familiar APIs and SDKs, with the power of mediasoup at the core.</span></div>
+    <div class="ov-shared__item"><span class="ov-shared__title">Open source</span><span class="ov-shared__text">COMMUNITY is free under Apache-2.0. PRO when you scale.</span></div>
     <div class="ov-shared__item"><span class="ov-shared__title">Made in Europe</span><span class="ov-shared__text">Built in Madrid, Spain, by a company that answers to EU law.</span></div>
   </div>
 </section>
@@ -252,7 +251,7 @@ page_features:
       <div class="ov-stack__row">
         <span aria-hidden="true" class="ov-stack__label">Your infra</span>
         <div class="ov-stack__infra">
-          <span class="ov-stack__host">AWS</span><span class="ov-stack__host">Azure</span><span class="ov-stack__host">Google Cloud</span><span class="ov-stack__host">DigitalOcean</span><span class="ov-stack__host">Oracle Cloud</span><span class="ov-stack__host">On-premises</span>
+          <span class="ov-stack__host">On-premises</span><span class="ov-stack__host">AWS</span><span class="ov-stack__host">Azure</span><span class="ov-stack__host">GCP</span><span class="ov-stack__host">DigitalOcean</span><span class="ov-stack__host">OCI</span>
         </div>
       </div>
     </div>
@@ -309,7 +308,7 @@ page_features:
       <div class="ov-plan__price"><span class="ov-plan__amount">Free</span><span class="ov-plan__unit">open source, Apache 2.0</span></div>
       <ul class="ov-plan__list">
         <li>Single Node deployment for medium user load</li>
-        <li>Meet and Platform included</li>
+        <li>OpenVidu Meet and OpenVidu Platform included</li>
         <li>Recording, ingress and S3 storage</li>
         <li>Built-in observability</li>
       </ul>
@@ -327,7 +326,7 @@ page_features:
       <a class="ov-btn ov-btn--yellow" href="/account/" title="Get an OpenVidu License">Start your 15-day free trial</a>
     </div>
   </div>
-  <p class="ov-plans__note">Both editions run Meet and Platform. You pay only while a PRO cluster runs, never per participant. <a href="/pricing/">See pricing</a></p>
+  <p class="ov-plans__note">Both editions run OpenVidu Meet and OpenVidu Platform. You pay only while a PRO cluster is up and running. <a href="/pricing/">See pricing</a></p>
 </section>
 
 <section class="ov-wrap ov-section ov-stories" aria-labelledby="success-stories" data-sal="slide-up">

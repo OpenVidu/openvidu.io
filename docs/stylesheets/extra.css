@@ -509,7 +509,9 @@ button.md-tabs__dropdown-toggle {
   border: 1px solid var(--ov-border);
   border-radius: var(--ov-radius-sm);
   box-shadow: var(--md-shadow-z2);
-  overflow: hidden;
+  /* Material caps the open list at 10rem: it must scroll (never hidden) to reach older versions.
+     auto still clips the items to the rounded corners. */
+  overflow: auto;
 }
 
 /* Side navigation */

@@ -47,6 +47,12 @@ For a patch of the current minor, merge the docs to `main` first and add the pat
 the releases pages. For a patch of an old minor, commit to that version's branch first — the
 branch, not `main`, is the source of truth for a past version.
 
+The release notes of a patch of an old minor are the exception: they go to `main`, under that
+minor's `## X.Y.0` section, and are published with `ovweb publish latest`. Every publish copies
+the newest version's notes over the releases pages of the other versions (see
+[Releases pages](#releases-pages)), `publish past` included, so notes written only on the old
+minor's branch are never served.
+
 Two URL facts that follow from this model:
 
 - Legacy exact-patch URLs (`/3.4.1/...`) redirect to their minor folder (`/3.4/...`) through
@@ -94,6 +100,27 @@ navigation, links and outdated-version banner):
 > removed or renamed in a later patch, that link breaks with no older-patch page to fall back to.
 > Prefer additive changes, and when a linked page must move, update the affected release-notes
 > links too.
+
+## Exact versions in the content
+
+Some pages name an exact release `X.Y.Z` because they point at an artifact of that release: a
+`git clone -b X.Y.Z`, a link to a GitHub tag, an image tag, a template URL. Every release
+rewrites them to the new version, and so does a patch release. Two conventions keep that rewrite
+mechanical:
+
+- **A sentence that says since which version something exists names the minor**: "available
+  from OpenVidu 3.10", not "from OpenVidu 3.10.0". The rewrite replaces `X.Y.Z` strings, and
+  such a sentence must not move with it.
+- **The tutorial repositories are tagged per minor.** `openvidu-livekit-tutorials` and
+  `openvidu-meet-tutorials` do not depend on the OpenVidu version, so their links and
+  `git clone -b` commands stay at `X.Y.0` for the whole life of a minor: a patch release leaves
+  those lines alone. `openvidu-tutorials` pins `openvidu-components-angular` in every tutorial
+  and is tagged again only by a patch that changes that library. Most tutorial links carry a
+  line anchor (`#L21-L23`), so a tutorial fixed for a published version is tagged from its
+  `X.Y.0` commit plus the fix, and the snippets and links of the pages change with it.
+
+`docs/meet/embedded/reference/api.html` is generated from `openvidu-meet` and is never part of
+the rewrite.
 
 ## Publishing with GitHub Actions
 

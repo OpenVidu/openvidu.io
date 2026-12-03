@@ -7,8 +7,9 @@ name = "ovweb"
 version = "1.0.0"
 description = "Build, version and publish the openvidu.io website"
 readme = "README.md"
-# The oldest interpreter this code runs on (the MkDocs environment of the past branches).
-requires-python = ">=3.11"
+# The oldest interpreter this code runs on: the MkDocs environment of the past branches, whose
+# pymdown-extensions 13 needs 3.11.5.
+requires-python = ">=3.11.5"
 dependencies = [
     "typer>=0.12",
     "PyYAML>=6",
@@ -32,7 +33,7 @@ build = [
     "beautifulsoup4==4.15.0",
     # The build backend, so the publish workflow can install this package with
     # --no-build-isolation from the hash-locked requirements-publish.txt.
-    "hatchling==1.32.4",
+    "hatchling==1.33.0",
 ]
 # Same, minus mike: the lightweight link-validation build.
 validate = [
@@ -48,14 +49,14 @@ validate = [
 build-mkdocs = [
     "mike==2.2.0",
     "mkdocs==1.6.1",
-    "pymdown-extensions==12.3",
-    "mkdocs-material[imaging]==9.8.0",
+    "pymdown-extensions==13.1",
+    "mkdocs-material[imaging]==9.8.2",
     "pygments==2.21.0",
     "mkdocs-glightbox==0.5.3",
     "mkdocs-llmstxt==0.5.1",
-    "mkdocs-rss-plugin==1.19.0",
-    "gitpython==3.1.62",
-    "hatchling==1.32.4",
+    "mkdocs-rss-plugin==1.20.0",
+    "gitpython==3.2.1",
+    "hatchling==1.33.0",
 ]
 dev = [
     "pytest>=8",

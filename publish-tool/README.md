@@ -273,16 +273,15 @@ commit them:
 
 ```bash
 uv pip compile pyproject.toml --extra build --universal --generate-hashes \
-  --python-version 3.12 --no-header -o requirements-publish.txt
+  --python-version 3.11.5 --no-header -o requirements-publish.txt
 uv pip compile pyproject.toml --extra build-mkdocs --universal --generate-hashes \
-  --python-version 3.11 --no-header -o requirements-publish-mkdocs.txt
+  --python-version 3.11.5 --no-header -o requirements-publish-mkdocs.txt
 ```
 
-`--universal` keeps the environment markers, so the same file installs on its floor and on the
-3.14 the workflow runs. The Zensical lock's floor is 3.12 because `pymdown-extensions` 13 needs
-3.11.5 or later, which a universal 3.11 resolution cannot express. `test-tools.yaml` resolves both
-locks with `--require-hashes` on every change under `publish-tool/`, so a lock pip cannot satisfy
-fails there rather than in the publish.
+`--universal` keeps the environment markers, so the same file installs on the 3.11.5 floor
+(`pymdown-extensions` 13 needs it) and on the 3.14 the workflow runs. `test-tools.yaml` resolves
+both locks with `--require-hashes` on every change under `publish-tool/`, so a lock pip cannot
+satisfy fails there rather than in the publish.
 
 Dependabot (`.github/dependabot.yml`) proposes updates only for the pins named in
 `pyproject.toml`. Without a `requirements.in` it reads the lock as a plain manifest, so left to

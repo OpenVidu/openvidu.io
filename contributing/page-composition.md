@@ -97,8 +97,8 @@ page, copy its feature keys too.** These are the keys currently used:
   [`lead-form.css`](../docs/stylesheets/lead-form.css) and
   [`lead-form.js`](../docs/javascripts/lead-form.js), which submits to the leads endpoint and
   redirects to `/support/thanks/`. The field names are the endpoint's contract — changing them
-  requires changing the backend too (the `CreateLead` function in
-  [openvidu-deployments-manager](https://github.com/OpenVidu/openvidu-deployments-manager)).
+  requires changing the backend too (the lead intake of
+  [openvidu-crm](https://github.com/OpenVidu/openvidu-crm)).
 
 - `openviduregister`: the page embeds the `<openvidu-register>` web component — sign-in, sign-up
   and the account dashboard (only [`account.md`](../docs/account.md)). Loads
@@ -312,7 +312,7 @@ announcement names the UTC day it ends on, so it disappears without another edit
 ```jinja
 {% block announce -%}
 {%- set announce_until = "YYYY-MM-DD" -%}
-{%- if build_date_utc.strftime("%Y-%m-%d") < announce_until -%}
+{%- if config.extra.build_date and config.extra.build_date[:10] < announce_until -%}
 <div id="announce">…</div>
 <script>
   if (Date.now() >= Date.parse("{{ announce_until }}")) {
@@ -328,7 +328,9 @@ announcement names the UTC day it ends on, so it disappears without another edit
 - Keep every whitespace trim (`-`): Material renders the bar whenever the block yields any text,
   so a stray newline leaves an empty bar with a close button.
 - `ovweb lint` warns when the bar has no `announce_until` or its day has passed, and fails on a
-  date that is not `YYYY-MM-DD`. Delete an expired announcement from the block.
+  date that is not `YYYY-MM-DD`. When the bar ends, delete the announcement and leave the block
+  as it is between announcements: the explanatory comment plus these lines inside a Jinja comment,
+  with a placeholder day and bar.
 
 ## Stylesheets
 

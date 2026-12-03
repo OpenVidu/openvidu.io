@@ -5,13 +5,25 @@
     the script hides it on pages built before, which keep it for as long as they stay published.
     Material shows the bar whenever this block yields any text, so the whitespace trims are
     load-bearing. -#}
-{%- set announce_until = "2026-11-04" -%}
 {#- `extra.build_date` is "YYYY-MM-DD UTC", set by ovweb (publish-tool/src/ovweb/buildenv.py).
     A plain `zensical serve` has none and leaves the bar out. -#}
+
+{#- To announce something, uncomment the lines below, set the day and write the bar.
+{%- set announce_until = "YYYY-MM-DD" -%}
+{%- if config.extra.build_date and config.extra.build_date[:10] < announce_until -%}
+<div id="announce">…</div>
+<script>
+  if (Date.now() >= Date.parse("{{ announce_until }}")) {
+    document.querySelector("[data-md-component=announce]").hidden = true;
+  }
+</script>
+{%- endif -%}
+-#}
+
+{%- set announce_until = "2026-12-14" -%}
 {%- if config.extra.build_date and config.extra.build_date[:10] < announce_until -%}
 <div id="announce">
-  New: the <a href="/blog/2026/10/07/openvidu-agent-plugin/">OpenVidu Agent Plugin</a>
-  brings the official OpenVidu documentation into your AI coding agent.
+  OpenVidu 3.10.0 is out! Read the <a href="/blog/2026/11/27/release-3100/">release notes</a>.
 </div>
 <script>
   if (Date.now() >= Date.parse("{{ announce_until }}")) {
