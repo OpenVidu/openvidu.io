@@ -9,9 +9,10 @@ check below is asserting against a tree the pipeline actually produces, not a ha
 from __future__ import annotations
 
 import json
+import shutil
 
 import pytest
-from test_postprocess import OLD_VERSION, VERSION, build_tree
+from test_postprocess import OLD_VERSION, PAST_VERSION, VERSION, build_tree
 
 from ovweb.pipeline.postprocess import postprocess
 from ovweb.report import Reporter
@@ -206,6 +207,63 @@ def test_reports_an_older_export_still_linking_through_latest(published, config)
     assert findings_by_check(published, config)["export-links-latest"] == [
         f"{OLD_VERSION}/docs/index.md"
     ]
+
+
+#: Shaped like the example 3.9's MCP servers page prints in inline code: a literal `/latest/` URL
+#: in the source, which no link rewrite reaches. It names an export this fixture really has.
+LITERAL_LATEST = "`https://openvidu.io/latest/docs/releases/index.md`\n"
+
+
+def build_version(tree, layout, config, version: str) -> None:
+    """What mike leaves for a `past`, `latest` or `new` deploy: the folder rebuilt from source."""
+    shutil.rmtree(tree / version, ignore_errors=True)
+    build_tree(tree, layout, version=version, config=config)
+    (tree / version / "docs" / "example.md").write_text(LITERAL_LATEST, encoding="utf-8")
+
+
+def move_latest(tree, version: str, versions: list[str]) -> None:
+    (tree / "versions.json").write_text(
+        json.dumps(
+            [{"version": v, "aliases": ["latest"] if v == version else []} for v in versions]
+        ),
+        encoding="utf-8",
+    )
+    (tree / "latest").unlink(missing_ok=True)
+    (tree / "latest").symlink_to(version)
+
+
+@pytest.mark.parametrize("past_first", [False, True], ids=["latest-then-past", "past-then-latest"])
+def test_a_release_leaves_the_superseded_exports_pinned_whichever_publish_runs_first(
+    tmp_path, layout, config, report, past_first
+):
+    """When a new version takes `latest`, the old one's exports end pinned, including a literal
+    `/latest/` URL its source prints, whether its `past` rebuild runs before or after."""
+    old, new = PAST_VERSION, VERSION
+    build_version(tmp_path, layout, config, old)
+    move_latest(tmp_path, old, [old])
+    postprocess(tmp_path, config=config, version=old, update_latest=True, report=report)
+    assert verify(tmp_path, config=config) == []
+
+    def publish_past_old():
+        build_version(tmp_path, layout, config, old)
+        postprocess(tmp_path, config=config, version=old, update_latest=False, report=report)
+        assert verify(tmp_path, config=config) == []
+
+    if past_first:
+        # Still holding the alias: its exports keep linking through /latest/.
+        publish_past_old()
+        assert (tmp_path / old / "docs" / "example.md").read_text() == LITERAL_LATEST
+
+    build_version(tmp_path, layout, config, new)
+    move_latest(tmp_path, new, [new, old])
+    postprocess(tmp_path, config=config, version=new, update_latest=True, report=report)
+    assert verify(tmp_path, config=config) == []
+
+    if not past_first:
+        publish_past_old()
+
+    pinned = LITERAL_LATEST.replace("/latest/", f"/{old}/")
+    assert (tmp_path / old / "docs" / "example.md").read_text() == pinned
 
 
 # -- the version folders themselves ------------------------------------------------------
