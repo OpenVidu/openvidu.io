@@ -117,6 +117,39 @@
 </script>
 {% endblock %}
 
+{% block analytics %}
+{# Internal-traffic flag for the team's own browsers. Opening any page with `?ov_internal=1`
+   stores a flag in this browser (`?ov_internal=0` removes it), and the parameter is dropped
+   from the address before analytics can record it. While the flag is set, every Google
+   Analytics hit carries `traffic_type: internal`, which GA4's "Internal traffic" data filter
+   excludes. It sits here, before Material's own analytics script, because once consent is
+   stored that script queues `js` and `config` (which sends the page view) straight away in
+   <head>: the `set` has to be queued first. Material keeps an existing `window.dataLayer`,
+   and gtag.js runs the queue in order, so the `set` applies to every page view after it.
+   gtag.js ignores plain arrays in the queue, so the command goes in as an `arguments`
+   object, the way `gtag()` pushes it. The flag sends nothing by itself: without consent no
+   hit leaves the browser. #}
+<script>
+(function () {
+  try {
+    var url = new URL(location.href);
+    var flag = url.searchParams.get("ov_internal");
+    if (flag === "1") localStorage.setItem("ov_internal", "1");
+    if (flag === "0") localStorage.removeItem("ov_internal");
+    if (flag !== null) {
+      url.searchParams.delete("ov_internal");
+      history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+    }
+    if (localStorage.getItem("ov_internal") === "1") {
+      window.dataLayer = window.dataLayer || [];
+      (function () { window.dataLayer.push(arguments); })("set", { traffic_type: "internal" });
+    }
+  } catch (e) {}
+})();
+</script>
+{{ super() }}
+{% endblock %}
+
 {% block extrahead %}
 {{ super() }}
 
