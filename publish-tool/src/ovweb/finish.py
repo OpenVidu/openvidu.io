@@ -9,7 +9,8 @@ rest is here, as rewrites of the built tree:
 * **llms.txt entries** (was `llmstxt_entries_hook.py`): Zensical writes each entry as
   `- [nav label](<url>)`; the published form is `- [frontmatter title](url): frontmatter
   description`, both read from the page itself. A listed page missing either fails the build,
-  as before.
+  as before. Inside each section the entries are put back in the order MkDocs listed them (a
+  folder's index first, its files before its subfolders); Zensical sorts plain paths.
 * **Link form in the Markdown exports**: Zensical writes every link target in angle brackets,
   `[x](<https://…>)`. That is valid CommonMark, but the publish rewrites in
   :mod:`ovweb.rewrite.markdown` match `](https://…)`, so a target with no space in it loses the
@@ -28,6 +29,7 @@ rest is here, as rewrites of the built tree:
 
 from __future__ import annotations
 
+import fnmatch
 import gzip
 import html
 import re
@@ -217,6 +219,99 @@ def rewrite_llms_txt(text: str, *, site_url: str, pages: dict[str, PageInfo]) ->
                 )
         out.append(f"- [{info.title}]({url}): {info.description}")
     return "\n".join(out) + ("\n" if text.endswith("\n") else "")
+
+
+def mkdocs_file_order(src: str) -> tuple:
+    """The position MkDocs gives a docs-relative source path when it lists the docs folder.
+
+    MkDocs walks the folder: a directory's own files come first, `index.md` (or `README.md`)
+    ahead of the rest in name order, then its subdirectories in name order, each walked the same
+    way. The llmstxt plugin expands a section's glob in that order; Zensical sorts the plain paths,
+    which puts `a/fault-tolerance.md` before `a/index.md` and `a/observability/x.md` before
+    `a/performance.md`.
+    """
+    *dirs, name = src.split("/")
+    first = name.lower() in ("index.md", "readme.md")
+    return (*((1, d) for d in dirs), (0, not first, name))
+
+
+def order_llms_sections(
+    text: str,
+    *,
+    sections: dict[str, list[str]],
+    pages: dict[str, PageInfo],
+    base: str,
+    docs_dir: str = "docs",
+) -> str:
+    """Put each section's entries back in the order the MkDocs llmstxt plugin wrote them.
+
+    Inside a `## Section`, an entry goes by the first of the section's inputs it matches (the
+    inputs keep the order mkdocs.yml gives them), then by :func:`mkdocs_file_order`. Entries are
+    only moved, never added or dropped, and a section mkdocs.yml does not name is left alone.
+    """
+    prefix = docs_dir.rstrip("/") + "/"
+    lines = text.splitlines()
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        out.append(line)
+        i += 1
+        if not line.startswith("## ") or line[3:].strip() not in sections:
+            continue
+        inputs = sections[line[3:].strip()]
+        block: list[str] = []
+        while i < len(lines) and not lines[i].startswith("## "):
+            block.append(lines[i])
+            i += 1
+        entries = [n for n, b in enumerate(block) if _LLMS_ENTRY.match(b)]
+
+        ranks = {
+            n: _llms_entry_rank(block[n], inputs=inputs, pages=pages, base=base, prefix=prefix)
+            for n in entries
+        }
+        ordered = [block[n] for n in sorted(entries, key=lambda n: (*ranks[n], n))]
+        for n, entry in zip(entries, ordered, strict=True):
+            block[n] = entry
+        out.extend(block)
+    return "\n".join(out) + ("\n" if text.endswith("\n") else "")
+
+
+def _llms_entry_rank(
+    line: str, *, inputs: list[str], pages: dict[str, PageInfo], base: str, prefix: str
+) -> tuple:
+    """Where :func:`order_llms_sections` puts an entry: first matching input, then file order."""
+    match = _LLMS_ENTRY.match(line)
+    path = site_path_of_export(match.group("url"), base) if match else None
+    info = pages.get(path) if path is not None else None
+    if info is None or not info.src.startswith(prefix):
+        return (len(inputs), ())
+    src = info.src[len(prefix) :]
+    rank = next((k for k, g in enumerate(inputs) if fnmatch.fnmatch(src, g)), len(inputs))
+    return (rank, mkdocs_file_order(src))
+
+
+def llmstxt_sections(mkdocs_yml: Path) -> dict[str, list[str]]:
+    """The `sections` of the llmstxt plugin in `mkdocs_yml`, or {} when it has none.
+
+    Read with a loader that ignores every tag (`!ENV`, `!!python/name:`…): only plain lists of
+    globs are wanted here.
+    """
+
+    class _Loader(yaml.SafeLoader):
+        pass
+
+    _Loader.add_multi_constructor("", lambda _loader, _suffix, _node: None)
+    _Loader.add_multi_constructor("tag:yaml.org,2002:python/", lambda _l, _s, _n: None)
+    try:
+        config = yaml.load(mkdocs_yml.read_text(encoding="utf-8"), Loader=_Loader)
+    except (OSError, yaml.YAMLError):
+        return {}
+    for plugin in (config or {}).get("plugins") or []:
+        if isinstance(plugin, dict) and isinstance(plugin.get("llmstxt"), dict):
+            sections = plugin["llmstxt"].get("sections") or {}
+            return {str(k): [str(g) for g in v or []] for k, v in sections.items()}
+    return {}
 
 
 def site_path_of_export(url: str, base: str) -> str | None:
@@ -476,10 +571,16 @@ def finish(
     if llms.is_file():
         if not site_url:
             raise FinishError("sitemap.xml lists no URL, so llms.txt entries cannot be resolved.")
-        llms.write_text(
-            rewrite_llms_txt(llms.read_text(encoding="utf-8"), site_url=site_url, pages=pages),
-            encoding="utf-8",
+        text = rewrite_llms_txt(llms.read_text(encoding="utf-8"), site_url=site_url, pages=pages)
+        sections = llmstxt_sections(source_root / "mkdocs.yml")
+        text = order_llms_sections(
+            text,
+            sections=sections,
+            pages=pages,
+            base=site_url.rstrip("/") + "/",
+            docs_dir=docs_dir,
         )
+        llms.write_text(text, encoding="utf-8")
 
     # Generated blog views: description, and a title for the paginated ones. A view's post count
     # covers all its pages, so every page is read before any is described.

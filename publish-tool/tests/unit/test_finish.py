@@ -14,6 +14,9 @@ from ovweb.finish import (
     describe_view,
     finish,
     html_links_to_markdown,
+    llmstxt_sections,
+    mkdocs_file_order,
+    order_llms_sections,
     post_links_to_urls,
     post_source_paths,
     rewrite_llms_txt,
@@ -44,6 +47,76 @@ def test_a_target_with_a_space_keeps_its_brackets():
 
 
 # -- llms.txt --------------------------------------------------------------------------------------
+
+
+def test_mkdocs_file_order_walks_files_before_subfolders_and_index_first():
+    paths = [
+        "a/observability/grafana.md",
+        "a/scalability.md",
+        "a/index.md",
+        "a/observability/index.md",
+        "a/fault-tolerance.md",
+        "a/performance.md",
+    ]
+    assert sorted(paths, key=mkdocs_file_order) == [
+        "a/index.md",
+        "a/fault-tolerance.md",
+        "a/performance.md",
+        "a/scalability.md",
+        "a/observability/index.md",
+        "a/observability/grafana.md",
+    ]
+
+
+def test_sections_go_back_to_the_mkdocs_order():
+    base = "https://openvidu.io/3.10/"
+    pages = {
+        "pricing/": PageInfo("docs/pricing.md", "Pricing", "d"),
+        "about-us/": PageInfo("docs/about-us.md", "About", "d"),
+        "x/": PageInfo("docs/x/index.md", "X", "d"),
+        "x/b/": PageInfo("docs/x/b.md", "B", "d"),
+        "x/c/d/": PageInfo("docs/x/c/d.md", "D", "d"),
+    }
+
+    def entry(path):
+        return f"- [{path}]({base}{path}index.md): d"
+
+    text = "\n".join(
+        [
+            "# Site",
+            "## Product",
+            "",
+            entry("about-us/"),
+            entry("pricing/"),
+            "",
+            "## Docs",
+            "",
+            entry("x/b/"),
+            entry("x/c/d/"),
+            entry("x/"),
+            "",
+            "## Unknown",
+            entry("x/b/"),
+            entry("x/"),
+        ]
+    )
+    sections = {"Product": ["pricing.md", "about-us.md"], "Docs": ["x/*.md"]}
+    ordered = order_llms_sections(text, sections=sections, pages=pages, base=base).splitlines()
+    assert ordered[3:5] == [entry("pricing/"), entry("about-us/")]
+    assert ordered[8:11] == [entry("x/"), entry("x/b/"), entry("x/c/d/")]
+    assert ordered[13:] == [entry("x/b/"), entry("x/")]
+
+
+def test_llmstxt_sections_reads_through_tags(tmp_path):
+    config = tmp_path / "mkdocs.yml"
+    config.write_text(
+        "site_url: https://x/\nextra:\n  a: !ENV [A, b]\n  f: !!python/name:os.path\n"
+        "plugins:\n  - search\n  - llmstxt:\n      sections:\n        Product:\n"
+        "        - index.md\n        - pricing.md\n"
+    )
+    assert llmstxt_sections(config) == {"Product": ["index.md", "pricing.md"]}
+    assert llmstxt_sections(tmp_path / "missing.yml") == {}
+
 
 PAGES = {
     "": PageInfo("docs/index.md", "Self-hosted video", "Run video on your servers."),
