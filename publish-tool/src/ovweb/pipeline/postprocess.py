@@ -9,7 +9,8 @@ The steps fall into three groups, and the order matters:
 2. Either build the site root from this version (when it becomes `latest`) or strip the
    root-served content out of the version folder (when it does not).
 3. Write the redirects, including the mirror that answers the versioned pages' unversioned
-   URLs; prune what is not published; pin the other versions' exports; sync the release notes.
+   URLs; prune what is not published; pin the other versions' exports; sync the release notes;
+   serve every video once, from the shared `/media/` store.
 
 Group 2 has to precede the redirects, because promoting moves the version's `index.html` out to
 the root and the generated redirect then takes its place.
@@ -21,7 +22,10 @@ beside it — so the two rewriting steps dispatch on the file's suffix. See
 
 from __future__ import annotations
 
+import hashlib
+import os
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
 from .. import fsops
@@ -60,6 +64,22 @@ from ..rewrite.markdown import (
     prune_version_llms,
 )
 from ..rewrite.markdown import SUFFIX as MARKDOWN
+from ..rewrite.media import (
+    DIGEST_LENGTH as MEDIA_DIGEST_LENGTH,
+)
+from ..rewrite.media import (
+    EXTENSIONS as MEDIA_EXTENSIONS,
+)
+from ..rewrite.media import (
+    STORE as MEDIA_STORE,
+)
+from ..rewrite.media import (
+    is_store_url,
+    media_references,
+    resolve_reference,
+    rewrite_media_references,
+    store_url,
+)
 
 SITEMAP = "sitemap.xml"
 SEARCH_INDEX = "search/search_index.json"
@@ -176,6 +196,8 @@ def postprocess(
     if update_latest:
         _pin_superseded_exports(tree, version=version, config=config, report=report, result=result)
     _sync_releases(tree, version=version, config=config, report=report, result=result)
+    # Last: it rewrites references wherever they ended up, in every folder of the tree.
+    _share_media(tree, config=config, report=report, result=result)
 
     return result
 
@@ -712,3 +734,137 @@ def _copy_releases_exports(
         report.detail(f"{source}/{page} -> {destination}/{page}: Markdown export")
         copied += 1
     return copied
+
+
+def _share_media(
+    tree: Path, *, config: SiteConfig, report: Reporter, result: PostprocessResult
+) -> None:
+    """Serve every referenced video once, from the content-addressed store at `/media/`.
+
+    Runs over the whole tree, not just the version being published, so the first publish that
+    has this step collapses the copies every older version still carries, and any later one is a
+    no-op for the folders it did not rebuild. Four passes:
+
+    1. Name every video by its content: its store URL.
+    2. Rewrite every reference to a video, in every folder, to that store URL.
+    3. Move into the store each video whose content something references — one copy; the others,
+       the root's promoted copy included, are deleted. A video nothing references, nor any
+       identical file, stays where it is: no page needs it moved, and its URL keeps working for
+       whatever links to it from outside the pages, or through a path this step cannot read.
+    4. Delete what the store holds and nothing references any more — a video an old version
+       dropped on its re-publish, or one a release re-encoded.
+
+    The alias symlinks (`latest`) are not walked: they lead into a version folder that is.
+    """
+    report.step("share-media", "Serve each video once, from the shared /media/ store")
+    store = tree / MEDIA_STORE
+    aliases = {
+        entry.name: Path(os.readlink(entry)).name for entry in tree.iterdir() if entry.is_symlink()
+    }
+
+    # One entry per content, whatever the copies are called (the Meet demo shipped as both
+    # `demo.mp4` and `meet-demo.mp4`): the name already in the store wins, else the first seen.
+    names = (
+        {entry.parent.name: entry.name for entry in _walk_files(store, skip=None)}
+        if store.is_dir()
+        else {}
+    )
+    stored: dict[str, str] = {}
+    for path in _walk_files(tree, skip=store):
+        if path.suffix.lower() not in MEDIA_EXTENSIONS:
+            continue
+        digest = _sha256(path)[:MEDIA_DIGEST_LENGTH]
+        name = names.setdefault(digest, path.name)
+        stored[path.relative_to(tree).as_posix()] = store_url(digest, name)
+
+    referenced: set[str] = set()
+    rewritten = 0
+    for path in _walk_files(tree, skip=store):
+        if path.suffix.lower() in MEDIA_EXTENSIONS:
+            continue
+        text = _text_or_none(path)
+        if text is None:
+            continue
+        resolve = partial(
+            resolve_reference,
+            here=path.relative_to(tree).as_posix(),
+            base_url=config.layout.base_url,
+            aliases=aliases,
+        )
+        updated = rewrite_media_references(text, resolve=resolve, stored=stored)
+        if updated != text:
+            path.write_bytes(updated.encode("utf-8"))
+            rewritten += 1
+        referenced.update(url for url in media_references(updated) if is_store_url(url))
+
+    moved = dropped = 0
+    for relative, url in stored.items():
+        if url not in referenced:
+            continue
+        path, target = tree / relative, tree / url.lstrip("/")
+        if target.exists():
+            dropped += path.stat().st_size
+            path.unlink()
+        else:
+            fsops.move(path, target)
+        moved += 1
+        _prune_empty_parents(path.parent, stop=tree)
+
+    collected = 0
+    if store.is_dir():
+        for path in _walk_files(store, skip=None):
+            if "/" + path.relative_to(tree).as_posix() not in referenced:
+                path.unlink()
+                _prune_empty_parents(path.parent, stop=tree)
+                collected += 1
+
+    result.counts["share-media"] = moved
+    report.result(
+        "share-media",
+        moved=moved,
+        left_in_place=len(stored) - moved,
+        duplicate_bytes_dropped=dropped,
+        files_changed=rewritten,
+        unreferenced_removed=collected,
+    )
+
+
+def _walk_files(root: Path, *, skip: Path | None):
+    """Every regular file under `root`, in sorted order, without following symlinks."""
+    for directory, folders, files in os.walk(root):
+        folders[:] = sorted(
+            name
+            for name in folders
+            if not (Path(directory) / name).is_symlink() and Path(directory) / name != skip
+        )
+        for name in sorted(files):
+            path = Path(directory) / name
+            if not path.is_symlink():
+                yield path
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _text_or_none(path: Path) -> str | None:
+    if path.stat().st_size > fsops.MAX_REWRITE_BYTES:
+        return None
+    data = path.read_bytes()
+    if b"\x00" in data:
+        return None
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+def _prune_empty_parents(directory: Path, *, stop: Path) -> None:
+    """Remove `directory` and its parents while they are empty, up to (not including) `stop`."""
+    while directory != stop and directory.is_dir() and not any(directory.iterdir()):
+        directory.rmdir()
+        directory = directory.parent

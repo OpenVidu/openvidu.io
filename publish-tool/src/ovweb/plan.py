@@ -104,6 +104,12 @@ POSTPROCESS_STEPS: tuple[tuple[str, str, str, str], ...] = (
     ),
     ("sync-releases", "always", "Splice the newest release notes across versions", ""),
     (
+        "share-media",
+        "always",
+        "Serve each video once, from the shared /media/ store",
+        "every folder of the tree, so one publish collapses the copies older versions carry",
+    ),
+    (
         "commit",
         "always",
         "Commit the gh-pages branch",
