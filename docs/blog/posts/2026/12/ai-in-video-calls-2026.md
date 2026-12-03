@@ -18,7 +18,6 @@ tags:
   - Privacy
   - Transcription
   - Translation
-  - MCP
   - WebRTC
   - LiveKit
 authors:
@@ -132,29 +131,6 @@ Read that summary row again: **a meeting summary doesn't even need a GPU.** At t
 
 The honest summary: **everything per-frame and most per-meeting features are free to run yourself today. Voice-cloned translation and avatars are possible, with conditions. The cloud still leads at the very top end.**
 
-## A new idea: ask your meetings questions
-
-Here's a use case that is quietly taking off. You connect an AI assistant to your meeting archive through **MCP** and simply ask:
-
-- *"What did we decide about the pricing change?"*
-- *"Who proposed moving the launch to March?"*
-- *"Explain the reasoning behind that decision."*
-- *"What did we say about the API across the last five meetings?"*
-
-The assistant searches the transcripts and answers, citing who said it and when. Fireflies, Otter, Granola, Fathom, Read AI, tl;dv, Circleback and Zoom all ship MCP servers for this ([Fireflies MCP docs :fontawesome-solid-external-link:{.external-link-icon}](https://docs.fireflies.ai/mcp-tools/overview){:target="_blank"}). Two weaknesses show up though. **Questions across meetings** are poorly served: Fireflies, for instance, returns only summaries, not transcript passages, across meetings. **Speaker attribution** fails on mixed recordings: in one comparison, a tool merged two speakers and gave every guest a colleague's name.
-
-The second problem has a clean fix if you own the media server. A video platform already knows **which participant published each audio track**. Transcribe each track separately and "who said this?" becomes a fact, not a guess, with no voiceprints involved. That matters legally too: Fireflies faces class actions alleging its speaker recognition created voiceprints of people who never signed up.
-
-A fully local version can be built today on OpenVidu Platform from free parts:
-
-1. **Record each participant's track** (OpenVidu's Egress can record [individual tracks](/docs/reference/egress.md)).
-2. **Transcribe** with faster-whisper or Vosk, keeping word timestamps.
-3. **Index** the transcript chunks with an open embedding model such as Qwen3-Embedding.
-4. **Answer** with a local LLM such as gpt-oss or Qwen3.
-5. **Expose it** through a small MCP server that checks each user's permission per meeting.
-
-We found no open-source, multi-user MCP server over a video platform's recordings. It's a gap someone will fill.
-
 ## Why where the AI runs matters
 
 Four reasons, each with evidence:
@@ -183,7 +159,7 @@ OpenVidu is a self-hosted video platform, so the "your own servers" option is bu
 
 ## Conclusion
 
-AI in video calls has split in two. The features everyone talks about (notes, translation, agents, avatars) mostly run in the vendor's cloud, behind meters. The features that make calls work at all (background effects, noise removal, packet-loss repair) already run on your device, because nothing else is fast enough. In 2026, open models have closed most of the gap in between. **Transcription, summaries, translated captions, voice agents and even questions about your past meetings can now run on hardware you control, mostly for free.** Licences, not technology, are where the remaining traps are.
+AI in video calls has split in two. The features everyone talks about (notes, translation, agents, avatars) mostly run in the vendor's cloud, behind meters. The features that make calls work at all (background effects, noise removal, packet-loss repair) already run on your device, because nothing else is fast enough. In 2026, open models have closed most of the gap in between. **Transcription, summaries, translated captions and voice agents can now run on hardware you control, mostly for free.** Licences, not technology, are where the remaining traps are.
 
 So the question to ask your video platform isn't "do you have AI?" It's "**where does it run, and who can hear the audio?**"
 
