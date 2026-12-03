@@ -284,14 +284,28 @@ def _strip_tags(value: str) -> str:
     return " ".join(html.unescape(re.sub(r"<[^>]+>", "", value)).split())
 
 
-def describe_view(page_html: str, *, kind: str, number: str) -> str:
-    """Rewrite one generated blog view's description, and a paginated view's title."""
+def view_base(site_path: str) -> str:
+    """The view a paginated copy pages: `blog/category/ai/page/2/` → `blog/category/ai/`."""
+    return _PAGINATED.sub("/", "/" + site_path)[1:]
+
+
+def count_posts(page_html: str) -> int:
+    """Posts listed on one page of a generated blog view."""
+    return len(_POST.findall(page_html))
+
+
+def describe_view(page_html: str, *, kind: str, number: str, posts: int | None = None) -> str:
+    """Rewrite one generated blog view's description, and a paginated view's title.
+
+    `posts` is the number of posts in the whole view, every page of it, which is what the MkDocs
+    hook printed (`len(page.posts)`); it defaults to the posts listed on this page.
+    """
     if kind == "index":
         description = VIEW_DESCRIPTIONS[kind].format(number=number, topic=VIEW_TOPIC)
     else:
         heading = _H1.search(page_html)
         name = _strip_tags(heading.group(1)) if heading else ""
-        count = len(_POST.findall(page_html))
+        count = count_posts(page_html) if posts is None else posts
         description = VIEW_DESCRIPTIONS[kind].format(
             name=name,
             page=f", page {number}" if number else "",
@@ -405,7 +419,10 @@ def finish(
             encoding="utf-8",
         )
 
-    # Generated blog views: description, and a title for the paginated ones.
+    # Generated blog views: description, and a title for the paginated ones. A view's post count
+    # covers all its pages, so every page is read before any is described.
+    views: list[tuple[Path, str, tuple[str, str], str]] = []
+    totals: dict[str, int] = {}
     for path in sorted(site.rglob("index.html")):
         site_path = path.parent.relative_to(site).as_posix() + "/"
         if site_path in pages:
@@ -414,7 +431,13 @@ def finish(
         if kind is None:
             continue
         text = path.read_text(encoding="utf-8")
-        updated = describe_view(text, kind=kind[0], number=kind[1])
+        views.append((path, site_path, kind, text))
+        base = view_base(site_path)
+        totals[base] = totals.get(base, 0) + count_posts(text)
+    for path, site_path, kind, text in views:
+        updated = describe_view(
+            text, kind=kind[0], number=kind[1], posts=totals[view_base(site_path)]
+        )
         if updated != text:
             path.write_text(updated, encoding="utf-8")
             result.views_described += 1

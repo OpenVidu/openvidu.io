@@ -19,6 +19,7 @@ from ovweb.finish import (
     site_path_of_export,
     site_path_of_source,
     unbracket_targets,
+    view_base,
     view_kind,
 )
 
@@ -172,6 +173,24 @@ def test_a_single_post_is_not_pluralised():
     assert "published in October 2026: 1 post, on" in out
 
 
+def test_a_view_counts_the_posts_of_all_its_pages():
+    # MkDocs printed len(page.posts): the whole category on every page, not the ten listed.
+    out = describe_view(view("Technology", 5), kind="category", number="2", posts=15)
+    assert "filed under Technology, page 2: 15 posts, on" in out
+
+
+@pytest.mark.parametrize(
+    ("path", "base"),
+    [
+        ("blog/category/ai/page/2/", "blog/category/ai/"),
+        ("blog/category/ai/", "blog/category/ai/"),
+        ("blog/archive/2026/10/page/3/", "blog/archive/2026/10/"),
+    ],
+)
+def test_view_base(path, base):
+    assert view_base(path) == base
+
+
 def test_a_paginated_view_gets_its_own_title():
     page = view("OpenVidu Blog", 10, title="OpenVidu Blog - OpenVidu")
     out = describe_view(page, kind="index", number="2")
@@ -213,10 +232,13 @@ def test_finish_applies_every_rule(tmp_path):
     _git(source, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x")
 
     site = tmp_path / "site"
-    (site / "blog" / "category" / "ai").mkdir(parents=True)
+    (site / "blog" / "category" / "ai" / "page" / "2").mkdir(parents=True)
     (site / "index.md").write_text("[Home](<https://openvidu.io/index.md>)\n", encoding="utf-8")
     (site / "llms.txt").write_text("- [Home](<https://openvidu.io/index.md>)\n", encoding="utf-8")
-    (site / "blog" / "category" / "ai" / "index.html").write_text(view("AI", 2), encoding="utf-8")
+    (site / "blog" / "category" / "ai" / "index.html").write_text(view("AI", 10), encoding="utf-8")
+    (site / "blog" / "category" / "ai" / "page" / "2" / "index.html").write_text(
+        view("AI", 2), encoding="utf-8"
+    )
     (site / "sitemap.xml").write_text(
         "<urlset>\n    <url>\n         <loc>https://openvidu.io/</loc>\n    </url>\n</urlset>",
         encoding="utf-8",
@@ -228,11 +250,15 @@ def test_finish_applies_every_rule(tmp_path):
     assert (site / "llms.txt").read_text() == (
         "- [Home page](https://openvidu.io/index.md): The home page.\n"
     )
-    assert "filed under AI: 2 posts" in (site / "blog/category/ai/index.html").read_text()
+    assert "filed under AI: 12 posts" in (site / "blog/category/ai/index.html").read_text()
+    assert (
+        "filed under AI, page 2: 12 posts"
+        in (site / "blog/category/ai/page/2/index.html").read_text()
+    )
     sitemap = (site / "sitemap.xml").read_text()
     assert sitemap.count("<lastmod>") == 1
     assert gzip.decompress((site / "sitemap.xml.gz").read_bytes()).decode() == sitemap
-    assert (result.exports_changed, result.views_described, result.pages_dated) == (1, 1, 1)
+    assert (result.exports_changed, result.views_described, result.pages_dated) == (1, 2, 1)
 
 
 def test_a_titled_bracketed_target_keeps_its_title():
