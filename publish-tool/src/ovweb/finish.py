@@ -14,6 +14,9 @@ rest is here, as rewrites of the built tree:
   `[x](<https://…>)`. That is valid CommonMark, but the publish rewrites in
   :mod:`ovweb.rewrite.markdown` match `](https://…)`, so a target with no space in it loses the
   brackets (one with a space keeps them: it needs them).
+* **Escaped ampersands in export link targets** (`?a=1&amp;b=2`) become `&`, as MkDocs wrote them.
+* **Links between blog posts in the exports**: Zensical's converter resolves them from the
+  source path (`/blog/posts/2026/05/x/index.md`), which no URL serves; they get the post's URL.
 * **Blog view metadata** (was `mkdocs_hook.on_env`): an archive, category or paginated view has
   no source file and so no frontmatter; it gets a description, and a paginated copy a title of
   its own, derived from the view itself.
@@ -96,6 +99,62 @@ def html_links_to_markdown(text: str) -> str:
         last = fence.end()
     out.append(_HTML_LINK.sub(repl, text[last:]))
     return "".join(out)
+
+
+#: A Markdown link target holding an HTML-escaped ampersand.
+_ESCAPED_AMP_TARGET = re.compile(r"\]\(([^)\s]*&amp;[^)\s]*)")
+
+
+def unescape_target_ampersands(text: str) -> str:
+    """`](https://a/?x=1&amp;y=2)` -> `](https://a/?x=1&y=2)` in an export, outside code.
+
+    Zensical's converter copies the query string of a link from the page HTML, still escaped.
+    A CommonMark renderer decodes it, but an export is read as text, and MkDocs' converter
+    wrote the plain `&`.
+    """
+
+    def repl(match: re.Match[str]) -> str:
+        return "](" + match.group(1).replace("&amp;", "&")
+
+    out, last = [], 0
+    for fence in _FENCE.finditer(text):
+        out.append(_ESCAPED_AMP_TARGET.sub(repl, text[last : fence.start()]))
+        out.append(fence.group(0))
+        last = fence.end()
+    out.append(_ESCAPED_AMP_TARGET.sub(repl, text[last:]))
+    return "".join(out)
+
+
+#: A link target that names a blog post by its source path, as Zensical's exports write it:
+#: `…/blog/posts/2026/05/scale-in/index.md`, optionally with an anchor.
+_POST_SOURCE_LINK = re.compile(r"(\]\([^)\s]*?/)(blog/posts/[^)\s#]+/)(index\.md)")
+
+
+def post_links_to_urls(text: str, *, posts: dict[str, str]) -> str:
+    """`](…/blog/posts/2026/05/x/index.md)` -> `](…/blog/2026/05/26/x/index.md)` in an export.
+
+    A link from one post to another is written to the source file
+    (`/blog/posts/2026/05/x.md`), as the link rules require. Zensical's page HTML resolves it to
+    the post's URL, but its Markdown export resolves it from the source path, a URL that does not
+    exist. `posts` maps that path (`blog/posts/2026/05/x/`) to the post's site path
+    (`blog/2026/05/26/x/`); a path it does not know is left alone.
+    """
+
+    def repl(match: re.Match[str]) -> str:
+        target = posts.get(match.group(2))
+        return match.group(0) if target is None else match.group(1) + target + match.group(3)
+
+    return _POST_SOURCE_LINK.sub(repl, text)
+
+
+def post_source_paths(pages: dict[str, PageInfo], *, docs_dir: str = "docs") -> dict[str, str]:
+    """`{"blog/posts/2026/05/x/": "blog/2026/05/26/x/"}` for every blog post in `pages`."""
+    prefix = f"{docs_dir}/blog/posts/"
+    return {
+        info.src[len(docs_dir) + 1 : -len(".md")] + "/": site_path
+        for site_path, info in pages.items()
+        if info.src.startswith(prefix) and info.src.endswith(".md")
+    }
 
 
 #: A fenced code block, ``` or ~~~, closed by the same fence.
@@ -400,10 +459,13 @@ def finish(
     sitemap = sitemap_path.read_text(encoding="utf-8") if sitemap_path.is_file() else ""
     site_url = _site_url_of_sitemap(sitemap) or ""
 
-    # Markdown exports: link form.
+    # Markdown exports: link form, and links between blog posts.
+    posts = post_source_paths(pages, docs_dir=docs_dir)
     for path in site.rglob("index.md"):
         text = path.read_text(encoding="utf-8")
         updated = html_links_to_markdown(unbracket_targets(text))
+        updated = post_links_to_urls(updated, posts=posts)
+        updated = unescape_target_ampersands(updated)
         updated = root_relative_again(updated, site_url=site_url)
         if updated != text:
             path.write_text(updated, encoding="utf-8")

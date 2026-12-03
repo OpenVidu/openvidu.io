@@ -14,11 +14,14 @@ from ovweb.finish import (
     describe_view,
     finish,
     html_links_to_markdown,
+    post_links_to_urls,
+    post_source_paths,
     rewrite_llms_txt,
     root_relative_again,
     site_path_of_export,
     site_path_of_source,
     unbracket_targets,
+    unescape_target_ampersands,
     view_base,
     view_kind,
 )
@@ -259,6 +262,35 @@ def test_finish_applies_every_rule(tmp_path):
     assert sitemap.count("<lastmod>") == 1
     assert gzip.decompress((site / "sitemap.xml.gz").read_bytes()).decode() == sitemap
     assert (result.exports_changed, result.views_described, result.pages_dated) == (1, 2, 1)
+
+
+def test_a_link_to_a_post_source_becomes_the_post_url():
+    posts = {"blog/posts/2026/05/scale-in/": "blog/2026/05/26/scale-in/"}
+    text = (
+        "[a](https://openvidu.io/blog/posts/2026/05/scale-in/index.md) "
+        "[b](/blog/posts/2026/05/scale-in/index.md#why) "
+        "[c](https://openvidu.io/blog/posts/2026/05/unknown/index.md)"
+    )
+    assert post_links_to_urls(text, posts=posts) == (
+        "[a](https://openvidu.io/blog/2026/05/26/scale-in/index.md) "
+        "[b](/blog/2026/05/26/scale-in/index.md#why) "
+        "[c](https://openvidu.io/blog/posts/2026/05/unknown/index.md)"
+    )
+
+
+def test_escaped_ampersands_in_targets_are_unescaped_outside_code():
+    text = "[a](https://x.io/?a=1&amp;b=2) Tom &amp; Jerry\n```html\n[c](https://x.io/?a=1&amp;b)\n```\n"
+    assert unescape_target_ampersands(text) == (
+        "[a](https://x.io/?a=1&b=2) Tom &amp; Jerry\n```html\n[c](https://x.io/?a=1&amp;b)\n```\n"
+    )
+
+
+def test_post_source_paths_maps_only_posts():
+    pages = {
+        "blog/2026/05/26/scale-in/": PageInfo("docs/blog/posts/2026/05/scale-in.md", "t", "d"),
+        "pricing/": PageInfo("docs/pricing.md", "t", "d"),
+    }
+    assert post_source_paths(pages) == {"blog/posts/2026/05/scale-in/": "blog/2026/05/26/scale-in/"}
 
 
 def test_a_titled_bracketed_target_keeps_its_title():
