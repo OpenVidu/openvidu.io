@@ -34,6 +34,7 @@ from .expand import (
 )
 from .finish import FinishError, finish
 from .gitrepo import Git, GitError, open_repository
+from .legacy_media import LegacyMediaError, dedupe_legacy_media
 from .lint import ERROR, WARN, run_lint
 from .lint.removed import check_removed_pages
 from .lint.site import check_site
@@ -675,6 +676,50 @@ def verify_command(
         ctx.report.error(f"[{finding.check}] {finding.where}: {finding.detail}")
     ctx.report.error(f"{len(findings)} invariant violation(s).")
     raise typer.Exit(1)
+
+
+# -- dedupe-legacy-media ---------------------------------------------------------------------
+
+
+@app.command("dedupe-legacy-media")
+def dedupe_legacy_media_command(
+    context: typer.Context,
+    tree: Annotated[
+        Path, typer.Option("--tree", help="A gh-pages worktree or copy. Committing is up to you.")
+    ],
+    below: Annotated[
+        str, typer.Option("--below", help="Dedupe the versions older than this one.")
+    ] = "3.10",
+) -> None:
+    """Fold the videos duplicated across the pre-3.10 versions into /media/legacy/, once.
+
+    Not a publish step: it rewrites already published pages in place and touches no git. Run it
+    on a gh-pages worktree, check the result with `ovweb verify --tree`, and commit it by hand.
+    Running it again changes nothing, unless a version was re-published since.
+    """
+    ctx: Context = context.obj
+    validate_minor(below)
+    try:
+        result = dedupe_legacy_media(
+            tree.resolve(), layout=ctx.config.layout, below=below, dry_run=ctx.dry_run
+        )
+    except LegacyMediaError as error:
+        ctx.report.error(str(error))
+        raise typer.Exit(1) from error
+    ctx.report.result(
+        "dedupe-legacy-media",
+        versions=" ".join(result.versions),
+        stored=result.stored,
+        copies_removed=result.copies_removed,
+        mb_removed=round(result.bytes_removed / 1e6, 1),
+        files_rewritten=result.files_rewritten,
+        references_rewritten=result.references_rewritten,
+        unique_left_in_place=result.left_in_place,
+    )
+    ctx.report.success(
+        ("Would fold" if ctx.dry_run else "Folded")
+        + f" {result.copies_removed} duplicate video(s) into {result.stored} new store entries."
+    )
 
 
 # -- lint ------------------------------------------------------------------------------------
