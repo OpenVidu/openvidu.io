@@ -23,6 +23,9 @@ class SiteLayout:
     pinned_assets: tuple[str, ...]
     root_files: tuple[str, ...]
     feeds: tuple[str, ...]
+    #: The folder of files shared by every version from the one that introduced it: built inside
+    #: the version folder, merged into the site root, never versioned. See `merge-shared-media`.
+    shared_media: str | None = None
 
     @property
     def files_removed_from_past_version(self) -> tuple[str, ...]:

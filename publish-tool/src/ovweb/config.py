@@ -170,6 +170,7 @@ def _parse_layout(raw: Any, *, source: str) -> SiteLayout:
         pinned_assets=names("pinned_assets"),
         root_files=names("root_files"),
         feeds=names("feeds"),
+        shared_media=_shared_media(raw, source=source),
     )
 
     overlap = set(layout.versioned_pages) & set(layout.non_versioned_pages)
@@ -195,7 +196,24 @@ def _parse_layout(raw: Any, *, source: str) -> SiteLayout:
     if "index.html" not in layout.root_files:
         raise ConfigError(f"{source}: layout.root_files must include index.html")
 
+    taken = {*layout.versioned_pages, *layout.non_versioned_pages, *layout.assets}
+    if layout.shared_media in taken:
+        raise ConfigError(
+            f"{source}: layout.shared_media {layout.shared_media!r} is already listed as a page "
+            "or an asset folder"
+        )
+
     return layout
+
+
+def _shared_media(raw: dict, *, source: object) -> str | None:
+    """The optional `layout.shared_media` folder name: a bare name, or absent."""
+    value = raw.get("shared_media")
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value or "/" in value:
+        raise ConfigError(f"{source}: layout.shared_media must be a bare folder name")
+    return value
 
 
 def _parse_defaults(raw: Any, *, source: str) -> RedirectDefaults:

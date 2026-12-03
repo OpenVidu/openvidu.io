@@ -65,7 +65,7 @@ def resolves(target: str, corpus: Corpus, layout: SiteLayout) -> bool:
     if _serves_blog_post(path, corpus):
         return True
     first = path.split("/", 1)[0]
-    if first in layout.assets:
+    if first in layout.assets or first == layout.shared_media:
         return not path.endswith("/") and corpus.is_file(f"docs/{path}")
     stem = path.rstrip("/")
     if stem.endswith((".html", ".md")):

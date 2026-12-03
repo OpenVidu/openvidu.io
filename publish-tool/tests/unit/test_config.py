@@ -132,6 +132,22 @@ def test_requires_index_html_among_the_root_files():
         build({"root_files": ["robots.txt"], "feeds": []})
 
 
+def test_shared_media_is_optional():
+    assert build().layout.shared_media is None
+    assert build({"shared_media": "media"}).layout.shared_media == "media"
+
+
+@pytest.mark.parametrize("value", ["", "a/b", ["media"]])
+def test_rejects_a_shared_media_that_is_not_a_bare_name(value):
+    with pytest.raises(ConfigError, match="bare folder name"):
+        build({"shared_media": value})
+
+
+def test_rejects_a_shared_media_that_is_already_an_asset_folder():
+    with pytest.raises(ConfigError, match="already listed"):
+        build({"shared_media": "assets"})
+
+
 def test_rejects_an_unknown_rule_key():
     with pytest.raises(ConfigError, match="unknown keys"):
         build(redirects={"files": [{"id": "r", "at": "version-root", "to": "a/", "oops": 1}]})

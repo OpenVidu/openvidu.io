@@ -13,7 +13,8 @@ convention is edited once.
   location. All of the post's images live there, referenced root-absolute:
   `/assets/images/blog/<year>/<month>/<slug>/<file>`. The `og:image`/JSON-LD partials resolve a
   bare `cover_image` filename against this mirrored path. A post's videos mirror the same
-  `<year>/<month>/<slug>` path under `docs/assets/videos/blog/`.
+  `<year>/<month>/<slug>` path under `docs/media/blog/`, referenced as
+  `/media/blog/<year>/<month>/<slug>/<file>`.
 - **Draft (not yet published):** identical layout, with the **literal placeholder `YYYY/MM`** as
   the year/month segments — backed by real directories named `YYYY/MM` — so draft branches build
   zero-warning. `date.created` holds a **temporary real date** (the draft's creation day); a
@@ -29,7 +30,7 @@ convention is edited once.
    post body's asset references — a pure string replacement by design.
 3. `git mv` the post to `docs/blog/posts/<year>/<month>/<slug>.md` and the asset folder to
    `docs/assets/images/blog/<year>/<month>/<slug>/` — plus
-   `docs/assets/videos/blog/<year>/<month>/<slug>/` when the post embeds a video.
+   `docs/media/blog/<year>/<month>/<slug>/` when the post embeds a video.
 
 Nothing else inside the post changes. Merging to `main` publishes nothing; the post goes live
 with the next Publish Web workflow run.
@@ -119,11 +120,11 @@ renders but never opens. One `<a>` per line (there are strange behaviors when it
 `width`, no inline `style`.
 
 ```html
-<a class="glightbox" href="/assets/videos/blog/YYYY/MM/<slug>/demo.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/YYYY/MM/<slug>/demo.mp4" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/blog/YYYY/MM/<slug>/demo.mp4" data-type="video"><video class="round-corners lazy-video" src="/media/blog/YYYY/MM/<slug>/demo.mp4" preload="none" muted playsinline loop></video></a>
 ```
 
-- Video assets live in `docs/assets/videos/blog/<year>/<month>/<slug>/`, mirroring the image
-  folder, and `/publish-post` rewrites their `YYYY/MM` like any other asset path.
+- Video assets live in `docs/media/blog/<year>/<month>/<slug>/` (never under `docs/assets/`:
+  see `contributing/authoring.md`, "Videos"), mirroring the image folder, and `/publish-post` rewrites their `YYYY/MM` like any other asset path.
 - `lazy-video` **requires `page_features: [lazyvideo]`** in the frontmatter — `ovweb lint` fails
   the post without it.
 - A themed pair carries the `#only-dark` / `#only-light` suffix in the `<video src>`, **never**

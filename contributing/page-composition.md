@@ -218,14 +218,16 @@ against the image's own font size instead of the span's.
 ### Videos
 
 Two canonical patterns — nothing else. `<video>` never takes `defer`, `async` or `loading`
-(those attributes do not exist for videos and silently do nothing).
+(those attributes do not exist for videos and silently do nothing). Video files live in
+`docs/media/` and are referenced as `/media/<path>`, never from `docs/assets/`
+([`authoring.md`](authoring.md#videos)).
 
 **Below the fold (the default).** No `autoplay`; the video downloads and plays only when
 scrolled into view. Requires the `lazyvideo` feature key (`page_features: [lazyvideo]`):
 
 ```html
-<a class="glightbox" href="/assets/videos/x-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/x-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/x-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/x-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/x-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/x-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/x-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/x-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 ```
 
 **Above the fold (showcase heroes only).** `autoplay` is allowed, but the inline `src` must be a
@@ -244,7 +246,7 @@ ffmpeg -i full.mp4 -vf "scale=1280:720:flags=lanczos,setsar=1" -r 30 \
 ```
 
 ```html
-<a class="glightbox" href="/assets/videos/full.mp4" data-type="video"><video class="round-corners" src="/assets/videos/full-preview.mp4" poster="/assets/videos/full-poster.jpg" muted playsinline autoplay loop></video></a>
+<a class="glightbox" href="/media/full.mp4" data-type="video"><video class="round-corners" src="/media/full-preview.mp4" poster="/assets/images/full-poster.jpg" muted playsinline autoplay loop></video></a>
 ```
 
 Rules for both patterns:

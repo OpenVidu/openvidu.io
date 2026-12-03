@@ -22,7 +22,7 @@ page_features:
     <a href="https://meet-demo-app.openvidu.io" class="ov-link" target="_blank" rel="noopener" title="Try the OpenVidu Meet demo (opens in a new tab)">Try the live demo</a>
   </div>
   <div class="ov-hero__visual">
-    <a class="glightbox" href="/assets/videos/meet/home/demo.mp4" data-type="video"><video class="round-corners" src="/assets/videos/meet/home/demo-preview.mp4" poster="/assets/videos/meet/home/demo-poster.jpg" muted playsinline autoplay loop></video></a>
+    <a class="glightbox" href="/media/meet/home/demo.mp4" data-type="video"><video class="round-corners" src="/media/meet/home/demo-preview.mp4" poster="/assets/videos/meet/home/demo-poster.jpg" muted playsinline autoplay loop></video></a>
   </div>
 </section>
 
@@ -187,16 +187,16 @@ page_features:
   <div class="ov-showcase ov-showcase--stack" data-sal="slide-up">
     <div><h3>Record and share</h3><p>High-quality recordings stored on your own servers, with access control over who can watch, download or delete them.</p></div>
     <div class="ov-card__media">
-      <a class="glightbox" href="/assets/videos/meet/recordings/management/share-recording-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/recordings/management/share-recording-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-      <a class="glightbox" href="/assets/videos/meet/recordings/management/share-recording-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/recordings/management/share-recording-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+      <a class="glightbox" href="/media/meet/recordings/management/share-recording-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/recordings/management/share-recording-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+      <a class="glightbox" href="/media/meet/recordings/management/share-recording-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/recordings/management/share-recording-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
     </div>
   </div>
   <div class="ov-grid ov-grid--2" data-sal="slide-up">
     <div class="ov-showcase ov-showcase--stack">
       <div><h3>Pre-configure your rooms</h3><p>Create and customize the behavior of your rooms in a few clicks: access and permissions, recording, chat and more.</p></div>
       <div class="ov-card__media">
-        <a class="glightbox" href="/assets/videos/meet/rooms/management/create-room-wizard-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/rooms/management/create-room-wizard-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-        <a class="glightbox" href="/assets/videos/meet/rooms/management/create-room-wizard-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/rooms/management/create-room-wizard-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+        <a class="glightbox" href="/media/meet/rooms/management/create-room-wizard-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/rooms/management/create-room-wizard-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+        <a class="glightbox" href="/media/meet/rooms/management/create-room-wizard-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/rooms/management/create-room-wizard-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
       </div>
     </div>
     <div class="ov-showcase ov-showcase--stack">

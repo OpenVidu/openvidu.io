@@ -19,8 +19,8 @@ A meeting starts as soon as a member opens a valid **room access link** and pres
 
 OpenVidu Meet users can also join directly from the "Rooms" page:
 
-<a class="glightbox" href="/assets/videos/meet/meetings/overview/access-room-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/overview/access-room-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/meet/meetings/overview/access-room-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/overview/access-room-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/overview/access-room-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/meetings/overview/access-room-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/overview/access-room-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/meetings/overview/access-room-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 ## In this section
 

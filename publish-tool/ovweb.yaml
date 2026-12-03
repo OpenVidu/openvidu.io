@@ -39,6 +39,14 @@ layout:
     - stylesheets
     - search
 
+  # Videos, from 3.10 on. Built inside the version folder like everything else, then merged into
+  # the site root and deleted from the version folder, so every version from 3.10 on shares one
+  # copy and pages reference it as /media/<path> with no rewriting: the same URL in the local
+  # preview and in production. Merging only adds: a file already published is never replaced or
+  # removed, and a publish that would change one fails (`merge-shared-media`). media/legacy/ is
+  # reserved for `ovweb dedupe-legacy-media`.
+  shared_media: media
+
   # Root-absolute references in versioned pages are pinned to the version folder:
   # src="/assets/x.png" -> src="/3.8/assets/x.png". The root copy always holds the newest
   # publish, so a versioned page must point at its own. Markdown links need no pinning, and

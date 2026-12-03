@@ -973,3 +973,81 @@ def test_a_layout_naming_an_unbuilt_page_fails_with_the_config_key(latest_tree, 
     )
     with pytest.raises(PostprocessError, match=r"layout\.non_versioned_pages"):
         postprocess(latest_tree, config=broken, version=VERSION, update_latest=True, report=report)
+
+
+# -- shared media -------------------------------------------------------------------------
+
+
+def _add_media(tree: Path, version: str, files: dict[str, bytes]) -> None:
+    for name, data in files.items():
+        path = tree / version / "media" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+
+
+def test_merges_the_shared_media_into_the_root(latest_tree, config, report):
+    """The page references `/media/…` as written: the file has to be at the root, and only there."""
+    _add_media(latest_tree, VERSION, {"meet/demo.mp4": b"demo"})
+
+    postprocess(latest_tree, config=config, version=VERSION, update_latest=True, report=report)
+
+    assert (latest_tree / "media" / "meet" / "demo.mp4").read_bytes() == b"demo"
+    assert not (latest_tree / VERSION / "media").exists()
+
+
+def test_a_past_publish_merges_its_media_too_and_keeps_the_rest(modern_past_tree, config, report):
+    """Merging only adds: a file another version published stays, whatever this build ships."""
+    _add_media(modern_past_tree, VERSION, {"a.mp4": b"a"})
+    postprocess(modern_past_tree, config=config, version=VERSION, update_latest=True, report=report)
+    _add_media(modern_past_tree, PAST_VERSION, {"b.mp4": b"b"})
+
+    postprocess(
+        modern_past_tree, config=config, version=PAST_VERSION, update_latest=False, report=report
+    )
+
+    assert (modern_past_tree / "media" / "a.mp4").read_bytes() == b"a"
+    assert (modern_past_tree / "media" / "b.mp4").read_bytes() == b"b"
+    assert not (modern_past_tree / PAST_VERSION / "media").exists()
+
+
+def test_an_identical_file_is_left_as_published(latest_tree, config, report):
+    (latest_tree / "media").mkdir()
+    (latest_tree / "media" / "a.mp4").write_bytes(b"same")
+    _add_media(latest_tree, VERSION, {"a.mp4": b"same"})
+
+    result = postprocess(
+        latest_tree, config=config, version=VERSION, update_latest=True, report=report
+    )
+
+    assert result.counts["merge-shared-media"] == 0
+    assert (latest_tree / "media" / "a.mp4").read_bytes() == b"same"
+
+
+def test_a_changed_file_fails_the_publish_and_moves_nothing(latest_tree, config, report):
+    """Every version from 3.10 on shares the file, so changing it would change them all."""
+    (latest_tree / "media").mkdir()
+    (latest_tree / "media" / "a.mp4").write_bytes(b"published")
+    _add_media(latest_tree, VERSION, {"a.mp4": b"re-encoded", "new.mp4": b"new"})
+
+    with pytest.raises(PostprocessError, match=r"media/a\.mp4"):
+        postprocess(latest_tree, config=config, version=VERSION, update_latest=True, report=report)
+
+    assert (latest_tree / "media" / "a.mp4").read_bytes() == b"published"
+    assert not (latest_tree / "media" / "new.mp4").exists()
+
+
+def test_the_legacy_folder_is_reserved(latest_tree, config, report):
+    _add_media(latest_tree, VERSION, {"legacy/x.mp4": b"x"})
+
+    with pytest.raises(PostprocessError, match="reserved"):
+        postprocess(latest_tree, config=config, version=VERSION, update_latest=True, report=report)
+
+
+def test_a_version_without_shared_media_is_left_alone(latest_tree, config, report):
+    """Versions before 3.10 build no media/ folder."""
+    result = postprocess(
+        latest_tree, config=config, version=VERSION, update_latest=True, report=report
+    )
+
+    assert result.counts["merge-shared-media"] == 0
+    assert not (latest_tree / "media").exists()
