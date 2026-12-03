@@ -275,6 +275,24 @@ def test_a_paginated_view_gets_its_own_title():
     assert "Page 2 of the OpenVidu Blog: more articles on" in out
 
 
+def test_a_paginated_view_names_its_page_in_the_header():
+    page = view("AI", 10).replace(
+        "<h1",
+        '<div class="md-header__topic" data-md-component="header-topic">\n'
+        '  <span class="md-ellipsis">\n    AI\n  </span>\n</div><h1',
+    )
+    out = describe_view(page, kind="category", number="2")
+    assert '<span class="md-ellipsis">\n    AI — page 2\n  </span>' in out
+
+
+def test_a_page_of_the_blog_index_keeps_the_first_pages_heading():
+    page = view("OpenVidu Blog: self-hosted WebRTC engineering", 10, title="B - OpenVidu")
+    heading = '<h1 id="blog">Blog<a class="headerlink" href="#blog">#</a></h1>'
+    out = describe_view(page, kind="index", number="2", heading=heading)
+    assert heading in out
+    assert "self-hosted WebRTC engineering<a" not in out
+
+
 # -- sitemap ---------------------------------------------------------------------------------------
 
 

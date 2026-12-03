@@ -20,7 +20,8 @@ rest is here, as rewrites of the built tree:
   source path (`/blog/posts/2026/05/x/index.md`), which no URL serves; they get the post's URL.
 * **Blog view metadata** (was `mkdocs_hook.on_env`): an archive, category or paginated view has
   no source file and so no frontmatter; it gets a description, and a paginated copy a title of
-  its own, derived from the view itself.
+  its own, derived from the view itself, in `<title>`, `og:title` and the header. A page of the
+  blog index past the first gets the first page's heading back.
 * **sitemap `<lastmod>`** (was `mkdocs_hook.on_env`): the newest git date across a page and the
   snippets it includes. Left out when git cannot answer (a shallow clone, no git), as before.
 
@@ -411,6 +412,11 @@ _TITLE = re.compile(r"<title>(.*?)</title>", re.DOTALL)
 _META_DESCRIPTION = re.compile(r'(<meta name="description" content=")[^"]*(")')
 _OG_DESCRIPTION = re.compile(r'(<meta property="og:description" content=")[^"]*(")')
 _OG_TITLE = re.compile(r'(<meta property="og:title" content=")[^"]*(")')
+#: The page name the header shows once the page scrolls past its heading.
+_HEADER_TOPIC = re.compile(
+    r'(data-md-component="header-topic">\s*<span class="md-ellipsis">\s*)(.*?)(\s*</span>)',
+    re.DOTALL,
+)
 
 
 def view_kind(site_path: str, *, blog_dir: str = "blog") -> tuple[str, str] | None:
@@ -448,12 +454,23 @@ def count_posts(page_html: str) -> int:
     return len(_POST.findall(page_html))
 
 
-def describe_view(page_html: str, *, kind: str, number: str, posts: int | None = None) -> str:
+def describe_view(
+    page_html: str,
+    *,
+    kind: str,
+    number: str,
+    posts: int | None = None,
+    heading: str | None = None,
+) -> str:
     """Rewrite one generated blog view's description, and a paginated view's title.
 
     `posts` is the number of posts in the whole view, every page of it, which is what the MkDocs
-    hook printed (`len(page.posts)`); it defaults to the posts listed on this page.
+    hook printed (`len(page.posts)`); it defaults to the posts listed on this page. `heading`, the
+    `<h1>` element of the view this page paginates, replaces this page's own: Zensical heads
+    `/blog/page/2/` with the blog index's title where MkDocs repeated the index's own heading.
     """
+    if heading:
+        page_html = _H1.sub(lambda _m: heading, page_html, 1)
     if kind == "index":
         description = VIEW_DESCRIPTIONS[kind].format(number=number, topic=VIEW_TOPIC)
     else:
@@ -485,6 +502,9 @@ def describe_view(page_html: str, *, kind: str, number: str, posts: int | None =
             )
             page_html = _OG_TITLE.sub(
                 lambda m: m.group(1) + html.escape(title, quote=True) + m.group(2), page_html, 1
+            )
+            page_html = _HEADER_TOPIC.sub(
+                lambda m: m.group(1) + html.escape(title, quote=False) + m.group(3), page_html, 1
             )
     return page_html
 
@@ -598,8 +618,19 @@ def finish(
         base = view_base(site_path)
         totals[base] = totals.get(base, 0) + count_posts(text)
     for path, site_path, kind, text in views:
+        heading = None
+        if kind[0] == "index":
+            base_page = site / view_base(site_path) / "index.html"
+            found = (
+                _H1.search(base_page.read_text(encoding="utf-8")) if base_page.is_file() else None
+            )
+            heading = found.group(0) if found else None
         updated = describe_view(
-            text, kind=kind[0], number=kind[1], posts=totals[view_base(site_path)]
+            text,
+            kind=kind[0],
+            number=kind[1],
+            posts=totals[view_base(site_path)],
+            heading=heading,
         )
         if updated != text:
             path.write_text(updated, encoding="utf-8")
