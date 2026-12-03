@@ -221,6 +221,16 @@ def test_a_file_at_the_images_root_warns(tmp_path):
     assert finding.file == "docs/assets/images/loose.png"
 
 
+def test_a_video_outside_media_is_an_error(tmp_path):
+    write(tmp_path, "docs/assets/videos/meet/x.mp4")
+    write(tmp_path, "docs/media/meet/y.mp4")
+    write(tmp_path, "docs/assets/videos/meet/x-poster.jpg")
+
+    (finding,) = findings_of(tmp_path, "video-placement")
+    assert finding.file == "docs/assets/videos/meet/x.mp4"
+    assert finding.severity == "error"
+
+
 def test_unpaired_theme_images_warn(tmp_path):
     write(
         tmp_path,
@@ -238,6 +248,17 @@ def test_a_blog_post_referencing_another_posts_assets_warns(tmp_path):
         tmp_path,
         "docs/blog/posts/2026/08/mine.md",
         "![x](/assets/images/blog/2026/07/other-post/x.png)",
+    )
+
+    (finding,) = findings_of(tmp_path, "blog-asset-mirror")
+    assert "2026/07/other-post" in finding.message
+
+
+def test_a_blog_post_referencing_another_posts_video_warns(tmp_path):
+    write(
+        tmp_path,
+        "docs/blog/posts/2026/08/mine.md",
+        '<video src="/media/blog/2026/07/other-post/x.mp4"></video>',
     )
 
     (finding,) = findings_of(tmp_path, "blog-asset-mirror")

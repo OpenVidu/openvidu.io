@@ -13,6 +13,7 @@ LAYOUT = SiteLayout(
     pinned_assets=("assets",),
     root_files=("index.html",),
     feeds=(),
+    shared_media="media",
 )
 
 
@@ -48,6 +49,18 @@ def test_an_existing_html_asset_and_page_url_are_clean(tmp_path):
     )
 
     assert findings_of(tmp_path, "html-target") == []
+
+
+def test_a_shared_media_url_resolves_against_docs_media(tmp_path):
+    write(tmp_path, "docs/media/meet/a.mp4")
+    write(
+        tmp_path,
+        "docs/index.md",
+        '<video src="/media/meet/a.mp4#only-dark"></video> <a href="/media/meet/gone.mp4">x</a>',
+    )
+
+    (finding,) = findings_of(tmp_path, "html-target")
+    assert "/media/meet/gone.mp4" in finding.message
 
 
 def test_a_latest_prefixed_html_url_resolves_against_the_versioned_tree(tmp_path):
