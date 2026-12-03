@@ -36,15 +36,15 @@ The same step chooses the **layout** of the stream, with the same options as [re
 
 The **Live broadcast** activity sits in the **Activities** panel of the meeting, next to [recording](../recordings/overview.md). It lists the room's destinations under **Stream to**, all of them selected. Clear the ones this meeting should leave out and press **Go live**: each selected destination starts its own broadcast.
 
-<a class="glightbox" href="/assets/videos/meet/meetings/live-broadcast/go-live-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/live-broadcast/go-live-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/meet/meetings/live-broadcast/go-live-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/live-broadcast/go-live-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/live-broadcast/go-live-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/meetings/live-broadcast/go-live-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/live-broadcast/go-live-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/meetings/live-broadcast/go-live-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 The **More options** menu of the toolbar offers **Start live broadcast** and **Stop live broadcast** too, which go live to every room destination or stop every broadcast at once.
 
 A meeting goes live only while someone shares audio or video. Each destination shows **Connecting…** until the platform receives the meeting, and then **Live**. Every participant gets a notice when the meeting goes live and when the broadcast ends, and the status rail at the top of the meeting shows a **LIVE** mark for as long as the meeting is broadcast, with the time on air since the first destination received it. Clicking the mark opens the activity.
 
-<a class="glightbox" href="/assets/videos/meet/meetings/live-broadcast/live-mark-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/live-broadcast/live-mark-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/meet/meetings/live-broadcast/live-mark-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/live-broadcast/live-mark-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/live-broadcast/live-mark-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/meetings/live-broadcast/live-mark-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/live-broadcast/live-mark-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/meetings/live-broadcast/live-mark-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 ## Controlling each destination { #controlling-each-destination }
 
@@ -55,8 +55,8 @@ While the meeting is live, every destination is controlled on its own from the a
 - **Retry** a destination that **failed**, for example because the platform rejected its stream key or lost the connection. The activity shows why it failed.
 - **Stop broadcast** ends every broadcast of the meeting.
 
-<a class="glightbox" href="/assets/videos/meet/meetings/live-broadcast/control-destinations-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/live-broadcast/control-destinations-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/meet/meetings/live-broadcast/control-destinations-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/live-broadcast/control-destinations-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/live-broadcast/control-destinations-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/meetings/live-broadcast/control-destinations-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/live-broadcast/control-destinations-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/meetings/live-broadcast/control-destinations-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 **Add destination** streams the meeting to a URL the room does not have, for this meeting only: give it a name and paste its full stream URL. It is never saved in the room, and only the browser that added it knows its stream key, so it can be started again only from there.
 

@@ -25,8 +25,8 @@ From the room's **"Room Members"** tab, click **"Add Member"** and choose the me
 
 Then choose a **base role** (`Moderator` or `Speaker`) that sets the default [permissions](../rooms/access.md#predefined-roles), and optionally fine-tune them with **custom permissions**.
 
-<a class="glightbox" href="/assets/videos/meet/room-members/management/add-member-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/room-members/management/add-member-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/meet/room-members/management/add-member-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/room-members/management/add-member-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/room-members/management/add-member-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/room-members/management/add-member-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/room-members/management/add-member-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/room-members/management/add-member-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 ## List & filter members
 
@@ -66,8 +66,8 @@ Only admins and the room owner can regenerate a link.
 
 Members can be removed individually or in bulk from the **"Room Members"** tab. To remove one member, use the **more options** menu of their row.
 
-<a class="glightbox" href="/assets/videos/meet/room-members/management/remove-member-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/room-members/management/remove-member-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/meet/room-members/management/remove-member-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/room-members/management/remove-member-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/room-members/management/remove-member-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/room-members/management/remove-member-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/room-members/management/remove-member-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/room-members/management/remove-member-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 !!! warning
 
