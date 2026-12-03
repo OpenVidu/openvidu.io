@@ -118,27 +118,6 @@ asset in the folder matching its page:
   in a subfolder per cloud provider (`aws/`, `azure/`, `digitalocean/`, `gcp/`, `oracle/`)
   mirroring the [`shared/self-hosting`](../shared/self-hosting) snippet folders.
 
-### Videos
-
-Every published version would otherwise ship its own copy of every video, and GitHub Pages
-counts each copy against its 1 GB site limit. So the publish moves each referenced video to one
-content-addressed store at the site root, `/media/<digest>/<file name>`, and rewrites the
-references (the `share-media` step, [`publish-tool/README.md`](../publish-tool/README.md)).
-Nothing changes for authors: keep the file under `docs/assets/videos/` and link it as
-`/assets/videos/...` like any other asset; only the published URL differs. Two rules keep the
-site small:
-
-- **Encode for the web before committing.** H.264, `-crf 23 -preset slow`, `+faststart`, at the
-  resolution the page shows. A screen capture straight from the recorder is often 10× larger:
-
-  ```bash
-  ffmpeg -i in.mp4 -c:v libx264 -preset slow -crf 23 -profile:v high -pix_fmt yuv420p \
-    -movflags +faststart -c:a copy out.mp4
-  ```
-
-- **Replacing a video gives it a new URL.** The store is named by content, so an older version
-  keeps serving the bytes it was built with until it is re-published.
-
 ## Sync changes between _openvidu.io_ and _livekit-tutorials.openvidu.io_
 
 Whenever any changes are made to the tutorials documentation, these changes must also be

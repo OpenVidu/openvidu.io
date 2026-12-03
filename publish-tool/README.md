@@ -189,7 +189,6 @@ The post-processing steps, in order. `--dry-run` prints exactly this list, and
 | `sync-version-sitemap` | always | List the version's generated redirects in that same sitemap, so the selector resolves a moved page through its stub.   |
 | `pin-superseded-exports` | latest | Point every other version's Markdown exports back at their own version: the one that held `latest` linked them to `/latest/`, which now leads to this one. |
 | `sync-releases`        | always | Splice the newest release notes across versions, and copy their Markdown exports — see [docs/releases-splice.md](docs/releases-splice.md).              |
-| `share-media`          | always | Serve each video once, from the content-addressed store `/media/<digest>/<name>`: rewrite every reference to it in **every** folder of the tree, move one copy there, delete the rest, and drop store entries nothing references. A video nothing references stays where it is. See [Shared media](#shared-media). |
 | `commit`               | always | `git add --all` and commit — **locally**. The push happens afterwards, once the tree is known to be correct. |
 
 Everything before `commit` touches no git at all, which is what makes
@@ -227,24 +226,6 @@ tree has three problems:
 - **A failure half-way strands you** on `gh-pages` mid-move.
 
 A throwaway worktree avoids all three, and the main tree never leaves `main`.
-
-### Shared media
-
-`mike` builds every version with its own `assets/`, and the 69 MB Meet demo once shipped in eight
-copies. The Pages artifact is a tar of the whole branch that dereferences the `latest` symlink, so
-the newest version is counted twice, and GitHub's limit for it is 1 GB. `share-media` keeps one
-copy of each video, at `/media/<first 16 hex of its SHA-256>/<file name>`:
-
-- **Content-addressed**, so a video that changes in a later release gets a new URL and an older
-  version keeps the bytes it was built with; identical files in different versions collapse.
-- **Whole tree, every publish.** It resolves every reference form the site uses — the pinned
-  `/X.Y/assets/…`, the relative `../../assets/…`, the root's `/assets/…`, full-domain URLs and
-  `/latest/…` through the alias — so the first publish that runs it collapses the copies older
-  versions already carry, without re-publishing them, and a later one is a no-op for them.
-- **Conservative.** Only videos (`.mp4`, `.webm`) move. A video that nothing references, nor any
-  identical file, is left where it was built: its URL keeps working.
-
-`/media/` sits outside `assets/` because `promote-to-root` replaces the root `assets/` wholesale.
 
 ## Testing
 

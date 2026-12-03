@@ -25,7 +25,6 @@ LATEST_STEPS = [
     "sync-version-sitemap",
     "pin-superseded-exports",
     "sync-releases",
-    "share-media",
     "commit",
 ]
 
@@ -41,7 +40,6 @@ PAST_STEPS = [
     "prune-version-sitemap",
     "sync-version-sitemap",
     "sync-releases",
-    "share-media",
     "commit",
 ]
 
