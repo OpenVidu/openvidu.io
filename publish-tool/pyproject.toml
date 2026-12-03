@@ -46,9 +46,18 @@ validate = [
     "mkdocs-rss-plugin==1.20.0",
     "gitpython==3.2.1",
 ]
+# `ovweb diagrams fix`: subsetting and instancing the fonts it embeds in SVG diagrams. Not needed
+# to lint them, which uses the standard library only.
+diagrams = [
+    "fonttools>=4.50",
+    "brotli>=1.1",
+]
 dev = [
     "pytest>=8",
     "ruff>=0.6",
+    # The tests of `ovweb diagrams fix` (the [diagrams] extra).
+    "fonttools>=4.50",
+    "brotli>=1.1",
     # The tests for llmstxt_preprocess.py compare it against the plugin's own `autoclean`, imported
     # for real so the comparison cannot drift, which needs the soup library and the plugin itself.
     # `mkdocs` is listed because mkdocs-llmstxt does not declare it, yet its package __init__

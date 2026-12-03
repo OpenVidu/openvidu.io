@@ -118,6 +118,12 @@ asset in the folder matching its page:
   in a subfolder per cloud provider (`aws/`, `azure/`, `digitalocean/`, `gcp/`, `oracle/`)
   mirroring the [`shared/self-hosting`](../shared/self-hosting) snippet folders.
 
+- **SVG diagrams** are shown through `<img>`, which cannot load the page's fonts or any external
+  file. Run `ovweb diagrams fix` on a new or edited diagram to embed the site fonts it uses, and
+  embed the official logo from `images/logos/` as a base64 `<image>` rather than drawing it. The
+  official lettering is lowercase "openVidu". `ovweb lint` fails on either defect
+  ([checks.md](checks.md#ovweb-lint)).
+
 ## Sync changes between _openvidu.io_ and _livekit-tutorials.openvidu.io_
 
 Whenever any changes are made to the tutorials documentation, these changes must also be

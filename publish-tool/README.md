@@ -130,6 +130,7 @@ ovweb deploy         X.Y   The primitive the three presets configure
 ovweb postprocess    X.Y   Run ONLY the gh-pages post-processing, on a tree
 ovweb redirects render|check|apply
 ovweb lint [PATHS...] [--site DIR] [--against REF]   Authoring conventions the strict build cannot see
+ovweb diagrams fix [FILES]  Embed the site fonts SVG diagrams use (needs the [diagrams] extra)
 ovweb verify               Assert the invariants of a published tree
 ovweb versions list        What is published, and which version branches exist
 ovweb doctor [--pins]      Dependencies, pins, configuration, git state, the branches' hook copies

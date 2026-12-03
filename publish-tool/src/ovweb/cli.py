@@ -61,9 +61,11 @@ app = typer.Typer(
 publish_app = typer.Typer(no_args_is_help=True, help="Publish a documentation version.")
 redirects_app = typer.Typer(no_args_is_help=True, help="Inspect the redirect configuration.")
 versions_app = typer.Typer(no_args_is_help=True, help="Inspect the published versions.")
+diagrams_app = typer.Typer(no_args_is_help=True, help="Maintain the SVG diagrams.")
 app.add_typer(publish_app, name="publish")
 app.add_typer(redirects_app, name="redirects")
 app.add_typer(versions_app, name="versions")
+app.add_typer(diagrams_app, name="diagrams")
 
 # Errors that are the user's problem, not a bug: report the message, not a traceback.
 EXPECTED_ERRORS = (
@@ -695,6 +697,56 @@ def lint_command(
         f"No errors ({counts[WARN]} warning(s), {counts['info']} info) across "
         f"{len(findings)} finding(s)."
     )
+
+
+# -- diagrams --------------------------------------------------------------------------------
+
+
+@diagrams_app.command("fix")
+def diagrams_fix(
+    context: typer.Context,
+    paths: Annotated[
+        list[Path] | None,
+        typer.Argument(
+            help="SVG files to fix (default: every SVG under docs/ the lint reports a font in)."
+        ),
+    ] = None,
+) -> None:
+    """Embed the site fonts each SVG diagram draws text in, subset to what it draws.
+
+    An SVG shown through <img> cannot load the page's web fonts. This renames retired
+    families, then embeds one @font-face per face used, cut down to the file's characters.
+    Re-running it is safe and stable. It does not touch a drawn logo mark: replacing that
+    needs a layout decision (see the `svg-logo` lint hint).
+    """
+    from .diagram_fonts import fix_svg, site_font_source
+    from .diagrams import problems
+
+    ctx: Context = context.obj
+    root = ctx.repo.root
+    if paths:
+        targets = [path if path.is_absolute() else Path.cwd() / path for path in paths]
+    else:
+        targets = [
+            path
+            for path in sorted((root / "docs").rglob("*.svg"))
+            if any(problem.kind == "font" for problem in problems(path.read_text("utf-8")))
+        ]
+    source = site_font_source(root)
+    changed = 0
+    for path in targets:
+        before = path.read_text(encoding="utf-8")
+        after = fix_svg(before, source)
+        shown = path.resolve().relative_to(root.resolve()).as_posix()
+        if after != before:
+            if not ctx.dry_run:
+                path.write_text(after, encoding="utf-8")
+            changed += 1
+            ctx.report.info(f"fixed   {shown}  {len(before) // 1024} -> {len(after) // 1024} KB")
+        left = [problem for problem in problems(after) if problem.kind == "font"]
+        for problem in left:
+            ctx.report.warn(f"{shown}:{problem.line}: {problem.message}")
+    ctx.report.success(f"{changed} of {len(targets)} file(s) changed.")
 
 
 # -- doctor ----------------------------------------------------------------------------------
