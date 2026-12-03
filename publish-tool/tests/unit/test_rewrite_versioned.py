@@ -74,7 +74,7 @@ def test_leaves_a_same_named_subdirectory_of_a_versioned_page_alone(layout):
     assert rewrite(text, layout) == text
 
 
-@pytest.mark.parametrize("depth", ["..", "../..", "../../.."])
+@pytest.mark.parametrize("depth", ["..", "./..", "../..", "../../.."])
 def test_absolutises_home_links(layout, depth):
     text = f'<a href="{depth}">Home</a>'
     assert rewrite(text, layout) == '<a href="/">Home</a>'

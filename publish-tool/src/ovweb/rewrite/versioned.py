@@ -51,7 +51,7 @@ def _absolutise_non_versioned_links(text: str, *, layout: SiteLayout) -> str:
     """
     for page in layout.non_versioned_pages:
         text = re.sub(
-            rf'href="(?:\.\./)*{re.escape(page)}/',
+            rf'href="(?:\./)?(?:\.\./)*{re.escape(page)}/',
             f'href="/{page}/',
             text,
         )
@@ -72,7 +72,7 @@ def _absolutise_root_file_links(text: str, *, layout: SiteLayout) -> str:
         if name.startswith("index."):
             continue
         text = re.sub(
-            rf'href="(?:\.\./)*{re.escape(name)}"',
+            rf'href="(?:\./)?(?:\.\./)*{re.escape(name)}"',
             f'href="/{name}"',
             text,
         )
@@ -80,8 +80,12 @@ def _absolutise_root_file_links(text: str, *, layout: SiteLayout) -> str:
 
 
 def _absolutise_home_links(text: str) -> str:
-    """`href="../.."` -> `href="/"` — the home page is served from the root."""
-    return re.sub(r'href="(?:\.\./)*\.\."', 'href="/"', text)
+    """`href="../.."` -> `href="/"` — the home page is served from the root.
+
+    Zensical writes the link from a page one level down (`docs/`, `meet/`) as `./..` where MkDocs
+    wrote `..`; both forms are matched.
+    """
+    return re.sub(r'href="(?:\./)?(?:\.\./)*\.\."', 'href="/"', text)
 
 
 def _absolutise_storage_scope(text: str) -> str:
