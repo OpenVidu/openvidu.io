@@ -16,7 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..model import SiteLayout
-from . import conventions, links, meta
+from . import conventions, diagrams, links, meta
 from .corpus import load_corpus
 from .findings import ERROR, INFO, SEVERITY_ORDER, WARN, Finding
 
@@ -44,6 +44,7 @@ def run_lint(root: Path, *, layout: SiteLayout, paths: list[str] | None = None) 
         *conventions.check_snippet_names(corpus),
         *conventions.check_blog_asset_mirroring(corpus),
         *conventions.check_blog_dates(corpus),
+        *diagrams.check_svg_diagrams(corpus),
     ]
     if paths is not None:
         wanted = {path.replace("\\", "/").lstrip("./") for path in paths}

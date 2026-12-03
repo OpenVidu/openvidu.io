@@ -48,6 +48,15 @@ authoring conventions the strict build cannot see, in about a second and with no
 - **Font loading**: `overrides/main.html` loads the font stylesheet render-blocking with
   `display=block`, and every `{# Family NNN #}` preload hint names a weight the URL requests
   and carries `crossorigin` — the no-flicker contract the template's own comment describes.
+- **SVG diagrams** (error): the site shows its SVGs through `<img>`, which cannot load the
+  page's web fonts, so a diagram that names Lexend, Instrument Sans or JetBrains Mono without
+  embedding that face renders in the visitor's system font — while looking right to an author who
+  has the font installed. `svg-font` reports a site face used without an embedded `@font-face`, a
+  label with a character the embedded subset's `unicode-range` lacks, and the retired Bricolage
+  Grotesque; `ovweb diagrams fix FILE…` (needs `pip install "./publish-tool[diagrams]"`) embeds
+  each face cut down to the characters the file draws, about 2 KB a face, and is safe to re-run
+  after editing a label. `svg-logo` reports the hand-drawn approximation of the OpenVidu logo mark
+  the old diagram templates drew; embed the official PNG from `images/logos/` instead.
 - **Announcement bar** (warn): the `announce` block in `overrides/main.html` sets an
   `announce_until` day that is still ahead; a value that is not `YYYY-MM-DD` is an error, since
   the bar would never end ([page-composition.md](page-composition.md#announcement-bar)).
