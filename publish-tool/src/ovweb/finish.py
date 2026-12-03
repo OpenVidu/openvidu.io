@@ -22,6 +22,8 @@ rest is here, as rewrites of the built tree:
   no source file and so no frontmatter; it gets a description, and a paginated copy a title of
   its own, derived from the view itself, in `<title>`, `og:title` and the header. A page of the
   blog index past the first gets the first page's heading back.
+* **The blog views' footer sequence**: Previous/Next chained the archive months before the
+  categories; MkDocs chained the categories first.
 * **The blog index's structured data**: the template's `Blog` node lists the posts of its own
   page only; the MkDocs build listed every post, and so does the finished page.
 * **sitemap `<lastmod>`** (was `mkdocs_hook.on_env`): the newest git date across a page and the
@@ -513,6 +515,86 @@ def describe_view(
     return page_html
 
 
+# -- the blog views' footer sequence ------------------------------------------------------------
+
+#: A footer Previous/Next link: href, direction, label and the title shown.
+_FOOTER_LINK = re.compile(
+    r'(<a\s+href=")([^"]*)("\s+class="md-footer__link md-footer__link--(prev|next)"\s+'
+    r'aria-label="(?:Previous|Next): )([^"]*)(".*?<div class="md-ellipsis">\s*)(.*?)(\s*</div>)',
+    re.DOTALL,
+)
+_HEAD_LINK = re.compile(r'(<link rel="(prev|next)" href=")([^"]*)(")')
+
+
+def footer_links(page_html: str, *, page_dir: str) -> dict[str, tuple[str, str]]:
+    """{"prev"|"next": (site path, title)} of a page's footer, paths resolved from `page_dir`."""
+    out = {}
+    for m in _FOOTER_LINK.finditer(page_html):
+        path = posixpath.normpath(posixpath.join(page_dir, html.unescape(m.group(2))))
+        path = "" if path == "." else path.strip("/") + "/"
+        out[m.group(4)] = (path, html.unescape(m.group(5)))
+    return out
+
+
+def set_footer_link(page_html: str, *, kind: str, page_dir: str, target: str, title: str) -> str:
+    """Point a page's footer `kind` link (and its `<link rel>`) at `target`, titled `title`."""
+    href = posixpath.relpath(target or ".", page_dir.rstrip("/") or ".")
+    href = "./" if href == "." else href.rstrip("/") + "/"
+    label = html.escape(title, quote=True)
+
+    def footer(m: re.Match) -> str:
+        if m.group(4) != kind:
+            return m.group(0)
+        return (
+            m.group(1)
+            + href
+            + m.group(3)
+            + label
+            + m.group(6)
+            + html.escape(title, quote=False)
+            + m.group(8)
+        )
+
+    def head(m: re.Match) -> str:
+        return m.group(1) + href + m.group(4) if m.group(2) == kind else m.group(0)
+
+    return _HEAD_LINK.sub(head, _FOOTER_LINK.sub(footer, page_html))
+
+
+def mkdocs_view_sequence(
+    links: dict[str, dict[str, tuple[str, str]]], *, blog_dir: str = "blog"
+) -> dict[str, dict[str, str]] | None:
+    """The footer targets MkDocs gave the blog views, from the ones Zensical gave them.
+
+    `links` maps each view's site path (the blog index and every archive and category view, first
+    pages only) to its :func:`footer_links`. Zensical chains index → archives → categories → the
+    next page of the nav; MkDocs chained index → categories → archives → that same page. Returns
+    {site path: {"prev"|"next": target}} for the pages whose links change, or None when the chain
+    is not the Zensical one (nothing is then changed).
+    """
+    index = f"{blog_dir}/"
+    chain, current = [], links.get(index, {}).get("next", (None,))[0]
+    while current in links and current != index and current not in chain:
+        chain.append(current)
+        current = links[current].get("next", (None,))[0]
+    after = current
+    archives = [p for p in chain if p.startswith(f"{blog_dir}/archive/")]
+    categories = [p for p in chain if p.startswith(f"{blog_dir}/category/")]
+    if not archives or not categories or chain != archives + categories:
+        return None
+    order = [index, *categories, *archives]
+    targets: dict[str, dict[str, str]] = {}
+    for i, path in enumerate(order):
+        wanted = {"next": order[i + 1] if i + 1 < len(order) else after}
+        if i > 0:
+            wanted["prev"] = order[i - 1]
+        current_links = links.get(path, {})
+        changed = {k: v for k, v in wanted.items() if v and current_links.get(k, (None,))[0] != v}
+        if changed:
+            targets[path] = changed
+    return targets
+
+
 # -- the blog index's structured data -------------------------------------------------------------
 
 #: A post listed on a blog view: its title link (`toclink`) and its creation date.
@@ -700,6 +782,32 @@ def finish(
         if updated != text:
             path.write_text(updated, encoding="utf-8")
             result.views_described += 1
+
+    # Blog views' footer: categories before archives, as on the MkDocs build.
+    view_pages: dict[str, list[tuple[Path, str]]] = {}
+    for path in sorted((site / blog_dir).rglob("index.html")) if (site / blog_dir).is_dir() else []:
+        site_path = path.parent.relative_to(site).as_posix() + "/"
+        if site_path == f"{blog_dir}/" or view_kind(site_path, blog_dir=blog_dir):
+            view_pages.setdefault(view_base(site_path), []).append((path, site_path))
+    links = {
+        base: footer_links(base_path.read_text(encoding="utf-8"), page_dir=base)
+        for base, copies in view_pages.items()
+        for base_path, site_path in copies
+        if site_path == base
+    }
+    titles = {target: title for found in links.values() for target, title in found.values()}
+    sequence = mkdocs_view_sequence(links, blog_dir=blog_dir) or {}
+    for base, changes in sequence.items():
+        for path, site_path in view_pages.get(base, []):
+            text = path.read_text(encoding="utf-8")
+            updated = text
+            for kind, target in changes.items():
+                if target in titles:
+                    updated = set_footer_link(
+                        updated, kind=kind, page_dir=site_path, target=target, title=titles[target]
+                    )
+            if updated != text:
+                path.write_text(updated, encoding="utf-8")
 
     # The blog index's structured data lists every post, not only its first page's.
     index = site / blog_dir / "index.html"

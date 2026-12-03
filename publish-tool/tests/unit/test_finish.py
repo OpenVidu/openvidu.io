@@ -15,15 +15,18 @@ from ovweb.finish import (
     complete_blog_posting_list,
     describe_view,
     finish,
+    footer_links,
     html_links_to_markdown,
     listed_posts,
     llmstxt_sections,
     mkdocs_file_order,
+    mkdocs_view_sequence,
     order_llms_sections,
     post_links_to_urls,
     post_source_paths,
     rewrite_llms_txt,
     root_relative_again,
+    set_footer_link,
     site_path_of_export,
     site_path_of_source,
     unbracket_targets,
@@ -294,6 +297,81 @@ def test_a_page_of_the_blog_index_keeps_the_first_pages_heading():
     out = describe_view(page, kind="index", number="2", heading=heading)
     assert heading in out
     assert "self-hosted WebRTC engineering<a" not in out
+
+
+# -- the blog views' footer sequence ------------------------------------------------------------
+
+
+def footer(prev=None, nxt=None):
+    out = ""
+    for kind, link in (("prev", prev), ("next", nxt)):
+        if link:
+            out += f'<link rel="{kind}" href="{link[0]}">'
+    for kind, word, link in (("prev", "Previous", prev), ("next", "Next", nxt)):
+        if link:
+            out += (
+                f'<a\n  href="{link[0]}"\n  class="md-footer__link md-footer__link--{kind}"\n'
+                f'  aria-label="{word}: {link[1]}"\n>\n<div class="md-footer__title">'
+                f'<span>{word}</span><div class="md-ellipsis">\n  {link[1]}\n</div></div></a>'
+            )
+    return out
+
+
+def test_footer_links_resolve_from_the_page():
+    page = footer(("../technology/", "Technology"), ("../../../support/", "Support & help"))
+    assert footer_links(page, page_dir="blog/category/vertical/") == {
+        "prev": ("blog/category/technology/", "Technology"),
+        "next": ("support/", "Support & help"),
+    }
+
+
+def test_set_footer_link_rewrites_the_link_its_label_and_the_head_link():
+    page = footer(("../technology/", "Technology"), ("../../../support/", "Support"))
+    out = set_footer_link(
+        page,
+        kind="next",
+        page_dir="blog/category/vertical/",
+        target="blog/archive/2026/12/",
+        title="December 2026",
+    )
+    assert footer_links(out, page_dir="blog/category/vertical/") == {
+        "prev": ("blog/category/technology/", "Technology"),
+        "next": ("blog/archive/2026/12/", "December 2026"),
+    }
+    assert '<link rel="next" href="../../archive/2026/12/">' in out
+    assert "\n  December 2026\n" in out
+
+
+def test_mkdocs_view_sequence_puts_categories_before_archives():
+    links = {
+        "blog/": {"next": ("blog/archive/2026/12/", "Dec")},
+        "blog/archive/2026/12/": {"prev": ("blog/", "Blog"), "next": ("blog/archive/2026/11/", "")},
+        "blog/archive/2026/11/": {
+            "prev": ("blog/archive/2026/12/", ""),
+            "next": ("blog/category/ai/", "AI"),
+        },
+        "blog/category/ai/": {
+            "prev": ("blog/archive/2026/11/", ""),
+            "next": ("blog/category/web/", ""),
+        },
+        "blog/category/web/": {"prev": ("blog/category/ai/", ""), "next": ("support/", "S")},
+    }
+    assert mkdocs_view_sequence(links) == {
+        "blog/": {"next": "blog/category/ai/"},
+        "blog/category/ai/": {"prev": "blog/"},
+        "blog/category/web/": {"next": "blog/archive/2026/12/"},
+        "blog/archive/2026/12/": {"prev": "blog/category/web/"},
+        "blog/archive/2026/11/": {"next": "support/"},
+    }
+
+
+def test_mkdocs_view_sequence_leaves_an_unexpected_chain_alone():
+    links = {
+        "blog/": {"next": ("blog/category/ai/", "AI")},
+        "blog/category/ai/": {"prev": ("blog/", ""), "next": ("blog/archive/2026/12/", "")},
+        "blog/archive/2026/12/": {"prev": ("blog/category/ai/", ""), "next": ("support/", "")},
+    }
+    assert mkdocs_view_sequence(links) is None
 
 
 # -- the blog index's structured data -------------------------------------------------------------
