@@ -22,6 +22,8 @@ rest is here, as rewrites of the built tree:
   no source file and so no frontmatter; it gets a description, and a paginated copy a title of
   its own, derived from the view itself, in `<title>`, `og:title` and the header. A page of the
   blog index past the first gets the first page's heading back.
+* **The blog index's structured data**: the template's `Blog` node lists the posts of its own
+  page only; the MkDocs build listed every post, and so does the finished page.
 * **sitemap `<lastmod>`** (was `mkdocs_hook.on_env`): the newest git date across a page and the
   snippets it includes. Left out when git cannot answer (a shallow clone, no git), as before.
 
@@ -33,6 +35,8 @@ from __future__ import annotations
 import fnmatch
 import gzip
 import html
+import json
+import posixpath
 import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -509,6 +513,66 @@ def describe_view(
     return page_html
 
 
+# -- the blog index's structured data -------------------------------------------------------------
+
+#: A post listed on a blog view: its title link (`toclink`) and its creation date.
+_LISTED_POST = re.compile(
+    r'<article class="md-post[ "].*?<time datetime="(\d{4}-\d{2}-\d{2})[^"]*".*?'
+    r'<a class="toclink" href="([^"]+)"',
+    re.DOTALL,
+)
+_JSON_LD = re.compile(r'(<script type="application/ld\+json">)(.*?)(</script>)', re.DOTALL)
+
+
+def listed_posts(page_html: str, *, page_dir: str) -> list[tuple[str, str]]:
+    """(site path, `YYYY-MM-DD`) of every post a blog view's page lists, in its order.
+
+    `page_dir` is the page's own site path ("blog/page/2/"), which the post links are relative to.
+    """
+    out = []
+    for created, href in _LISTED_POST.findall(page_html):
+        path = posixpath.normpath(posixpath.join(page_dir, html.unescape(href)))
+        out.append((path.strip("/") + "/", created))
+    return out
+
+
+def complete_blog_posting_list(
+    page_html: str, *, posts: list[tuple[str, str]], site_url: str, pages: dict[str, PageInfo]
+) -> str:
+    """Give the blog index's `Blog` node one `BlogPosting` per post of the whole index.
+
+    The template only sees the posts of its own page (the first ten); the MkDocs build listed every
+    post, newest first, each with its frontmatter title. `posts` comes from :func:`listed_posts`
+    over every page of the index, in order. A page without a `Blog` node is returned unchanged.
+    """
+    base = site_url.rstrip("/") + "/"
+
+    def rewrite(match: re.Match) -> str:
+        try:
+            data = json.loads(match.group(2))
+        except ValueError:
+            return match.group(0)
+        changed = False
+        for node in data.get("@graph", []) if isinstance(data, dict) else []:
+            if isinstance(node, dict) and node.get("@type") == "Blog":
+                node["blogPost"] = [
+                    {
+                        "@type": "BlogPosting",
+                        "headline": (pages[path].title if path in pages else None) or path,
+                        "url": base + path,
+                        "datePublished": created,
+                    }
+                    for path, created in posts
+                ]
+                changed = True
+        if not changed:
+            return match.group(0)
+        body = json.dumps(data, indent=2, ensure_ascii=False).replace("</", "<\\/")
+        return match.group(1) + "\n" + body + "\n" + match.group(3)
+
+    return _JSON_LD.sub(rewrite, page_html)
+
+
 # -- sitemap ---------------------------------------------------------------------------------------
 
 _URL_ENTRY = re.compile(r"(<url>\s*<loc>([^<]+)</loc>)(\s*</url>)")
@@ -563,6 +627,7 @@ def finish(
     source_root: Path,
     docs_dir: str = "docs",
     snippets_dir: str = "shared",
+    blog_dir: str = "blog",
     log: Callable[[str], None] | None = None,
 ) -> FinishResult:
     """Apply every rule above to the built tree at `site`, built from `source_root`."""
@@ -635,6 +700,24 @@ def finish(
         if updated != text:
             path.write_text(updated, encoding="utf-8")
             result.views_described += 1
+
+    # The blog index's structured data lists every post, not only its first page's.
+    index = site / blog_dir / "index.html"
+    if index.is_file() and site_url:
+        numbered = sorted(
+            (int(p.parent.name), p)
+            for p in (site / blog_dir / "page").glob("*/index.html")
+            if p.parent.name.isdigit()
+        )
+        posts = listed_posts(index.read_text(encoding="utf-8"), page_dir=f"{blog_dir}/")
+        for number, path in numbered:
+            posts += listed_posts(
+                path.read_text(encoding="utf-8"), page_dir=f"{blog_dir}/page/{number}/"
+            )
+        text = index.read_text(encoding="utf-8")
+        updated = complete_blog_posting_list(text, posts=posts, site_url=site_url, pages=pages)
+        if updated != text:
+            index.write_text(updated, encoding="utf-8")
 
     # sitemap <lastmod>.
     if sitemap:

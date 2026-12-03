@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gzip
+import json
 import subprocess
 
 import pytest
@@ -11,9 +12,11 @@ from ovweb.finish import (
     FinishError,
     PageInfo,
     add_lastmod,
+    complete_blog_posting_list,
     describe_view,
     finish,
     html_links_to_markdown,
+    listed_posts,
     llmstxt_sections,
     mkdocs_file_order,
     order_llms_sections,
@@ -291,6 +294,58 @@ def test_a_page_of_the_blog_index_keeps_the_first_pages_heading():
     out = describe_view(page, kind="index", number="2", heading=heading)
     assert heading in out
     assert "self-hosted WebRTC engineering<a" not in out
+
+
+# -- the blog index's structured data -------------------------------------------------------------
+
+
+def listed(day, href):
+    return (
+        '<article class="md-post md-post--excerpt"><header>'
+        f'<time datetime="{day} 00:00:00+00:00">x</time></header>'
+        f'<h2><a class="toclink" href="{href}">T</a></h2></article>'
+    )
+
+
+def test_listed_posts_resolves_each_post_against_its_page():
+    page = listed("2026-09-22", "../../2026/09/22/a/") + listed("2026-09-15", "../../2026/09/15/b/")
+    assert listed_posts(page, page_dir="blog/page/2/") == [
+        ("blog/2026/09/22/a/", "2026-09-22"),
+        ("blog/2026/09/15/b/", "2026-09-15"),
+    ]
+
+
+def test_the_blog_node_lists_every_post_with_its_frontmatter_title():
+    page = (
+        '<script type="application/ld+json">{"@context": "https://schema.org", "@graph": ['
+        '{"@type": "Organization"}, {"@type": "Blog", "name": "B", "blogPost": [{"x": 1}]}]}'
+        "</script>"
+    )
+    pages = {"blog/2026/09/22/a/": PageInfo("docs/blog/posts/2026/09/a.md", "A </title>", "d")}
+    posts = [("blog/2026/09/22/a/", "2026-09-22"), ("blog/2026/09/15/b/", "2026-09-15")]
+    out = complete_blog_posting_list(page, posts=posts, site_url=SITE, pages=pages)
+    data = json.loads(out.split(">", 1)[1].rsplit("<", 1)[0])
+    assert data["@graph"][1]["blogPost"] == [
+        {
+            "@type": "BlogPosting",
+            "headline": "A </title>",
+            "url": "https://openvidu.io/blog/2026/09/22/a/",
+            "datePublished": "2026-09-22",
+        },
+        {
+            "@type": "BlogPosting",
+            "headline": "blog/2026/09/15/b/",
+            "url": "https://openvidu.io/blog/2026/09/15/b/",
+            "datePublished": "2026-09-15",
+        },
+    ]
+    assert "</title>" not in out
+    assert data["@graph"][0] == {"@type": "Organization"}
+
+
+def test_a_page_without_a_blog_node_is_left_alone():
+    page = '<script type="application/ld+json">{"@graph": [{"@type": "WebSite"}]}</script>'
+    assert complete_blog_posting_list(page, posts=[], site_url=SITE, pages={}) == page
 
 
 # -- sitemap ---------------------------------------------------------------------------------------
