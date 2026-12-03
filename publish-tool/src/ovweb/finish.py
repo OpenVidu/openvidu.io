@@ -22,6 +22,8 @@ rest is here, as rewrites of the built tree:
   no source file and so no frontmatter; it gets a description, and a paginated copy a title of
   its own, derived from the view itself, in `<title>`, `og:title` and the header. A page of the
   blog index past the first gets the first page's heading back.
+* **No lightbox on blog listings**: the excerpts' images on the index, archive and category
+  views are not wrapped in a lightbox, as on the MkDocs build.
 * **The blog views' footer sequence**: Previous/Next chained the archive months before the
   categories; MkDocs chained the categories first.
 * **The blog index's structured data**: the template's `Blog` node lists the posts of its own
@@ -515,6 +517,21 @@ def describe_view(
     return page_html
 
 
+# -- lightboxes on blog listings --------------------------------------------------------------
+
+_LIGHTBOX_IMAGE = re.compile(r'<a class="glightbox"[^>]*>\s*(<img\b[^>]*>)\s*</a>')
+
+
+def unwrap_listing_lightboxes(page_html: str) -> str:
+    """`<a class="glightbox" …><img …></a>` -> `<img …>` on a blog listing page.
+
+    The MkDocs build never wrapped the images of the post excerpts a listing shows (the index,
+    archive and category views), so a click on a cover did nothing; Zensical's wrapper opens a
+    lightbox there. The posts themselves keep theirs.
+    """
+    return _LIGHTBOX_IMAGE.sub(r"\1", page_html)
+
+
 # -- the blog views' footer sequence ------------------------------------------------------------
 
 #: A footer Previous/Next link: href, direction, label and the title shown.
@@ -682,6 +699,17 @@ def _site_url_of_sitemap(sitemap: str) -> str | None:
     return min(locs, key=len) if locs else None
 
 
+def view_pages_of(site: Path, blog_dir: str = "blog") -> dict[str, list[tuple[Path, str]]]:
+    """{view base: [(file, site path), …]} for the blog index and every generated blog view."""
+    out: dict[str, list[tuple[Path, str]]] = {}
+    root = site / blog_dir
+    for path in sorted(root.rglob("index.html")) if root.is_dir() else []:
+        site_path = path.parent.relative_to(site).as_posix() + "/"
+        if site_path == f"{blog_dir}/" or view_kind(site_path, blog_dir=blog_dir):
+            out.setdefault(view_base(site_path), []).append((path, site_path))
+    return out
+
+
 # -- the impure entry point --------------------------------------------------------------------
 
 
@@ -783,12 +811,16 @@ def finish(
             path.write_text(updated, encoding="utf-8")
             result.views_described += 1
 
+    # Blog listings: no lightbox on the excerpts' images.
+    for copies in view_pages_of(site, blog_dir).values():
+        for path, _site_path in copies:
+            text = path.read_text(encoding="utf-8")
+            updated = unwrap_listing_lightboxes(text)
+            if updated != text:
+                path.write_text(updated, encoding="utf-8")
+
     # Blog views' footer: categories before archives, as on the MkDocs build.
-    view_pages: dict[str, list[tuple[Path, str]]] = {}
-    for path in sorted((site / blog_dir).rglob("index.html")) if (site / blog_dir).is_dir() else []:
-        site_path = path.parent.relative_to(site).as_posix() + "/"
-        if site_path == f"{blog_dir}/" or view_kind(site_path, blog_dir=blog_dir):
-            view_pages.setdefault(view_base(site_path), []).append((path, site_path))
+    view_pages = view_pages_of(site, blog_dir)
     links = {
         base: footer_links(base_path.read_text(encoding="utf-8"), page_dir=base)
         for base, copies in view_pages.items()

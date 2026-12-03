@@ -31,6 +31,7 @@ from ovweb.finish import (
     site_path_of_source,
     unbracket_targets,
     unescape_target_ampersands,
+    unwrap_listing_lightboxes,
     view_base,
     view_kind,
 )
@@ -297,6 +298,19 @@ def test_a_page_of_the_blog_index_keeps_the_first_pages_heading():
     out = describe_view(page, kind="index", number="2", heading=heading)
     assert heading in out
     assert "self-hosted WebRTC engineering<a" not in out
+
+
+# -- lightboxes on blog listings --------------------------------------------------------------
+
+
+def test_listing_images_lose_their_lightbox():
+    page = (
+        '<p><a class="glightbox" data-type="image" href="../a.png#only-light">'
+        '<img alt="A" src="../a.png#only-light"></a></p><a class="md-meta__link" href="x/">x</a>'
+    )
+    assert unwrap_listing_lightboxes(page) == (
+        '<p><img alt="A" src="../a.png#only-light"></p><a class="md-meta__link" href="x/">x</a>'
+    )
 
 
 # -- the blog views' footer sequence ------------------------------------------------------------
