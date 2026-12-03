@@ -90,6 +90,7 @@ Every page belongs to one of two groups, declared under the `layout:` key of
 | `layout.pinned_assets`       | `assets`, `javascripts`, `stylesheets`                                                                                                 | Of those, the ones whose root-absolute references inside versioned pages get pinned to the version folder.     |
 | `layout.root_files`          | `index.html`, `index.md`, `404.html`, the four RSS/JSON feeds, `rss.xsl`                                                               | Individual files promoted to the root. `sitemap.xml` is absent on purpose: it is copied and rewritten, not moved. |
 | `layout.feeds`               | the four RSS/JSON feed files                                                                                                          | Rewritten wholesale (every `/X.Y/` occurrence) when promoted to the root.                                     |
+| `layout.shared_media`        | `media`                                                                                                                               | Built inside the version folder, then **merged** into the root — added to, never replaced. Videos, from 3.10 on. See [Shared media](#shared-media). |
 
 `ovweb.yaml` is the single source of truth for publishing: the layout above, and every redirect
 on the site.
@@ -131,6 +132,7 @@ ovweb postprocess    X.Y   Run ONLY the gh-pages post-processing, on a tree
 ovweb redirects render|check|apply
 ovweb lint [PATHS...] [--site DIR] [--against REF]   Authoring conventions the strict build cannot see
 ovweb verify               Assert the invariants of a published tree
+ovweb dedupe-legacy-media --tree DIR   One-time: fold the videos 3.0-3.9 duplicate into /media/legacy/
 ovweb versions list        What is published, and which version branches exist
 ovweb doctor [--pins]      Dependencies, pins, configuration, git state, the branches' hook copies
 ```
@@ -189,6 +191,7 @@ The post-processing steps, in order. `--dry-run` prints exactly this list, and
 | `sync-version-sitemap` | always | List the version's generated redirects in that same sitemap, so the selector resolves a moved page through its stub.   |
 | `pin-superseded-exports` | latest | Point every other version's Markdown exports back at their own version: the one that held `latest` linked them to `/latest/`, which now leads to this one. |
 | `sync-releases`        | always | Splice the newest release notes across versions, and copy their Markdown exports — see [docs/releases-splice.md](docs/releases-splice.md).              |
+| `merge-shared-media`   | always | Move the version's `media/` into the root's: add the files the root lacks, leave identical ones, and fail the publish — before moving anything — on a file whose bytes differ from the published one. See [Shared media](#shared-media). |
 | `commit`               | always | `git add --all` and commit — **locally**. The push happens afterwards, once the tree is known to be correct. |
 
 Everything before `commit` touches no git at all, which is what makes
@@ -226,6 +229,41 @@ tree has three problems:
 - **A failure half-way strands you** on `gh-pages` mid-move.
 
 A throwaway worktree avoids all three, and the main tree never leaves `main`.
+
+### Shared media
+
+The GitHub Pages artifact holds the whole `gh-pages` tree with the `latest` symlink dereferenced,
+so the newest version is counted twice, and GitHub's limit for it is 1 GB. Up to 3.9 every
+version folder carried its own copy of every video; that is what took the artifact to 1.9 GB.
+
+From 3.10 on, videos live in `docs/media/` (`layout.shared_media`) and pages reference them as
+`/media/<path>`. Nothing rewrites those URLs: MkDocs' dev server serves `docs/media/` at
+`/media/`, and `merge-shared-media` moves the built folder to the root of the tree, so the same
+URL works in the local preview and in production. The folder is out of `assets/` because
+`promote-to-root` replaces the root `assets/` wholesale.
+
+Every version from 3.10 on shares one file per path, so a published file must never change. The
+merge only adds, and stops the publish on a file whose bytes differ from the published one at the
+same path; a file deleted from the sources stays published. `ovweb lint` (`video-placement`) fails
+a video anywhere under `docs/` but `docs/media/`. Contributor rules:
+[`contributing/authoring.md`](../contributing/authoring.md#videos).
+
+**3.0–3.9.** Those versions keep the copies they were published with, except for a one-time
+dedupe that does not rebuild anything:
+
+```bash
+git worktree add /tmp/gh-pages gh-pages          # a gh-pages checkout to work on
+ovweb dedupe-legacy-media --tree /tmp/gh-pages   # --dry-run first to see the counts
+ovweb verify --tree /tmp/gh-pages
+git -C /tmp/gh-pages add --all && git -C /tmp/gh-pages commit -m "chore: dedupe the 3.0-3.9 videos"
+```
+
+Every video whose bytes appear more than once across the version folders older than `--below`
+(default `3.10`) moves to one copy at `/media/legacy/<first 16 hex of its SHA-256>/<file name>`,
+and the references to it in those folders' HTML pages, Markdown exports and search indexes are
+rewritten, keeping a full-domain reference full-domain. A video found only once stays where it is.
+It is idempotent. An `ovweb publish past` of one of those versions rebuilds the folder with its
+own copies again; running the command again folds them back into the existing store entries.
 
 ## Testing
 
