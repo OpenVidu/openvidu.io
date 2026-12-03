@@ -15,20 +15,20 @@ Hover over the **Reactions** button in the toolbar, right after [**Raise hand**]
 
 Your reaction shows on your own camera tile, and the button wears it with a ring that empties as its time runs out. A new reaction replaces the previous one and starts its time over.
 
-<a class="glightbox" href="/assets/videos/meet/meetings/reactions/send-reaction-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/reactions/send-reaction-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/meet/meetings/reactions/send-reaction-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/reactions/send-reaction-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/reactions/send-reaction-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/meetings/reactions/send-reaction-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/reactions/send-reaction-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/meetings/reactions/send-reaction-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 ## Reading the reactions { #reading-the-reactions }
 
 Every participant sees each reaction on the **camera tile** of whoever sent it, and counted in the **status rail** at the top of the meeting, the most common first. The rail also counts the reactions of participants that [Smart Layout](smart-layout.md) keeps off the grid, so a class answering a question can be read in one place. On phones, the rail keeps the one or two most common reactions and its **⋯** menu lists them all.
 
-<a class="glightbox" href="/assets/videos/meet/meetings/reactions/reactions-pulse-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/reactions/reactions-pulse-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/meet/meetings/reactions/reactions-pulse-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/reactions/reactions-pulse-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/reactions/reactions-pulse-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/meetings/reactions/reactions-pulse-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/reactions/reactions-pulse-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/meetings/reactions/reactions-pulse-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 Clicking the counts opens the **Participants** panel, where each reaction takes the place of the participant's avatar.
 
-<a class="glightbox" href="/assets/videos/meet/meetings/reactions/reactions-panel-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/reactions/reactions-panel-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/meet/meetings/reactions/reactions-panel-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/reactions/reactions-panel-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/reactions/reactions-panel-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/meetings/reactions/reactions-panel-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/reactions/reactions-panel-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/meetings/reactions/reactions-panel-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 !!! info "Note"
 

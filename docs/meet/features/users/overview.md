@@ -32,8 +32,8 @@ The root administrator is the account whose `userId` is the `MEET_INITIAL_ADMIN_
 
 These credentials are required to access the OpenVidu Meet app, at least for the first time, to create other users and manage the system:
 
-<a class="glightbox" href="/assets/videos/meet/users/overview/login-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/users/overview/login-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/meet/users/overview/login-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/users/overview/login-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/users/overview/login-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/users/overview/login-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/users/overview/login-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/users/overview/login-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 The location of the initial administrator password depends on the deployment environment:
 

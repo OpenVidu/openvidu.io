@@ -15,8 +15,8 @@ Click the **Raise hand** button in the toolbar, or press the `R` key anywhere ou
 
 Your camera tile is highlighted and shows your place in the queue. When a hand ahead of yours goes down, your place moves up.
 
-<a class="glightbox" href="/assets/videos/meet/meetings/raise-hand/raise-hand-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/raise-hand/raise-hand-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/meet/meetings/raise-hand/raise-hand-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/raise-hand/raise-hand-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/raise-hand/raise-hand-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/meetings/raise-hand/raise-hand-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/raise-hand/raise-hand-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/meetings/raise-hand/raise-hand-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 ## Following the queue { #following-the-queue }
 
@@ -28,8 +28,8 @@ Every participant sees who is waiting and in which order:
 
 Participants who can [lower hands](#lowering-hands) also hear a sound and get a notice when a hand goes up. The hands raised while that notice is on screen are gathered into it, as in "David and 2 more raised their hand", so many hands going up at once never pile up notices.
 
-<a class="glightbox" href="/assets/videos/meet/meetings/raise-hand/hand-notice-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/raise-hand/hand-notice-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/meet/meetings/raise-hand/hand-notice-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/raise-hand/hand-notice-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/raise-hand/hand-notice-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/meetings/raise-hand/hand-notice-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/raise-hand/hand-notice-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/meetings/raise-hand/hand-notice-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 ## Lowering other participants' hands { #lowering-hands }
 
@@ -40,8 +40,8 @@ A participant with the `participantLowerHand` permission lowers the hands of the
 
 The participant is told that a moderator lowered their hand.
 
-<a class="glightbox" href="/assets/videos/meet/meetings/raise-hand/lower-hands-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/raise-hand/lower-hands-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/meet/meetings/raise-hand/lower-hands-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/meetings/raise-hand/lower-hands-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/raise-hand/lower-hands-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/meetings/raise-hand/lower-hands-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/meetings/raise-hand/lower-hands-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/meetings/raise-hand/lower-hands-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 `participantLowerHand` is granted by default to the `Moderator` [predefined role](../rooms/access.md#predefined-roles) of every room, including the rooms created before this feature existed, and to the room members with that role. It can be revoked or granted to other participants in the room's role permissions or in the member's [custom permissions](../room-members/management.md#edit-a-member).
 

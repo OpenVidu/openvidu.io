@@ -47,8 +47,8 @@ Webinars, classes and town halls rarely stay inside the meeting: the people who 
 
 Each room saves its default destinations, and a meeting can stream to several of them at once. Every destination is a broadcast of its own: if one channel drops, the others keep going, and you can retry the failed one from the meeting. Everyone in the meeting sees a **LIVE** mark while it is on air.
 
-<a class="glightbox" href="/assets/videos/blog/2026/11/release-3100/go-live-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/blog/2026/11/release-3100/go-live-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/blog/2026/11/release-3100/go-live-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/blog/2026/11/release-3100/go-live-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/blog/2026/11/release-3100/go-live-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/blog/2026/11/release-3100/go-live-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/blog/2026/11/release-3100/go-live-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/blog/2026/11/release-3100/go-live-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 Your backend can go live too, with the new [Broadcasts REST API :fontawesome-solid-external-link:{.external-link-icon}](https://openvidu.io/3.10/meet/embedded/reference/api.html#/operations/broadcastStart){:target="_blank"}. This call streams the live meeting of a room to every destination saved in it:
 
@@ -83,13 +83,13 @@ Locking a room is a toggle in the room wizard, or a single property of the room'
 
 Big meetings need a way to ask for a turn without interrupting whoever is talking. Participants can now [raise their hand](https://openvidu.io/3.10/meet/features/meetings/raise-hand/), with a button or the `R` key. Raised hands form a queue that everyone sees in the same order, and moderators hear a sound, get a notice and can lower one hand or all of them.
 
-<a class="glightbox" href="/assets/videos/blog/2026/11/release-3100/raise-hand-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/blog/2026/11/release-3100/raise-hand-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/blog/2026/11/release-3100/raise-hand-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/blog/2026/11/release-3100/raise-hand-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/blog/2026/11/release-3100/raise-hand-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/blog/2026/11/release-3100/raise-hand-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/blog/2026/11/release-3100/raise-hand-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/blog/2026/11/release-3100/raise-hand-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 And sometimes a 👍 says it all. With [reactions](https://openvidu.io/3.10/meet/features/meetings/reactions/), participants send one of eight emojis that shows on their camera tile for 10 seconds. The status rail adds them up across the meeting, so whoever leads it can read the room at a glance: "who understood that?" now has an answer in two seconds.
 
-<a class="glightbox" href="/assets/videos/blog/2026/11/release-3100/reactions-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/blog/2026/11/release-3100/reactions-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/blog/2026/11/release-3100/reactions-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/blog/2026/11/release-3100/reactions-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/blog/2026/11/release-3100/reactions-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/blog/2026/11/release-3100/reactions-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/blog/2026/11/release-3100/reactions-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/blog/2026/11/release-3100/reactions-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 Both features are on by default and can be turned off per room, with `config.raiseHand` and `config.reactions`.
 
