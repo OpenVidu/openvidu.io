@@ -46,7 +46,10 @@ def store_url(digest: str, name: str) -> str:
     return f"/{STORE}/{digest[:DIGEST_LENGTH]}/{name}"
 
 
-def is_store_url(url: str) -> bool:
+def is_store_url(url: str, *, base_url: str = "") -> bool:
+    """Whether `url` points into the store, root-relative or (given `base_url`) full-domain."""
+    if base_url and url.startswith(base_url + "/"):
+        url = url[len(base_url) :]
     return url.startswith(f"/{STORE}/")
 
 
@@ -77,23 +80,29 @@ def resolve_reference(
 
 
 def rewrite_media_references(
-    text: str, *, resolve: Callable[[str], str | None], stored: Mapping[str, str]
+    text: str, *, resolve: Callable[[str], str | None], stored: Mapping[str, str], base_url: str
 ) -> str:
     """Replace every reference to a stored video with its store URL.
 
     `resolve` turns a reference into the tree-relative path it names (bound to the file being
     rewritten); `stored` maps such paths to their store URL. A reference to anything else —
     including prose that merely mentions a file name — is left as it is.
+
+    A full-domain reference stays full-domain: the Markdown exports are read as text, by AI
+    assistants and `llms.txt` consumers, where a root-relative link leads nowhere.
     """
     if ".mp4" not in text and ".webm" not in text and ".MP4" not in text:
         return text
 
     def substitute(match: re.Match[str]) -> str:
         url = match.group("url")
-        if is_store_url(url):
+        if is_store_url(url, base_url=base_url):
             return url
         path = resolve(url)
-        return stored.get(path, url) if path is not None else url
+        if path is None or path not in stored:
+            return url
+        prefix = base_url if url.startswith(base_url + "/") else ""
+        return prefix + stored[path]
 
     return _MEDIA_URL.sub(substitute, text)
 
@@ -103,3 +112,17 @@ def media_references(text: str) -> list[str]:
     if ".mp4" not in text and ".webm" not in text and ".MP4" not in text:
         return []
     return [match.group("url") for match in _MEDIA_URL.finditer(text)]
+
+
+def store_references(text: str, *, base_url: str) -> set[str]:
+    """The root-relative store URLs `text` references, whichever form it writes them in.
+
+    What keeps a store entry alive: a reference written full-domain counts like any other.
+    """
+    found = set()
+    for url in media_references(text):
+        if url.startswith(base_url + "/"):
+            url = url[len(base_url) :]
+        if is_store_url(url):
+            found.add(url)
+    return found

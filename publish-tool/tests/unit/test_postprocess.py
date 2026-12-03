@@ -1069,3 +1069,22 @@ def test_identical_videos_under_different_names_share_one_entry(latest_tree, con
     postprocess(latest_tree, config=config, version=VERSION, update_latest=True, report=report)
 
     assert len(_store_files(latest_tree)) == 1
+
+
+def test_a_full_domain_reference_keeps_its_store_file(latest_tree, config, report):
+    """A Markdown export links videos full-domain: the link must stay full-domain, and the store
+    file it alone points at must survive the clean-up."""
+    video = latest_tree / VERSION / "assets" / "videos" / "only-md.mp4"
+    video.parent.mkdir(parents=True)
+    video.write_bytes(VIDEO + b" md")
+    export = latest_tree / VERSION / "meet" / "index.md"
+    export.write_text(
+        f"# Meet\n[Demo](https://openvidu.io/{VERSION}/assets/videos/only-md.mp4)\n",
+        encoding="utf-8",
+    )
+
+    postprocess(latest_tree, config=config, version=VERSION, update_latest=True, report=report)
+
+    stored = _store_files(latest_tree)
+    assert len(stored) == 1
+    assert f"(https://openvidu.io/{stored[0]})" in export.read_text(encoding="utf-8")

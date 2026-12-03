@@ -10,6 +10,7 @@ from ovweb.rewrite.media import (
     media_references,
     resolve_reference,
     rewrite_media_references,
+    store_references,
     store_url,
 )
 
@@ -59,7 +60,7 @@ def test_rewrites_href_and_src_and_keeps_the_fragment():
         '<video src="/3.9/assets/videos/a-dark.mp4#only-dark" muted loop></video></a>'
     )
 
-    out = rewrite_media_references(html, resolve=resolve, stored=stored)
+    out = rewrite_media_references(html, resolve=resolve, stored=stored, base_url=BASE)
 
     assert out == (
         '<a class="glightbox" href="/media/abababababababab/a-dark.mp4" data-type="video">'
@@ -77,7 +78,7 @@ def test_leaves_prose_and_unknown_files_alone():
         "https://my-s3-endpoint/my-bucket/a.mp4"
     )
 
-    assert rewrite_media_references(text, resolve=resolve, stored=stored) == text
+    assert rewrite_media_references(text, resolve=resolve, stored=stored, base_url=BASE) == text
 
 
 def test_a_store_url_is_left_as_it_is():
@@ -85,7 +86,7 @@ def test_a_store_url_is_left_as_it_is():
     url = store_url("ef" * 32, "a.mp4")
     html = f'<video src="{url}"></video>'
 
-    assert rewrite_media_references(html, resolve=resolve, stored={}) == html
+    assert rewrite_media_references(html, resolve=resolve, stored={}, base_url=BASE) == html
 
 
 def test_media_references_lists_store_urls():
@@ -97,6 +98,35 @@ def test_media_references_lists_store_urls():
 
 def test_a_file_without_media_is_returned_untouched():
     text = '<img src="/3.9/assets/logo.png">'
-    rewrite = partial(rewrite_media_references, resolve=resolve, stored={})
+    rewrite = partial(rewrite_media_references, resolve=resolve, stored={}, base_url=BASE)
 
     assert rewrite(text) is text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "[Demo](https://openvidu.io/3.9/assets/videos/a.mp4)\n",
+        '<a href="https://openvidu.io/3.9/assets/videos/a.mp4">Demo</a>',
+    ],
+)
+def test_a_full_domain_reference_stays_full_domain(text):
+    """The Markdown exports are read as text by AI assistants and llms.txt consumers, where a
+    root-relative link means nothing."""
+    url = store_url("12" * 32, "a.mp4")
+    stored = {"3.9/assets/videos/a.mp4": url}
+
+    out = rewrite_media_references(text, resolve=resolve, stored=stored, base_url=BASE)
+
+    assert f"{BASE}{url}" in out
+    assert "/assets/videos/" not in out
+    # ...and a second pass leaves it alone.
+    assert rewrite_media_references(out, resolve=resolve, stored=stored, base_url=BASE) == out
+
+
+def test_store_references_counts_the_full_domain_form():
+    """Otherwise the last pass would delete a store file only a full-domain link points at."""
+    url = store_url("34" * 32, "a.mp4")
+    text = f'[a]({BASE}{url}) <video src="{url}#only-dark"></video> /x/b.mp4'
+
+    assert store_references(text, base_url=BASE) == {url}

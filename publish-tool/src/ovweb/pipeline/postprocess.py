@@ -74,10 +74,9 @@ from ..rewrite.media import (
     STORE as MEDIA_STORE,
 )
 from ..rewrite.media import (
-    is_store_url,
-    media_references,
     resolve_reference,
     rewrite_media_references,
+    store_references,
     store_url,
 )
 
@@ -791,11 +790,13 @@ def _share_media(
             base_url=config.layout.base_url,
             aliases=aliases,
         )
-        updated = rewrite_media_references(text, resolve=resolve, stored=stored)
+        updated = rewrite_media_references(
+            text, resolve=resolve, stored=stored, base_url=config.layout.base_url
+        )
         if updated != text:
             path.write_bytes(updated.encode("utf-8"))
             rewritten += 1
-        referenced.update(url for url in media_references(updated) if is_store_url(url))
+        referenced |= store_references(updated, base_url=config.layout.base_url)
 
     moved = dropped = 0
     for relative, url in stored.items():
