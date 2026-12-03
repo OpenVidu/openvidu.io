@@ -129,35 +129,22 @@ nav.md-tabs .md-tabs__link--active {
   color: var(--ov-muted);
 }
 
-/* Zensical replaces the search form with a button that opens a dialog: drawn as the same
-   translucent pill the form was on MkDocs (235px x 36px, icon at the left, no shortcut hint). */
+/* Zensical's search button (extra.css draws the pill): translucent on the bar */
 @media screen and (min-width: 60em) {
-  .md-header .md-search__button {
-    width: 11.7rem;
-    height: 1.8rem;
-    padding-left: 2.2rem;
-    font-size: 0.8rem;
+  .md-header .md-search .md-search__button {
     color: rgba(255, 255, 255, 0.85);
     background-color: rgba(255, 255, 255, 0.18);
-    border-radius: 999px;
+    border-color: transparent;
   }
 
-  .md-header .md-search__button:hover,
-  .md-header .md-search__button:focus {
+  .md-header .md-search .md-search__button:hover,
+  .md-header .md-search .md-search__button:focus {
     color: rgba(255, 255, 255, 0.85);
     background-color: rgba(255, 255, 255, 0.26);
   }
 
-  .md-header .md-search__button::before {
-    top: 0.3rem;
-    left: 0.55rem;
-    width: 1.2rem;
-    height: 1.2rem;
+  .md-header .md-search .md-search__button::before {
     background-color: rgba(255, 255, 255, 0.85);
-  }
-
-  .md-header .md-search__button::after {
-    display: none;
   }
 }
 

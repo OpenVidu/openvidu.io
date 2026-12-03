@@ -500,6 +500,53 @@ button.md-tabs__dropdown-toggle {
   color: var(--ov-muted);
 }
 
+/* Zensical replaces the search form with a button that opens a dialog. It is drawn as the pill
+   the MkDocs form was (234px x 36px, icon at the left, no Ctrl+K hint); product.css makes it
+   translucent on a product's coloured bar. */
+@media screen and (min-width: 60em) {
+  /* `.md-search` raises these over the theme's `[dir="ltr"] .md-search__button` padding/offset */
+  .md-search .md-search__button {
+    width: 11.7rem;
+    height: 1.8rem;
+    padding-left: 2.2rem;
+    font-size: 0.8rem;
+    color: var(--ov-muted);
+    background-color: var(--ov-surface);
+    border: 1px solid var(--ov-border);
+    border-radius: 999px;
+  }
+
+  .md-search__button:hover,
+  .md-search__button:focus {
+    color: var(--ov-muted);
+    background-color: var(--ov-surface);
+  }
+
+  .md-search .md-search__button::before {
+    top: 0.25rem;
+    left: 0.5rem;
+    width: 1.2rem;
+    height: 1.2rem;
+    background-color: var(--ov-muted);
+  }
+
+  .md-search__button::after {
+    display: none;
+  }
+}
+
+/* Zensical keeps a heading's inline code in the table of contents; MkDocs printed its text.
+   Shown as plain text, as on the MkDocs build. */
+.md-nav .md-nav__link code {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  word-break: normal;
+  background-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 /* Version selector menu and the palette toggle */
 .md-version__current {
   color: var(--ov-text);
