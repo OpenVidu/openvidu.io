@@ -181,6 +181,7 @@ openvidu:
             entities: 90d
             rollups_5min: 7d
             rollups_hourly: 400d
+    egress_public_candidates: false # (6)
 ```
 
 1. The `analytics` configuration should be defined at the `openvidu` level in the `livekit.yaml` file.
@@ -188,6 +189,8 @@ openvidu:
 3. MongoDB connection string. In OpenVidu Single Node, the MongoDB service is running on the same machine, so you can use `localhost` as the hostname. The default port in OpenVidu for MongoDB is `20000`. `MONGO_ADMIN_USERNAME` and `MONGO_ADMIN_PASSWORD` are the credentials to access the MongoDB database.
 4. Time interval to send analytics data to MongoDB.
 5. Time to keep each class of analytics data in MongoDB: raw events, statistics, closed tracks and subscriptions, closed rooms, participants, egresses and ingresses, and 5-minute and hourly rollups. Daily rollups are kept forever unless `rollups_daily` is set. See [Analytics settings](#analytics-settings).
+6. Egress gets only the private IP of its node as ICE candidate and no STUN or TURN server, so the media it records stays in the private network of the deployment. An Egress whose `ws_url` is a public address gets the candidates of any other participant. Set it to `true` to give those candidates to every Egress.
+    - Default is `false`.
 
 ### **PRO**{ .openvidu-tag .openvidu-pro-tag } OpenVidu Server Configuration:
 
@@ -218,6 +221,7 @@ openvidu:
         debug: "" # (9)
         log_level: error # (10)
         log_tags: [info, ice, rtp, rtcp, message] # (11)
+    egress_public_candidates: false # (12)
 ```
 
 1. Specify your OpenVidu Pro license key. If you don't have one, you can request one [here :fontawesome-solid-external-link:{.external-link-icon}](../../../account.md){:target="_blank"}.
@@ -238,6 +242,8 @@ openvidu:
 11. Comma-separated list of log tag names, for debugging. [More info :fontawesome-solid-external-link:{.external-link-icon}](https://mediasoup.org/documentation/v3/mediasoup/debugging/){:target="_blank"}.
     - Valid values are: `info`, `ice`, `dtls`, `rtp`, `srtp`, `rtcp`, `rtx`, `bwe`, `score`, `simulcast`, `svc`, `sctp`, `message`.
     - Default is `[info, ice, rtp, rtcp, message]`.
+12. Egress gets only the private IP of its node as ICE candidate and no STUN or TURN server, so the media it records stays in the private network of the deployment. In Elastic and High Availability deployments the Media Nodes must reach the media ports of each other at their private IPs: if they cannot, recordings fail as described in [this recording issue](../../troubleshooting/recording.md#egress-cannot-reach-the-media-node-of-the-room-through-the-private-network). An Egress whose `ws_url` is a public address gets the candidates of any other participant. Set it to `true` to give those candidates to every Egress.
+    - Default is `false`.
 
 ### Analytics settings
 

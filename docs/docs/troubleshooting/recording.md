@@ -332,3 +332,39 @@ To confirm the camera simply was not sending video, check whether the same parti
 - Benign in most cases: a camera published while off has nothing to record, and reconnection orphans are recorded under the replacement track.
 - If recordings you expect are genuinely missing, verify on the client side that video tracks are only published when the camera is actually active (or handle mute / camera-off state appropriately), and reduce client reconnections.
 - As with `track not found`, it is not an egress capacity or node issue.
+
+### Egress cannot reach the Media Node of the Room through the private network
+
+**Description**
+
+Egress records a Room through the private IP of the Media Node that hosts it, so the recorded media stays in the private network of the deployment. In Elastic and High Availability deployments, if a firewall blocks the media ports between Media Nodes on that network, an Egress that runs in a different Media Node than the Room cannot connect and the recording fails.
+
+Recordings whose Egress runs in the same Media Node as the Room keep working, so the failure looks intermittent: it depends on which node picks up each recording.
+
+**Symptoms**
+
+- Log lines in service "openvidu" of the Media Node that hosts the Room, with the egress ID as `participant`:
+
+    ```{ .log .no-copy }
+    2026-12-04T16:23:02.768Z	WARN	openvidu	rtc/room.go:1539	Egress left without connecting its media.
+    It gets only the private ICE candidates of this node: the node it runs in must reach the media ports
+    of this one at its private address, or openvidu.egress_public_candidates must be true
+    {"room": "my-room", "roomID": "RM_k3j4H5g6F7d8", "participant": "EG_k3j4H5g6F7d8",
+    "participantID": "PA_m2n3B4v5C6x7", "remote": false, "reason": "CLIENT_REQUEST_LEAVE"}
+    ```
+
+- Log lines displaying `egress_failed` in service "egress", with `error` `could not connect after timeout`:
+
+    ```{ .log .no-copy }
+    2026-12-04T16:23:02.782Z	INFO	egress	info/io.go:356	egress_failed
+    {"nodeID": "NE_m2n3B4v5C6x7", "clusterID": "", "egressID": "EG_k3j4H5g6F7d8",
+    "requestType": "track", "outputType": "file", "error": "could not connect after timeout",
+    "code": 0, "details": "End reason: Failure"}
+    ```
+
+- Webhook event `egress_ended` with status `EGRESS_FAILED`.
+
+**Solutions**
+
+- Allow the media ports between the private IPs of the Media Nodes: UDP 50000-60000, and the TCP media ports if your deployment uses them. They are listed in the port rules of your deployment, for example in [Elastic On Premises](../self-hosting/elastic/on-premises/install.md#port-rules-media-nodes).
+- If Egress cannot reach the Media Nodes through a private network in your infrastructure, set `openvidu.egress_public_candidates: true` in `livekit.yaml`: Egress then gets the same ICE candidates as any other participant. See the [configuration reference](../self-hosting/configuration/reference.md#livekityaml) and [how to change the configuration](../self-hosting/configuration/changing-config.md).

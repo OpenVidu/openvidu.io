@@ -108,6 +108,10 @@ Ensure all these rules are configured in your firewall, security group, or any k
 | TCP         | 7880           | Master Node     | LiveKit API. Master Node needs access to load balance LiveKit API and expose it through HTTPS. |
 | TCP         | 8080           | Master Node     | Needed if you want to ingest WebRTC streams using WHIP. Master Node needs access to this port to reach WHIP HTTP service. |
 
+!!! info
+
+    Media Nodes also reach each other on the WebRTC media ports through their private IPs: Egress records a Room hosted in another Media Node that way. If you restrict the source of those rules, keep the private IPs of the Media Nodes allowed.
+
 **Outbound port rules**:
 
 Typically, all outbound traffic is allowed.
