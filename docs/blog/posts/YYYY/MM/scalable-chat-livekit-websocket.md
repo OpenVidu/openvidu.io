@@ -44,7 +44,7 @@ A meeting chat looks like the easiest feature of a video call app. Text goes in,
 
 The short version: live delivery stays on LiveKit, untouched, and each browser also sends a copy of its message over Meet's WebSocket to any replica, only to be stored and confirmed. At 500 messages per second one replica did that with 0.83 cores and confirmed every message within 30 ms (p99). The hidden participant needed 1.73 cores with its event loop 99% busy, and took 1.2 seconds.
 
-The three strategies side by side: the same messages in each, the load rising to 500 messages per second, then a replica crashing.
+The three strategies side by side: where each message goes to be delivered, saved and confirmed.
 
 <a class="glightbox" href="/assets/videos/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategies.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategies.mp4" preload="none" muted playsinline loop></video></a>
 
@@ -60,7 +60,7 @@ These were the requirements, and each one ruled something out:
 
 ## Strategy 1: a REST call per message
 
-The first prototype was the obvious one: the browser posted each message to the backend in an HTTP request, and the backend stored it and answered. It was also the slowest. With 100 messages per second it confirmed them in 91 ms at the median and 159 ms at p99, and at 200 messages per second it collapsed.
+The first prototype was the obvious one. Live delivery stayed on LiveKit, and the browser also posted each message to the backend in an HTTP request; the backend stored it and confirmed it to the sender through LiveKit's data channel. It was also the slowest. With 100 messages per second it confirmed them in 91 ms at the median and 159 ms at p99, and at 200 messages per second it collapsed.
 
 A request per message pays for a whole HTTP exchange every time someone types. We needed the backend to receive messages more cheaply, and two ways were left: let LiveKit hand it a copy, or keep a connection open from each browser.
 
