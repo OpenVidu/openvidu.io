@@ -62,11 +62,15 @@ These were the requirements, and each one ruled something out:
 
 The first prototype was the obvious one. Live delivery stayed on LiveKit, and the browser also posted each message to the backend in an HTTP request; the backend stored it and confirmed it to the sender through LiveKit's data channel. It was also the slowest. With 100 messages per second it confirmed them in 91 ms at the median and 159 ms at p99, and at 200 messages per second it collapsed.
 
+<a class="glightbox" href="/assets/videos/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-rest.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-rest.mp4" preload="none" muted playsinline loop></video></a>
+
 A request per message pays for a whole HTTP exchange every time someone types. We needed the backend to receive messages more cheaply, and two ways were left: let LiveKit hand it a copy, or keep a connection open from each browser.
 
 ## Strategy 2: the backend joins the meeting as a hidden participant
 
 LiveKit already does the hard part. It receives each chat message once and forwards it to every destination the sender names. So instead of putting the backend in front of the browsers, we made it one more destination.
+
+<a class="glightbox" href="/assets/videos/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-hidden-participant.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-hidden-participant.mp4" preload="none" muted playsinline loop></video></a>
 
 ![The hidden participant: browsers send each message through LiveKit to the other participants and to a hidden participant held by a Meet replica, which stores it in MongoDB and confirms it to the sender](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-hidden-participant-light.svg#only-light){ loading=lazy }
 ![The hidden participant: browsers send each message through LiveKit to the other participants and to a hidden participant held by a Meet replica, which stores it in MongoDB and confirms it to the sender](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-hidden-participant-dark.svg#only-dark){ loading=lazy }
@@ -132,6 +136,8 @@ Each saved meeting is also a WebRTC connection from the Meet server to the media
 ## Strategy 3: a copy over a WebSocket, live delivery untouched
 
 The design we chose doesn't put the backend between the browsers either. Live delivery stays exactly as it was: each message travels as a text stream through LiveKit's data channel, only to the participants allowed to read it. What changes is how the server gets its copy.
+
+<a class="glightbox" href="/assets/videos/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-websocket.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-websocket.mp4" preload="none" muted playsinline loop></video></a>
 
 ![The chosen design: browsers send each message through LiveKit to the other participants and, in parallel, a copy over a WebSocket to any Meet replica, which stores it in MongoDB and confirms it on the same socket; Redis carries only revocations](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-websocket-hybrid-light.svg#only-light){ loading=lazy }
 ![The chosen design: browsers send each message through LiveKit to the other participants and, in parallel, a copy over a WebSocket to any Meet replica, which stores it in MongoDB and confirms it on the same socket; Redis carries only revocations](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-websocket-hybrid-dark.svg#only-dark){ loading=lazy }
