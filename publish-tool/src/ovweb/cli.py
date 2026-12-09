@@ -737,7 +737,13 @@ def diagrams_fix(
     for path in targets:
         before = path.read_text(encoding="utf-8")
         after = fix_svg(before, source)
-        shown = path.resolve().relative_to(root.resolve()).as_posix()
+        resolved = path.resolve()
+        # a file outside this checkout (another worktree, say) is shown by its full path
+        shown = (
+            resolved.relative_to(root.resolve()).as_posix()
+            if resolved.is_relative_to(root.resolve())
+            else str(resolved)
+        )
         if after != before:
             if not ctx.dry_run:
                 path.write_text(after, encoding="utf-8")
