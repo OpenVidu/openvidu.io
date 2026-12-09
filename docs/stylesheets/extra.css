@@ -567,6 +567,20 @@ button.md-tabs__dropdown-toggle {
   font-weight: 700;
 }
 
+/* The mobile drawer's header carries the site logo, whose wordmark is white: it sits on a
+   dark grey in both schemes so the lettering reads. The "OpenVidu" text Material prints under
+   the logo repeats the wordmark, so it is hidden (the logo link keeps its aria-label) and the
+   header shrinks to the logo. */
+@media screen and (max-width: 76.2344em) {
+  .md-nav--primary > .md-nav__title[for="__drawer"] {
+    height: 3.6rem;
+    padding: 0;
+    font-size: 0;
+    color: #ffffff;
+    background-color: #3d4549;
+  }
+}
+
 .md-nav__link:hover,
 .md-nav__link:focus {
   color: var(--ov-accent);
