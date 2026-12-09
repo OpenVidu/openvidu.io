@@ -11,8 +11,10 @@ Re-running is safe: the block this command wrote last time (and any `<style>` ho
 but `@font-face` rules for site fonts) is replaced, and the output is byte-for-byte stable.
 
 Needs the `diagrams` extra (fontTools and brotli). The source fonts are the very files the
-site loads, read from the mkdocs privacy plugin's cache when a local build has filled it, and
-downloaded into that cache otherwise.
+site loads, read from the cache below when an earlier run (or, on a branch that builds with
+MkDocs, the privacy plugin) has filled it, and downloaded into it otherwise. Zensical's privacy
+plugin keeps its own, differently laid out cache, so where Zensical builds the first run
+downloads them.
 """
 
 from __future__ import annotations
@@ -57,7 +59,7 @@ def cached_font(url: str, root: Path) -> bytes:
         except OSError as error:
             raise FontSourceError(
                 f"{url} is not in {CACHE} and could not be downloaded ({error}); "
-                "run a local `mkdocs build` once to fill the cache"
+                "run again with network access to fill the cache"
             ) from error
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)

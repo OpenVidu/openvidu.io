@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 
 #: The site's web fonts (overrides/main.html loads them from Google Fonts) and the file the
 #: browser downloads for each: the `latin` slice of the upright variable font, which covers every
-#: weight. The mkdocs privacy plugin caches these same URLs under `.cache/plugin/privacy/`.
+#: weight. MkDocs' privacy plugin caches these same URLs under `.cache/plugin/privacy/`.
 SITE_FONTS: dict[str, str] = {
     "Lexend": "https://fonts.gstatic.com/s/lexend/v26/wlpwgwvFAVdoq2_v-6QU.woff2",
     "Instrument Sans": (
