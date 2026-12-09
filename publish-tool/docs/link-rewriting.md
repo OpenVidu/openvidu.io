@@ -7,6 +7,7 @@ The final link conventions, for version `3.9`:
 | Versioned page → asset (raw HTML)    | `src="/assets/…"`  | `src="/3.9/assets/…"` (version-pinned)         |
 | Versioned page → asset (Markdown)    | `../../assets/…`   | _(left relative by mike; stays version-local)_ |
 | Versioned page → non-versioned page  | `../../pricing/`   | `/pricing/`                                    |
+| Any page → shared media (`/media/` in raw HTML, which Zensical makes relative) | `../../media/…` | `/media/…` (served once from the root) |
 | Versioned page → home                | `../..`            | `/`                                            |
 | Canonical / `og:url` on versioned page | `…/3.9/docs/…`   | `…/latest/docs/…`                              |
 | Non-versioned page → versioned page  | `../docs/`         | `/latest/docs/`                                |

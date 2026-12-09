@@ -17,6 +17,7 @@ def rewrite_versioned_file(text: str, *, version: str, layout: SiteLayout) -> st
     same guarantee.
     """
     text = _pin_asset_references(text, version=version, layout=layout)
+    text = absolutise_shared_media_links(text, layout=layout)
     text = _absolutise_non_versioned_links(text, layout=layout)
     text = _absolutise_root_file_links(text, layout=layout)
     text = _absolutise_home_links(text)
@@ -40,6 +41,24 @@ def _pin_asset_references(text: str, *, version: str, layout: SiteLayout) -> str
             text,
         )
     return text
+
+
+def absolutise_shared_media_links(text: str, *, layout: SiteLayout) -> str:
+    """`src="../../media/x.mp4"` -> `src="/media/x.mp4"`.
+
+    The shared media folder is served once from the site root (`merge-shared-media`). Pages write
+    `/media/…` in raw HTML, but Zensical turns every root-absolute raw-HTML link into a path
+    relative to the page, which inside a version folder climbs to `/X.Y/media/` — a folder the
+    publish removes. This undoes the climb, like the non-versioned pages below. Without a shared
+    media folder in the layout it changes nothing.
+    """
+    if layout.shared_media is None:
+        return text
+    return re.sub(
+        rf'\b(src|href)="(?:\./)?(?:\.\./)*{re.escape(layout.shared_media)}/',
+        rf'\1="/{layout.shared_media}/',
+        text,
+    )
 
 
 def _absolutise_non_versioned_links(text: str, *, layout: SiteLayout) -> str:

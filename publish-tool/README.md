@@ -181,7 +181,7 @@ The post-processing steps, in order. `--dry-run` prints exactly this list, and
 | Step                   | When   | What                                                                                                                  |
 | ---------------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
 | `remove-stray-site`    | always | Delete a `site/` folder at the root of the gh-pages tree, present only when the tree came from a checkout rather than a fresh worktree. Tolerant of its absence. |
-| `rewrite-versioned`    | always | Pin assets to the version, absolutise root links, point `canonical`/`og:url` at `/latest/`. Also each page's Markdown export, whose links need different patterns; for the version `latest` points at, the exports' links into it go to `/latest/` — see [docs/link-rewriting.md](docs/link-rewriting.md). |
+| `rewrite-versioned`    | always | Pin assets to the version, absolutise root links and `/media/` links, point `canonical`/`og:url` at `/latest/`. Also each page's Markdown export, whose links need different patterns; for the version `latest` points at, the exports' links into it go to `/latest/` — see [docs/link-rewriting.md](docs/link-rewriting.md). |
 | `rewrite-search-index` | always | Make every search location absolute.                                                                                  |
 | `publish-llms-txt`     | always | Keep the version's own `llms.txt`, pruned to the pages served under it and pinned to it; on a latest publish, also derive the root's full index from it, rewritten like a promoted export. |
 | `rewrite-non-versioned`| latest | Point versioned links at `/latest/`, strip the version from the promoted pages' own URLs, fix `404.html`, the feeds and the promoted pages' Markdown exports, where a Release post keeps its version pins. |
@@ -243,9 +243,11 @@ so the newest version is counted twice, and GitHub's limit for it is 1 GB. Up to
 version folder carried its own copy of every video; that is what took the artifact to 1.9 GB.
 
 From 3.10 on, videos live in `docs/media/` (`layout.shared_media`) and pages reference them as
-`/media/<path>`. Nothing rewrites those URLs: MkDocs' dev server serves `docs/media/` at
-`/media/`, and `merge-shared-media` moves the built folder to the root of the tree, so the same
-URL works in the local preview and in production. The folder is out of `assets/` because
+`/media/<path>`. The build and the dev server serve `docs/media/` at `/media/`, and
+`merge-shared-media` moves the built folder to the root of the tree, so the same URL works in the
+local preview and in production. Zensical writes the raw-HTML `/media/…` as a path relative to the
+page, which inside a version folder would climb to `/X.Y/media/`; `rewrite-versioned` and
+`rewrite-non-versioned` turn it back into `/media/…`. The folder is out of `assets/` because
 `promote-to-root` replaces the root `assets/` wholesale.
 
 Every version from 3.10 on shares one file per path, so a published file must never change. The
