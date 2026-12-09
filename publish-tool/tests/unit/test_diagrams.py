@@ -252,3 +252,26 @@ def test_a_file_without_site_fonts_is_unchanged(source):
 
     plain = svg('<rect width="1" height="1"/>')
     assert fix_svg(plain, source) == plain
+
+
+def test_the_fix_command_accepts_files_outside_the_checkout(tmp_path, source, monkeypatch):
+    """Another worktree's diagrams can be fixed with this checkout's tool."""
+    import subprocess
+
+    from typer.testing import CliRunner
+
+    import ovweb.diagram_fonts
+    from ovweb.cli import app
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    outside = tmp_path / "elsewhere" / "diagram.svg"
+    outside.parent.mkdir()
+    outside.write_text(svg(label("Media Node")), encoding="utf-8")
+    monkeypatch.setattr(ovweb.diagram_fonts, "site_font_source", lambda root: source)
+
+    result = CliRunner().invoke(app, ["--repo", str(repo), "diagrams", "fix", str(outside)])
+
+    assert result.exit_code == 0, result.output
+    assert problems(outside.read_text(encoding="utf-8")) == []
