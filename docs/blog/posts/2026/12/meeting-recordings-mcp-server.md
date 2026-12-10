@@ -205,6 +205,20 @@ Extrapolated to an hour of a four-person meeting, transcription takes about 38 m
 
 Claude Code is a cloud model, so the passages it reads travel to it. The app's "Ask AI" keeps everything local, with Qwen3 in Ollama.
 
+### Changing the model
+
+The three models are settings, not code. Each is one line in the `.env` file next to the compose file:
+
+```bash
+LLM_MODEL=qwen3:30b-a3b-instruct-2507-q4_K_M   # answers and decisions (default: qwen3:4b-instruct)
+EMBEDDING_MODEL=qwen3-embedding:0.6b           # semantic search
+WHISPER_MODEL=turbo                            # transcription (default: small)
+```
+
+Then run `docker compose up -d` again. Ollama pulls the new models before the app restarts. A new language model takes over "Ask AI" at once; run `extract --all` to rewrite the stored decisions with it. A new embedding model can't compare its vectors with the old ones, so run `reindex` once. A new Whisper model applies to the next meetings.
+
+Size the models to your hardware. Use an instruct (non-thinking) build: thinking models write their reasoning into the answer. The 30B model is a mixture of experts that uses only about 3B parameters per word, so on a CPU it should run at roughly the 4B's speed if you have about 19 GB of free RAM (we only measured it on the GPU). Dense models of 14B and up need a GPU to feel interactive.
+
 ## Risks and caveats
 
 An AI over all your meetings turns every conversation into long-lived, searchable evidence. Plan for that from day one. (This is not legal advice.)
