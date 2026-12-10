@@ -198,6 +198,7 @@ The post-processing steps, in order. `--dry-run` prints exactly this list, and
 | `pin-superseded-exports` | latest | Point every other version's Markdown exports back at their own version: the one that held `latest` linked them to `/latest/`, which now leads to this one. |
 | `sync-releases`        | always | Splice the newest release notes across versions, and copy their Markdown exports — see [docs/releases-splice.md](docs/releases-splice.md).              |
 | `merge-shared-media`   | always | Move the version's `media/` into the root's: add the files the root lacks, leave identical ones, and fail the publish — before moving anything — on a file whose bytes differ from the published one. See [Shared media](#shared-media). |
+| `fold-legacy-media`    | past   | For a version older than 3.10: the `dedupe-legacy-media` fold, so the rebuilt version's videos go back into `/media/legacy/`. Nothing to do from 3.10 on. See [Shared media](#shared-media). |
 | `commit`               | always | `git add --all` and commit — **locally**. The push happens afterwards, once the tree is known to be correct. |
 
 Everything before `commit` touches no git at all, which is what makes
@@ -270,8 +271,17 @@ Every video whose bytes appear more than once across the version folders older t
 (default `3.10`) moves to one copy at `/media/legacy/<first 16 hex of its SHA-256>/<file name>`,
 and the references to it in those folders' HTML pages, Markdown exports and search indexes are
 rewritten, keeping a full-domain reference full-domain. A video found only once stays where it is.
-It is idempotent. An `ovweb publish past` of one of those versions rebuilds the folder with its
-own copies again; running the command again folds them back into the existing store entries.
+It is idempotent.
+
+An `ovweb publish past` of one of those versions rebuilds the folder with its own copies again.
+The publish folds them back itself: its `fold-legacy-media` step runs the same fold over every
+pre-3.10 folder, which finds the existing store entries, so only the rebuilt version changes. It
+does nothing for a `latest` publish or a version from 3.10 on. If the tree was never deduplicated,
+the first such publish does the whole one-time fold.
+
+`ovweb verify` fails (`legacy-media`) on a video duplicated across the pre-3.10 folders, or
+duplicating a store entry, once `/media/legacy/` exists. A tree without the store (gh-pages before
+the one-time dedupe) is not checked, so the check can ship before the dedupe runs.
 
 ## Testing
 

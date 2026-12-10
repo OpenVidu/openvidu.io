@@ -111,6 +111,13 @@ POSTPROCESS_STEPS: tuple[tuple[str, str, str, str], ...] = (
         "publish",
     ),
     (
+        "fold-legacy-media",
+        "past",
+        "Fold the pre-3.10 videos into /media/legacy/",
+        "the dedupe-legacy-media fold, for a version older than 3.10: its rebuilt copies go back "
+        "into the store; nothing to do from 3.10 on",
+    ),
+    (
         "commit",
         "always",
         "Commit the gh-pages branch",

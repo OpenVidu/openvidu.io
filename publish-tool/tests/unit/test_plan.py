@@ -42,6 +42,7 @@ PAST_STEPS = [
     "sync-version-sitemap",
     "sync-releases",
     "merge-shared-media",
+    "fold-legacy-media",
     "commit",
 ]
 

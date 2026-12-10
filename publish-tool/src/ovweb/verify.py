@@ -20,6 +20,7 @@ from .discovery import (
     versions_in_tree,
 )
 from .expand import alias_entries, expand_alias, mirror_redirects, mirror_rule, scan_tree
+from .legacy_media import SHARED_MEDIA_SINCE, unfolded_copies
 from .pipeline.postprocess import LLMS_TXT, search_index_of
 from .redirects import (
     REDIRECT_MAX_BYTES,
@@ -73,7 +74,27 @@ def verify(tree: Path, *, config: SiteConfig) -> list[Finding]:
     findings += _check_unversioned_mirror(tree, config, latest)
     findings += _check_alias_folders(tree, config)
     findings += _check_redirect_targets_resolve(tree, config, published, latest)
+    findings += _check_legacy_media_folded(tree, config)
     return findings
+
+
+def _check_legacy_media_folded(tree: Path, config: SiteConfig) -> list[Finding]:
+    """No video is duplicated across the pre-3.10 version folders once the legacy store exists.
+
+    `publish past` folds a rebuilt pre-3.10 version back into `/media/legacy/`
+    (`fold-legacy-media`); a copy left behind means a fold was skipped. A tree without the store
+    was never deduplicated and is not checked: the one-time `ovweb dedupe-legacy-media` creates
+    it, and from then on this holds.
+    """
+    return [
+        Finding(
+            "legacy-media",
+            paths[0],
+            f"{len(paths)} unfolded cop{'y' if len(paths) == 1 else 'ies'} of a pre-"
+            f"{SHARED_MEDIA_SINCE} video ({', '.join(paths)}); run `ovweb dedupe-legacy-media`",
+        )
+        for paths in unfolded_copies(tree, layout=config.layout, below=SHARED_MEDIA_SINCE).values()
+    ]
 
 
 def _check_versions_json(tree: Path, published: list[str]) -> list[Finding]:

@@ -38,6 +38,7 @@ from ..expand import (
     version_redirects,
     wipe_owned,
 )
+from ..legacy_media import LEGACY, SHARED_MEDIA_SINCE, LegacyMediaError, dedupe_legacy_media
 from ..redirects import is_generated_redirect, render_redirect
 from ..releases import DestinationRegionError, check_releases_export, splice_releases
 from ..report import Reporter
@@ -65,10 +66,11 @@ from ..rewrite.markdown import (
     prune_version_llms,
 )
 from ..rewrite.markdown import SUFFIX as MARKDOWN
+from ..versions import parse
 
 #: Reserved inside the shared media folder for `ovweb dedupe-legacy-media`, which stores the
 #: pre-3.10 versions' duplicate videos there; a build shipping a folder of that name collides.
-LEGACY_MEDIA = "legacy"
+LEGACY_MEDIA = LEGACY
 
 SITEMAP = "sitemap.xml"
 #: Where the search index is: Zensical writes `search.json` at the build root, MkDocs (the past
@@ -204,6 +206,7 @@ def postprocess(
         _pin_superseded_exports(tree, version=version, config=config, report=report, result=result)
     _sync_releases(tree, version=version, config=config, report=report, result=result)
     _merge_shared_media(tree, version=version, config=config, report=report, result=result)
+    _fold_legacy_media(tree, version=version, config=config, report=report, result=result)
 
     return result
 
@@ -804,6 +807,38 @@ def _merge_shared_media(
 
     result.counts["merge-shared-media"] = added
     report.result("merge-shared-media", added=added, unchanged=unchanged)
+
+
+def _fold_legacy_media(
+    tree: Path, *, version: str, config: SiteConfig, report: Reporter, result: PostprocessResult
+) -> None:
+    """After a `past` rebuild of a pre-3.10 version, fold its videos into /media/legacy/.
+
+    The rebuilt folder carries its own copy of every video again, and each copy counts against the
+    1 GB Pages artifact. This is the `dedupe-legacy-media` fold over every pre-3.10 folder: it
+    finds the store entries already written, so only the rebuilt version changes, and a second
+    run changes nothing. A latest publish, or a version that serves its videos from the shared
+    folder, has nothing to fold.
+    """
+    if config.layout.shared_media is None or result.update_latest:
+        return
+    report.step("fold-legacy-media", "Fold the pre-3.10 videos into /media/legacy/")
+    if parse(version) >= parse(SHARED_MEDIA_SINCE):
+        result.counts["fold-legacy-media"] = 0
+        report.result("fold-legacy-media", skipped=f"{version} serves its videos from /media/")
+        return
+    try:
+        folded = dedupe_legacy_media(tree, layout=config.layout, below=SHARED_MEDIA_SINCE)
+    except LegacyMediaError as error:
+        raise PostprocessError(str(error)) from error
+    # Every copy that left the version folders: moved in as a new store entry, or deleted.
+    result.counts["fold-legacy-media"] = folded.stored + folded.copies_removed
+    report.result(
+        "fold-legacy-media",
+        copies_folded=folded.stored + folded.copies_removed,
+        new_store_entries=folded.stored,
+        references_rewritten=folded.references_rewritten,
+    )
 
 
 def _same_file(a: Path, b: Path) -> bool:

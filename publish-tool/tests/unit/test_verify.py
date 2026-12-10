@@ -570,3 +570,45 @@ def test_reports_content_inside_an_alias_folder(published, config):
 def test_an_alias_folder_whose_minor_is_absent_is_skipped(published, config):
     """The alias mirrors what the tree serves; a fixture tree serves one minor."""
     assert "version-alias" not in findings_by_check(published, config)
+
+
+# -- legacy media ------------------------------------------------------------------------
+
+
+def _legacy_copy(tree, version: str, data: bytes = b"demo") -> None:
+    path = tree / version / "assets" / "videos" / "demo.mp4"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+
+
+def test_an_unfolded_duplicate_fails_once_the_legacy_store_exists(published, config):
+    (published / "media" / "legacy").mkdir(parents=True)
+    _legacy_copy(published, "3.5")
+    _legacy_copy(published, "3.6")
+
+    assert findings_by_check(published, config)["legacy-media"] == ["3.5/assets/videos/demo.mp4"]
+
+
+def test_a_copy_of_a_store_entry_is_unfolded_too(published, config):
+    """A rebuilt version whose fold was skipped: its one copy duplicates a store entry."""
+    entry = published / "media" / "legacy" / "0123456789abcdef" / "demo.mp4"
+    entry.parent.mkdir(parents=True)
+    entry.write_bytes(b"demo")
+    _legacy_copy(published, "3.6")
+
+    assert "legacy-media" in findings_by_check(published, config)
+
+
+def test_a_tree_never_deduplicated_is_not_checked(published, config):
+    """Today's gh-pages: every pre-3.10 folder still has its own copies and no store exists."""
+    _legacy_copy(published, "3.5")
+    _legacy_copy(published, "3.6")
+
+    assert "legacy-media" not in findings_by_check(published, config)
+
+
+def test_unique_videos_and_newer_versions_pass(published, config):
+    (published / "media" / "legacy").mkdir(parents=True)
+    _legacy_copy(published, "3.6", b"only here")
+
+    assert "legacy-media" not in findings_by_check(published, config)

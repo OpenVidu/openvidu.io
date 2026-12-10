@@ -8,10 +8,11 @@ to a single copy at `/media/legacy/<first 16 hex of its SHA-256>/<file name>`, a
 to one of the copies in the version's HTML pages, Markdown exports and search index is rewritten
 to it. Nothing is rebuilt, and the `X.Y` branches are not involved.
 
-It is not a publish step. Run it on a gh-pages worktree and commit the result by hand. It is
-idempotent: a second run finds no duplicates left. A later `ovweb publish past` of one of these
-versions rebuilds the folder with its own copies again, and running this again folds them back
-into the entries already in the store.
+Run it once by hand on a gh-pages worktree and commit the result. It is idempotent: a second run
+finds no duplicates left. A later `ovweb publish past` of one of these versions rebuilds the folder
+with its own copies again; the publish runs the same fold as its `fold-legacy-media` step, which
+puts them back into the entries already in the store. `ovweb verify` fails on a copy left unfolded
+once the store exists (:func:`unfolded_copies`).
 """
 
 from __future__ import annotations
@@ -36,6 +37,10 @@ LEGACY = "legacy"
 DIGEST_LENGTH = 16
 
 VIDEO_SUFFIXES = (".mp4", ".webm")
+
+#: The first version that serves its videos from the shared media folder. The fold covers the
+#: version folders older than this one.
+SHARED_MEDIA_SINCE = "3.10"
 
 #: The files whose references are rewritten: HTML pages, Markdown exports, the search index.
 TEXT_SUFFIXES = (".html", ".md", ".json")
@@ -156,6 +161,31 @@ def dedupe_legacy_media(
         for version in result.versions:
             _prune_empty_dirs(tree / version)
     return result
+
+
+def unfolded_copies(tree: Path, *, layout: SiteLayout, below: str) -> dict[str, list[str]]:
+    """The video copies a fold would move, by SHA-256: what a missed fold leaves behind.
+
+    Empty until the store exists: a tree that was never deduplicated is not checked, since every
+    pre-3.10 publish carries its duplicates. Once it exists, any video duplicated across the
+    version folders older than `below`, or with the bytes of a store entry, is unfolded.
+    """
+    if layout.shared_media is None:
+        return {}
+    store = tree / layout.shared_media / LEGACY
+    if not store.is_dir():
+        return {}
+    copies: dict[str, list[str]] = defaultdict(list)
+    for version in legacy_versions(tree, below=below):
+        for path in _walk_files(tree / version):
+            if path.suffix.lower() in VIDEO_SUFFIXES:
+                copies[_sha256(path)].append(path.relative_to(tree).as_posix())
+    existing = _store_entries(store, tree=tree)
+    return {
+        digest: sorted(paths)
+        for digest, paths in copies.items()
+        if len(paths) > 1 or digest in existing
+    }
 
 
 def resolve_reference(url: str, *, here: str, base_url: str) -> str | None:

@@ -34,7 +34,7 @@ from .expand import (
 )
 from .finish import FinishError, finish
 from .gitrepo import Git, GitError, open_repository
-from .legacy_media import LegacyMediaError, dedupe_legacy_media
+from .legacy_media import SHARED_MEDIA_SINCE, LegacyMediaError, dedupe_legacy_media
 from .lint import ERROR, WARN, run_lint
 from .lint.removed import check_removed_pages
 from .lint.site import check_site
@@ -689,13 +689,14 @@ def dedupe_legacy_media_command(
     ],
     below: Annotated[
         str, typer.Option("--below", help="Dedupe the versions older than this one.")
-    ] = "3.10",
+    ] = SHARED_MEDIA_SINCE,
 ) -> None:
     """Fold the videos duplicated across the pre-3.10 versions into /media/legacy/, once.
 
-    Not a publish step: it rewrites already published pages in place and touches no git. Run it
-    on a gh-pages worktree, check the result with `ovweb verify --tree`, and commit it by hand.
-    Running it again changes nothing, unless a version was re-published since.
+    It rewrites already published pages in place and touches no git. Run it on a gh-pages
+    worktree, check the result with `ovweb verify --tree`, and commit it by hand. Running it again
+    changes nothing. A `publish past` of a pre-3.10 version runs the same fold itself
+    (`fold-legacy-media`).
     """
     ctx: Context = context.obj
     validate_minor(below)

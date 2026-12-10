@@ -81,6 +81,13 @@ no URL a redirect stub serves, the unversioned mirror and every alias folder are
 their rules generate, no generated redirect points at a page that does not exist or at another
 redirect, and `versions.json` agrees with the folders on disk.
 
+The `legacy-media` check holds once `/media/legacy/` exists: no video is duplicated byte for byte
+across the pre-3.10 version folders, and none duplicates a store entry. `publish past` folds a
+rebuilt pre-3.10 version back into the store (`fold-legacy-media`), so a copy left behind means a
+fold was skipped, and costs the Pages artifact its size again. A tree without the store, which is
+gh-pages until the one-time `ovweb dedupe-legacy-media` runs, is not checked: every pre-3.10 folder
+there still has its own copies, and failing on them would fail every publish until the dedupe.
+
 The `root-page-unversioned-link` check guards the one rewrite whose failure is invisible: a raw-HTML
 `href="/docs/…"` left unrewritten still answers, because the unversioned mirror redirects it, so no
 link checker ever reports it. What it costs is a redirect on every click and a link whose ranking

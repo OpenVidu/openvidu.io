@@ -7,6 +7,7 @@ the difference between publishing the newest version and re-publishing an older 
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import posixpath
 import re
@@ -14,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from ovweb import fsops
+from ovweb.legacy_media import unfolded_copies
 from ovweb.pipeline.postprocess import PostprocessError, postprocess
 from ovweb.plan import build_plan
 from ovweb.redirects import RedirectError, is_generated_redirect, resolve_file_redirects
@@ -1050,3 +1053,101 @@ def test_a_version_without_shared_media_is_left_alone(latest_tree, config, repor
 
     assert result.counts["merge-shared-media"] == 0
     assert not (latest_tree / "media").exists()
+
+
+# -- fold-legacy-media (a `past` publish of a pre-3.10 version) ---------------------------
+
+DEMO = b"the demo video"
+DEMO_STORE = "media/legacy/" + hashlib.sha256(DEMO).hexdigest()[:16] + "/demo.mp4"
+
+
+def _add_legacy_video(tree: Path, version: str) -> None:
+    """A video and the page showing it, as a pre-3.10 branch builds them (raw HTML, unpinned)."""
+    video = tree / version / "assets" / "videos" / "demo.mp4"
+    video.parent.mkdir(parents=True, exist_ok=True)
+    video.write_bytes(DEMO)
+    page = tree / version / "docs" / "demo" / "index.html"
+    page.parent.mkdir(parents=True, exist_ok=True)
+    page.write_text('<video src="/assets/videos/demo.mp4#only-dark"></video>', encoding="utf-8")
+
+
+def _video_src(tree: Path, version: str) -> str:
+    html = (tree / version / "docs" / "demo" / "index.html").read_text(encoding="utf-8")
+    return re.search(r'src="([^"#]+)', html).group(1)
+
+
+@pytest.fixture
+def legacy_tree(modern_past_tree):
+    """3.9 (latest) and 3.7, plus a 3.6 published earlier: all three ship the same video."""
+    _add_legacy_video(modern_past_tree, "3.6")
+    (modern_past_tree / "3.6" / "docs" / "demo" / "index.html").write_text(
+        '<video src="/3.6/assets/videos/demo.mp4"></video>', encoding="utf-8"
+    )
+    _add_legacy_video(modern_past_tree, PAST_VERSION)
+    return modern_past_tree
+
+
+def _publish_past(tree: Path, config, report, version: str = PAST_VERSION):
+    return postprocess(tree, config=config, version=version, update_latest=False, report=report)
+
+
+def test_a_past_publish_folds_the_pre_3_10_videos_into_the_legacy_store(
+    legacy_tree, config, report
+):
+    result = _publish_past(legacy_tree, config, report)
+
+    assert (legacy_tree / DEMO_STORE).read_bytes() == DEMO
+    assert result.counts["fold-legacy-media"] == 2
+    for version in ("3.6", PAST_VERSION):
+        assert not (legacy_tree / version / "assets" / "videos" / "demo.mp4").exists()
+        src = _video_src(legacy_tree, version)
+        assert src == "/" + DEMO_STORE
+        assert (legacy_tree / src.lstrip("/")).is_file()
+
+
+def test_a_second_past_publish_folds_back_into_the_same_entry(legacy_tree, layout, config, report):
+    """The rebuild ships its own copy again; the fold puts it back and nothing else changes."""
+    _publish_past(legacy_tree, config, report)
+    store = sorted(p.relative_to(legacy_tree) for p in (legacy_tree / "media").rglob("*"))
+    other = (legacy_tree / "3.6" / "docs" / "demo" / "index.html").read_text(encoding="utf-8")
+
+    fsops.remove(legacy_tree / PAST_VERSION)
+    build_tree(legacy_tree, layout, version=PAST_VERSION, config=config)
+    _add_legacy_video(legacy_tree, PAST_VERSION)
+    result = _publish_past(legacy_tree, config, report)
+
+    assert result.counts["fold-legacy-media"] == 1
+    assert sorted(p.relative_to(legacy_tree) for p in (legacy_tree / "media").rglob("*")) == store
+    assert (legacy_tree / "3.6" / "docs" / "demo" / "index.html").read_text(
+        encoding="utf-8"
+    ) == other
+    assert _video_src(legacy_tree, PAST_VERSION) == "/" + DEMO_STORE
+    assert unfolded_copies(legacy_tree, layout=layout, below="3.10") == {}
+
+
+def test_a_latest_publish_folds_nothing(tmp_path, layout, config, report):
+    build_tree(tmp_path, layout, version=VERSION, config=config)
+    for version in ("3.5", "3.6"):
+        _add_legacy_video(tmp_path, version)
+
+    result = postprocess(
+        tmp_path, config=config, version=VERSION, update_latest=True, report=report
+    )
+
+    assert "fold-legacy-media" not in result.counts
+    assert not (tmp_path / "media" / "legacy").exists()
+    assert (tmp_path / "3.5" / "assets" / "videos" / "demo.mp4").is_file()
+
+
+def test_a_past_publish_from_3_10_on_folds_nothing(tmp_path, layout, config, report):
+    build_tree(tmp_path, layout, version="3.11", config=config)
+    build_tree(tmp_path, layout, version="3.10", config=config)
+    (tmp_path / "latest").symlink_to("3.11")
+    for version in ("3.5", "3.6"):
+        _add_legacy_video(tmp_path, version)
+
+    result = _publish_past(tmp_path, config, report, version="3.10")
+
+    assert result.counts["fold-legacy-media"] == 0
+    assert not (tmp_path / "media" / "legacy").exists()
+    assert (tmp_path / "3.5" / "assets" / "videos" / "demo.mp4").is_file()
