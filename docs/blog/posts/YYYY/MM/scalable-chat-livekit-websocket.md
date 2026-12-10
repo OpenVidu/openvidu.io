@@ -60,7 +60,7 @@ Until now, the chat messages were only stored in the browser's memory and not pe
 
 All three rely on LiveKit for live delivery. What sets them apart is how each server receives its copy of a message, persists it, and acknowledges it back to the sender.
 
-<a class="glightbox" href="/assets/videos/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategies.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategies.mp4" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategies.mp4" data-type="video"><video class="round-corners lazy-video" src="/media/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategies.mp4" preload="none" muted playsinline loop></video></a>
 
 Before measuring anything, this is what we expected from each one on paper:
 
@@ -93,7 +93,7 @@ The cost is not the write but the check: a request carries no state, so each one
 
 This strategy makes the backend one more participant of the meeting. The chat already travels through LiveKit's data channels, which receive each message once and forward it to every destination the sender names. We measured it because it lets the backend receive each message over the same transport the participants use and persist it, with no extra connection from the browser and with LiveKit's permissions applied to the copy too.
 
-<a class="glightbox" href="/assets/videos/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-hidden-participant.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-hidden-participant.mp4" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-hidden-participant.mp4" data-type="video"><video class="round-corners lazy-video" src="/media/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-hidden-participant.mp4" preload="none" muted playsinline loop></video></a>
 
 In a meeting that saves its chat, one Meet replica joins the LiveKit room as an extra participant, using LiveKit's Node SDK ([`@livekit/rtc-node` :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/livekit/node-sdks){:target="_blank"}). Nobody in the meeting sees it, and it only listens. Each browser includes it among the recipients of its chat messages, so LiveKit hands it a copy of each one. Meet stores that copy in MongoDB and confirms it to the sender.
 
@@ -138,7 +138,7 @@ Each saved meeting is also a WebRTC connection from the Meet server to the media
 
 Live delivery stays exactly as it was. The browser sends the server its copy over a connection of its own. Each browser sends a copy of every message it writes, `{ messageId, text }`, over Meet's realtime WebSocket to one replica. That replica stores it and answers with the message id on the same socket. Nothing else happens per message:
 
-<a class="glightbox" href="/assets/videos/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-websocket.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-websocket.mp4" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-websocket.mp4" data-type="video"><video class="round-corners lazy-video" src="/media/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-websocket.mp4" preload="none" muted playsinline loop></video></a>
 
 
 - **Checked on connection.** The replica validates the participant's token, permissions, LiveKit presence and meeting settings once when the socket opens. Messages only require a database write.
@@ -150,7 +150,7 @@ There is no Redis on the path of a message and no room affinity: any replica sto
 
 When a replica dies there is nothing to take over: its sockets close, the browsers reconnect through the load balancer to another replica in about a second, and resend what was not confirmed.
 
-<a class="glightbox" href="/assets/videos/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-failover.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-failover.mp4" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-failover.mp4" data-type="video"><video class="round-corners lazy-video" src="/media/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-failover.mp4" preload="none" muted playsinline loop></video></a>
 
 
 **TODO: REVISAR**
