@@ -30,10 +30,6 @@ OpenVidu PRO follows a simple pricing model based on the size of your deployment
 !!! info
     Different OpenVidu [deployment types](#deployment-types) support different editions.
 
-## Chat saving { #chat-saving }
-
-To [save the chat](../features/meetings/configuration.md#chat-saving) of a room, the OpenVidu Meet server joins each meeting like a participant that receives no media. In every deployment type, the server needs **WebRTC reach to the media nodes**, the way a browser does. When it has none, meetings and their live chat work, but no message is saved and the server logs an error naming the room.
-
 ## Deployment types
 
 OpenVidu Meet offers **user-friendly installers** that facilitate quick **on-premises deployments**, so you can self-host your real-time solution in your own infrastructure or any cloud provider.

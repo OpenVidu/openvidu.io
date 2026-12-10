@@ -63,7 +63,7 @@ Rooms created from the application or through the REST API save their chat by de
 
 Messages of anonymous participants are saved too and, in every room, other participants see them labelled **Anonymous** next to the name. The messages stay on the server until the [room is deleted](../rooms/management.md#delete-rooms), even when saving is later turned off, and removing a member from the room does not remove their messages: they stay in the history, with the name the member had and the label **Former member**. Rooms with [end-to-end encryption](e2e-encryption.md) never save their chat.
 
-Via the REST API they are the `config.chat.persist` and `config.chat.history` properties of the room configuration (`none`, `current_meeting` and `all_meetings`). Saving the chat requires the OpenVidu Meet server to reach the media nodes over WebRTC, see the [deployment overview](../../deployment/overview.md#chat-saving).
+Via the REST API they are the `config.chat.persist` and `config.chat.history` properties of the room configuration (`none`, `current_meeting` and `all_meetings`).
 
 ## Chat and your application { #chat-integration }
 
