@@ -32,7 +32,7 @@ authors:
 
 <!-- more -->
 
-We'll cover what the cloud tools do well and where they break, why a media server you control fixes their hardest problem (*who said this?*), and a working MVP: per-participant recordings, local transcription, a searchable store and a read-only MCP server with per-meeting permissions. It's a **build pattern on OpenVidu Platform**, not an OpenVidu feature, and every piece is open source.
+We'll cover what the cloud tools do well and where they break, why a media server you control fixes their hardest problem (*who said this?*), and a working MVP: per-participant recordings, local transcription, a searchable store, a read-only MCP server with per-meeting permissions, and a small video call app where you search past meetings and jump to the exact moment in the recording. We measured it on a laptop CPU and on a GPU. It's a **build pattern on OpenVidu Platform**, not an OpenVidu feature, and every piece is open source.
 
 ## Why ask your meetings questions?
 
@@ -43,7 +43,7 @@ Meetings are where decisions happen, and they're also where decisions get lost. 
 - *"Explain the reasoning behind that decision."*
 - *"What did we say about the API across the last meetings?"*
 
-**MCP** (Model Context Protocol) is what makes this practical. It's the standard way to give Claude, ChatGPT, Cursor or your own agent a set of tools. A meeting MCP server exposes tools like "search transcripts" and "get transcript", and the assistant does the reasoning. You don't build a chatbot. You build a small, safe data server, and any MCP client can use it.
+**MCP** (Model Context Protocol) is what makes this practical: it's the standard way to give Claude, ChatGPT, Cursor or your own agent a set of tools. A meeting MCP server exposes tools like "search transcripts", and the assistant does the reasoning. You build a small, safe data server, and any MCP client can use it.
 
 ## What cloud notetakers offer, and where they fall short
 
@@ -76,26 +76,29 @@ Here is the whole pipeline. Every component is free for commercial use and runs 
 
 | Stage | Component | Licence |
 |---|---|---|
-| Rooms and per-track recording | OpenVidu Platform COMMUNITY (server, Egress, MinIO) | Apache-2.0 |
-| Speech-to-text with word timestamps | faster-whisper `small`, Silero VAD | MIT |
+| Rooms, per-track and grid recording | OpenVidu Platform COMMUNITY (server, Egress, MinIO) | Apache-2.0 |
+| Speech-to-text with word timestamps | Whisper `small` (faster-whisper on CPU, PyTorch on GPU) | MIT |
 | Storage and keyword search | SQLite with FTS5 | Public domain |
 | Semantic search | Qwen3-Embedding-0.6B in Ollama | Apache-2.0 |
-| Decisions and action items (optional) | Qwen3 4B in Ollama | Apache-2.0 / MIT |
+| Decisions, action items, answers | Qwen3 4B Instruct in Ollama | Apache-2.0 / MIT |
 | Tools for assistants | MCP Python SDK | MIT |
+| Video call app | LiveKit browser SDK, Starlette | Apache-2.0 / BSD |
 
 The flow:
 
-1. A room is created with **Auto Egress of individual tracks**. Each participant's microphone lands in object storage as `…/{room}/{room_id}/{publisher_identity}/{track_id}.ogg`.
-2. When the meeting ends, an **ingest** job lists the finished recordings through the Egress API, transcribes each file locally, shifts its timestamps onto the shared meeting timeline, and stores speaker-attributed segments.
+1. A room is created with **Auto Egress**: each participant's microphone lands in object storage as `…/{room}/{room_id}/{publisher_identity}/{track_id}.ogg`, and a grid video of the whole room as `composite.mp4`.
+2. When the meeting ends, OpenVidu's `room_finished` webhook triggers an **ingest** job. It lists the finished recordings through the Egress API, transcribes each file locally, shifts its timestamps onto the shared meeting timeline, and stores speaker-attributed segments.
 3. Segments are indexed twice, by **keywords** (BM25) and by **meaning** (embeddings), and searches merge both.
 4. Optionally, a **local LLM extracts decisions and action items**, each pointing at the transcript lines that support it. They're stored, so "what was decided?" is a lookup you can audit, not a new generation every time someone asks.
-5. A **read-only MCP server** exposes five tools: `list_meetings`, `search_transcripts`, `get_transcript`, `get_meeting_summary` and `who_said`.
+5. A **read-only MCP server** exposes five tools (`list_meetings`, `search_transcripts`, `get_transcript`, `get_meeting_summary`, `who_said`), and the **video call app** offers the same search from inside a call.
+
+![How a call becomes searchable: 1 join a call, 2 the room records each participant's audio and a grid video, 3 a webhook fires when it ends, 4 each track is transcribed, 5 indexed and summarized, 6 searched from any call or over MCP, 7 a result opens the recording paused at that second](/assets/images/blog/2026/12/meeting-recordings-mcp-server/how-a-call-becomes-searchable.svg){ .round-corners loading=lazy }
 
 We picked recordings over a live transcription agent on purpose. Nothing runs inside the meeting, Whisper can take its time after the call, and you can re-transcribe later with a better model. If you'd rather transcribe live, a [custom agent](/docs/ai/custom-agents.md) subscribed to each participant's track gives you the same per-speaker attribution.
 
 ## Building it on OpenVidu Platform
 
-The MVP is a small Python project. <!-- TODO: link repo when public --> (The repository is private for now; we'll link it here once it's public.) A single `docker compose up` starts everything: OpenVidu 3.10 COMMUNITY (a trimmed copy of the [local deployment](/docs/self-hosting/local.md)), Ollama with both Qwen3 models, and the app with the MCP server. We tested it end to end on a laptop CPU, no GPU.
+The MVP is a small Python project. <!-- TODO: link repo when public --> (The repository is private for now; we'll link it here once it's public.) A single `docker compose up` starts everything: OpenVidu 3.10 COMMUNITY (a trimmed copy of the [local deployment](/docs/self-hosting/local.md)), Ollama with both Qwen3 models, the video call app and the MCP server. A second compose file moves Whisper and Ollama to an NVIDIA GPU.
 
 ### 1. Record one file per participant
 
@@ -107,14 +110,19 @@ from livekit import api
 async with api.LiveKitAPI(OPENVIDU_URL, API_KEY, API_SECRET) as lk:
     await lk.room.create_room(api.CreateRoomRequest(
         name="atlas-planning",
-        egress=api.RoomEgress(tracks=api.AutoTrackEgress(
+        egress=api.RoomEgress(
             # one file per track; the publisher's identity is in the path
-            filepath="meeting-memory/{room_name}/{room_id}/{publisher_identity}/{track_id}",
-        )),
+            tracks=api.AutoTrackEgress(
+                filepath="meeting-memory/{room_name}/{room_id}/{publisher_identity}/{track_id}"),
+            # plus a grid video of the whole room, to replay any moment
+            room=api.RoomCompositeEgressRequest(layout="grid", file_outputs=[api.EncodedFileOutput(
+                file_type=api.EncodedFileType.MP4,
+                filepath="meeting-memory/{room_name}/{room_id}/composite.mp4")]),
+        ),
     ))
 ```
 
-To test without real people, the MVP scripts three short meetings of a fictional team. It synthesizes each line with a local voice model, renders one audio file per participant (their lines, silence elsewhere), and joins one bot participant per speaker to publish it. The third meeting includes an external guest who speaks a prompt injection. More on that below.
+To test without real people, the MVP scripts three short meetings of a fictional team. It synthesizes each line with a local voice model and joins one bot participant per speaker, with a name tile as its camera. The third meeting includes an external guest who speaks a prompt injection. More on that below.
 
 ### 2. Transcribe each track
 
@@ -141,6 +149,14 @@ One lesson from running it: with voice-activity detection on, Whisper sometimes 
 Each tool checks **who is calling** and only searches the meetings that person attended, plus explicit grants. It works like a recording shared with the members of a room. Over stdio the caller comes from the environment; over HTTP from a bearer token. Asking for a meeting you can't access gets the same answer as asking for one that doesn't exist, so nothing leaks.
 
 Transcript text always comes back as **quoted data with provenance**. Every line is wrapped in a `<quote>` element with the speaker, display name, timestamps and an `external` flag for guests from other organizations. Brackets in spoken text are neutralized so nobody can fake a speaker label.
+
+### 4. Search from inside a call, and jump to the moment
+
+The MCP server is for assistants. People get a small video call app built on the same store. You join a room in the browser, and a side panel lets you search the meetings you took part in, or ask a question that a local LLM answers with numbered citations. Click any result and the room's grid recording opens **paused at that second**, ready to play the conversation from there.
+
+![The video call app: a call on the left; on the right, a search for "Who proposed moving the launch to March?" with the recording paused where Bob says it](/assets/images/blog/2026/12/meeting-recordings-mcp-server/app.png){ .round-corners loading=lazy }
+
+Getting "that second" right took one more trick. Egress starts the grid recording about a second later than its timestamps say, so a naive offset shows the previous speaker. Ingest cross-correlates the grid video's audio with the participants' own tracks to find where meeting time zero falls. We checked it frame by frame against each speaker's tile: the two agree within 0.15 seconds.
 
 ## Asking the questions
 
@@ -174,9 +190,20 @@ And the guest's prompt injection reaches the assistant like this:
 
 It's quoted, attributed to an external participant, and returned by a server that can't do anything but read. Claude didn't act on it, and flagged it in its answer as untrusted input. Transcription isn't perfect either: in the same meeting, Whisper turned "Erin's team" into "Karen's team". Names are where transcripts break, with cloud tools too.
 
-### Keeping it fully local
+## CPU or GPU?
 
-Claude Code is a cloud model, so transcript passages travel to it when it calls the tools. If nothing may leave your network, the MVP includes a small client that answers with Qwen3 running in Ollama. It works and gets the facts right, but be realistic: on a laptop CPU each answer took three to six minutes, and a 4B model gives thinner answers than a frontier model (it left out the reasons behind the March move, for example). A bigger local model on a GPU closes much of that gap.
+**It runs on CPU only.** The call itself needs no GPU at all: on the laptop, recording a three-person room cost about one CPU core (the grid video), and the per-track audio is almost free. A GPU makes the AI parts much faster. We ran the same four meetings (6.5 minutes of meeting time) through every stage on a laptop and on an ASUS Ascent GX10 (NVIDIA GB10):
+
+| Stage | Laptop, CPU | GX10, CPU only | GX10, GPU |
+|---|---|---|---|
+| Transcription, all tracks | 246 s | 35 s | 16 s |
+| Search (median) | 248 ms | 106 ms | 14 ms |
+| Decision extraction, 4 meetings | 326 s | 76 s | 36 s |
+| "Ask AI" answer (Qwen3 4B) | 66–105 s | 16–23 s | 2–3 s |
+
+Extrapolated to an hour of a four-person meeting, transcription takes about 38 minutes on the laptop and 2.5 on the GPU. Search is instant everywhere. The GPU also buys quality: a 30B mixture-of-experts model (Qwen3 30B-A3B) answered in under 2.5 seconds, faster than the 4B one, and with fuller, better-attributed answers.
+
+Note that Claude Code is a cloud model, so transcript passages travel to it when it calls the tools. The app's "Ask AI" and a small included client keep everything local, with Qwen3 in Ollama.
 
 ## Risks and caveats
 
@@ -187,10 +214,10 @@ An AI over all your meetings turns every conversation into long-lived, searchabl
 - **Erasure and retention.** Transcripts are subject to access and deletion requests, so deletion must reach the index and the stored summaries. The MVP has a `forget` command that does that. Delete the audio too.
 - **Discovery.** AI meeting transcripts are discoverable records, and litigation holds must cover them ([Perkins Coie :fontawesome-solid-external-link:{.external-link-icon}](https://perkinscoie.com/insights/update/rise-popularity-ai-transcription-services-brings-litigation-and-disclosure-risks){:target="_blank"}). Self-hosting keeps them inside your own records management, but it doesn't make them disappear.
 - **Prompt injection.** Once transcribed, speech becomes model input ([Schneier :fontawesome-solid-external-link:{.external-link-icon}](https://www.schneier.com/essays/archives/2025/10/manipulating-the-meeting-notetaker-the-rise-of-ai-summarization-optimization.html){:target="_blank"}). Keep the transcript server read-only, keep tools that send email or write files in separate servers, and require human approval for actions.
-- **Quality.** ASR misspells names, and a small local LLM mixes up who proposed what. Across our two runs, the stored proposer was wrong in one or two of four decisions, and the model added a detail nobody said. Treat summaries as an index into the quotes, never as the record.
+- **Quality.** ASR misspells names, and a small local LLM mixes up who proposed what: across our runs, it credited the person who made the final call instead of the one who proposed it in one or two decisions out of four or seven, and once added a detail nobody said. Treat summaries as an index into the quotes, never as the record.
 
 ## Conclusion
 
-Asking your meetings questions is one of the most useful things AI does with video calls, and you don't have to hand your conversations to a notetaker to get it. If you control the media server, the hardest part, knowing **who said what**, comes for free: record one track per participant and the identity travels with the audio. The rest is free, local software: Whisper, an embedding model, SQLite and a small, read-only MCP server that checks permissions on every call.
+Asking your meetings questions is one of the most useful things AI does with video calls, and you don't have to hand your conversations to a notetaker to get it. If you control the media server, the hardest part, knowing **who said what**, comes for free: record one track per participant and the identity travels with the audio. The rest is free, local software: Whisper, an embedding model, SQLite, a read-only MCP server that checks permissions on every call, and a call app that takes you back to the moment something was said.
 
-OpenVidu Platform gives you the rooms, the access tokens and the per-track recordings to build it on your own infrastructure. **[Start with the OpenVidu Platform documentation](/docs/index.md)** and set up a local deployment in minutes.
+OpenVidu Platform gives you the rooms, the access tokens and the recordings to build it on your own infrastructure, on a CPU or a GPU. **[Start with the OpenVidu Platform documentation](/docs/index.md)** and set up a local deployment in minutes.
