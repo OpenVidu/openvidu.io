@@ -11,8 +11,8 @@ page_features:
 
 Recordings are started from the meeting view by a participant with the `recordingControl` permission (see [Predefined roles](../rooms/access.md#predefined-roles)). The room must have recording [enabled in its configuration](configuration.md#enabling-recordings). A room can also be configured to start recording **automatically** when a participant joins: see [Recording trigger](configuration.md#recording-trigger).
 
-<a class="glightbox" href="/assets/videos/meet/recordings/management/start-recording-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/recordings/management/start-recording-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/meet/recordings/management/start-recording-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/recordings/management/start-recording-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/recordings/management/start-recording-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/recordings/management/start-recording-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/recordings/management/start-recording-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/recordings/management/start-recording-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 Every participant is notified when the recording starts and when it stops, and while it is active a **REC** indicator with the elapsed time is shown in the status rail above the meeting layout. The **Activities** panel shows the state of the recording and holds its controls.
 
@@ -70,8 +70,8 @@ When you create a shareable link for a recording, you choose **who can access it
 
 A link offers the download only when the person who created it holds the download permission. A link created without it plays the recording but does not offer to download it.
 
-<a class="glightbox" href="/assets/videos/meet/recordings/management/share-recording-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/assets/videos/meet/recordings/management/share-recording-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
-<a class="glightbox" href="/assets/videos/meet/recordings/management/share-recording-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/assets/videos/meet/recordings/management/share-recording-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/recordings/management/share-recording-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/recordings/management/share-recording-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/media/meet/recordings/management/share-recording-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/recordings/management/share-recording-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
 
 ## REST API reference { #rest-api-reference }
 

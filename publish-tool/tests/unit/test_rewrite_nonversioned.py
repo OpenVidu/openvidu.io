@@ -180,3 +180,10 @@ def test_feed_leaves_third_party_urls_carrying_the_segment_alone(layout):
     assert rewrite_feed(text, version=VERSION, layout=layout) == (
         f"<link>https://openvidu.io/blog/p/</link><p>See {THIRD_PARTY}</p>"
     )
+
+
+def test_root_pages_link_shared_media_from_the_root(layout):
+    text = '<video src="../../../../media/blog/2026/11/x/go-live-dark.mp4#only-dark">'
+    assert rewrite_non_versioned_file(text, version=VERSION, layout=layout) == (
+        '<video src="/media/blog/2026/11/x/go-live-dark.mp4#only-dark">'
+    )

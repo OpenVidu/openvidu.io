@@ -23,7 +23,12 @@ from .nonversioned import (
     rewrite_feed,
     rewrite_non_versioned_file,
 )
-from .search_index import promote_search_index, rewrite_search_index
+from .search_index import (
+    promote_search_index,
+    promote_search_index_relative,
+    rewrite_search_index,
+    rewrite_search_index_relative,
+)
 from .sitemap import promote_root_sitemap, prune_version_sitemap, sync_version_sitemap
 from .versioned import rewrite_versioned_file
 
@@ -31,6 +36,7 @@ __all__ = [
     "RewriteError",
     "promote_root_sitemap",
     "promote_search_index",
+    "promote_search_index_relative",
     "prune_version_sitemap",
     "repair_export_links",
     "rewrite_404",
@@ -38,6 +44,7 @@ __all__ = [
     "rewrite_non_versioned_file",
     "rewrite_promoted_markdown",
     "rewrite_search_index",
+    "rewrite_search_index_relative",
     "rewrite_versioned_file",
     "rewrite_versioned_markdown",
     "sync_version_sitemap",

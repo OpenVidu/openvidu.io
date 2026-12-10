@@ -39,3 +39,38 @@ def promote_search_index(text: str, *, version: str, layout: SiteLayout) -> str:
     for page in layout.versioned_pages:
         text = text.replace(f'"location":"/{version}/{page}/', f'"location":"/latest/{page}/')
     return text
+
+
+# -- Zensical's index ---------------------------------------------------------------------------
+#
+# Zensical writes `search.json` and its theme resolves every hit as
+# `new URL("./" + location, base)`, so a location must stay *relative to the folder the index is
+# served from*: an absolute `/3.9/docs/…` becomes `/latest//3.9/docs/…`. A version's index answers
+# at `/X.Y/search.json` and, through the `latest` symlink, at `/latest/search.json` — both one
+# folder below the root — so a page served from the root is one `../` away from either.
+
+
+def rewrite_search_index_relative(text: str, *, version: str, layout: SiteLayout) -> str:
+    """Point a version's own index at the pages that are served from the root.
+
+    Versioned hits (`docs/…`) already resolve inside the version folder. The home page and the
+    non-versioned pages are moved to the site root, one folder up.
+    """
+    del version  # the index never names its own version; the folder it is served from does
+    for page in layout.non_versioned_pages:
+        text = text.replace(f'"location":"{page}/', f'"location":"../{page}/')
+    text = text.replace('"location":"#', '"location":"../#')  # anchors on the home page
+    return text.replace('"location":""', '"location":"../"')
+
+
+def promote_search_index_relative(text: str, *, version: str, layout: SiteLayout) -> str:
+    """The root copy of :func:`rewrite_search_index_relative`'s index.
+
+    Served from `/`: the root pages lose their `../`, and versioned hits go to `/latest/`, like
+    every other root-to-versioned reference.
+    """
+    del version
+    text = text.replace('"location":"../', '"location":"')
+    for page in layout.versioned_pages:
+        text = text.replace(f'"location":"{page}/', f'"location":"latest/{page}/')
+    return text

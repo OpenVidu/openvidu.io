@@ -9,7 +9,8 @@ The steps fall into three groups, and the order matters:
 2. Either build the site root from this version (when it becomes `latest`) or strip the
    root-served content out of the version folder (when it does not).
 3. Write the redirects, including the mirror that answers the versioned pages' unversioned
-   URLs; prune what is not published; pin the other versions' exports; sync the release notes.
+   URLs; prune what is not published; pin the other versions' exports; sync the release notes;
+   merge the version's shared media folder into the root's.
 
 Group 2 has to precede the redirects, because promoting moves the version's `index.html` out to
 the root and the generated redirect then takes its place.
@@ -21,6 +22,8 @@ beside it — so the two rewriting steps dispatch on the file's suffix. See
 
 from __future__ import annotations
 
+import filecmp
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -35,12 +38,14 @@ from ..expand import (
     version_redirects,
     wipe_owned,
 )
+from ..legacy_media import LEGACY, SHARED_MEDIA_SINCE, LegacyMediaError, dedupe_legacy_media
 from ..redirects import is_generated_redirect, render_redirect
 from ..releases import DestinationRegionError, check_releases_export, splice_releases
 from ..report import Reporter
 from ..rewrite import (
     promote_root_sitemap,
     promote_search_index,
+    promote_search_index_relative,
     prune_version_sitemap,
     repair_export_links,
     rewrite_404,
@@ -48,6 +53,7 @@ from ..rewrite import (
     rewrite_non_versioned_file,
     rewrite_promoted_markdown,
     rewrite_search_index,
+    rewrite_search_index_relative,
     rewrite_versioned_file,
     rewrite_versioned_markdown,
     sync_version_sitemap,
@@ -60,9 +66,26 @@ from ..rewrite.markdown import (
     prune_version_llms,
 )
 from ..rewrite.markdown import SUFFIX as MARKDOWN
+from ..versions import parse
+
+#: Reserved inside the shared media folder for `ovweb dedupe-legacy-media`, which stores the
+#: pre-3.10 versions' duplicate videos there; a build shipping a folder of that name collides.
+LEGACY_MEDIA = LEGACY
 
 SITEMAP = "sitemap.xml"
-SEARCH_INDEX = "search/search_index.json"
+#: Where the search index is: Zensical writes `search.json` at the build root, MkDocs (the past
+#: `X.Y` branches) `search/search_index.json`. Same `"location":` format in both, but the themes
+#: resolve it differently (see :mod:`ovweb.rewrite.search_index`).
+SEARCH_INDEXES = ("search.json", "search/search_index.json")
+
+
+def search_index_of(root: Path) -> Path:
+    """The search index under `root`, whichever builder wrote it (the Zensical one by default)."""
+    for name in SEARCH_INDEXES:
+        if (root / name).is_file():
+            return root / name
+    return root / SEARCH_INDEXES[0]
+
 
 #: The index of the Markdown exports. Every version folder keeps its own, pruned to the pages
 #: served under it; the root's is the newest version's full index, rewritten like a promoted page.
@@ -120,9 +143,15 @@ def postprocess(
         if path.suffix != MARKDOWN:
             return rewrite_versioned_file(text, version=version, layout=layout)
         text = rewrite_versioned_markdown(text, version=version, layout=layout)
-        if holds_alias and not is_releases_export(path, version_dir=version_dir, layout=layout):
-            text = point_versioned_markdown_at_latest(text, version=version, layout=layout)
-        return text
+        if is_releases_export(path, version_dir=version_dir, layout=layout):
+            return text
+        if holds_alias:
+            return point_versioned_markdown_at_latest(text, version=version, layout=layout)
+        # A version without the alias must not send a reader to /latest/, which leads to another
+        # version. A `latest` publish pins the superseded version's exports
+        # (`_pin_superseded_exports`); a later `past` rebuild of that version must do the same, or
+        # a literal `/latest/` URL its sources print (an example in inline code) comes back.
+        return pin_versioned_markdown(text, version=version, layout=layout)
 
     changed = 0
     for directory in layout.versioned_pages:
@@ -132,11 +161,11 @@ def postprocess(
 
     # 3. Search index: relative locations become absolute.
     report.step("rewrite-search-index", "Absolutise the search index locations")
+    index = search_index_of(version_dir)
+    # Zensical's theme resolves locations relative to the index; Material's took absolute ones.
+    rule = rewrite_search_index_relative if index.name == "search.json" else rewrite_search_index
     changed = int(
-        fsops.rewrite_single(
-            version_dir / SEARCH_INDEX,
-            lambda text: rewrite_search_index(text, version=version, layout=layout),
-        )
+        fsops.rewrite_single(index, lambda text: rule(text, version=version, layout=layout))
     )
     result.counts["rewrite-search-index"] = changed
     report.result("rewrite-search-index", files_changed=changed)
@@ -176,6 +205,8 @@ def postprocess(
     if update_latest:
         _pin_superseded_exports(tree, version=version, config=config, report=report, result=result)
     _sync_releases(tree, version=version, config=config, report=report, result=result)
+    _merge_shared_media(tree, version=version, config=config, report=report, result=result)
+    _fold_legacy_media(tree, version=version, config=config, report=report, result=result)
 
     return result
 
@@ -396,11 +427,10 @@ def _promote_search_index(
     """
     report.step("promote-search-index", "Point the root search index at /latest/")
 
+    index = search_index_of(tree)
+    rule = promote_search_index_relative if index.name == "search.json" else promote_search_index
     changed = int(
-        fsops.rewrite_single(
-            tree / SEARCH_INDEX,
-            lambda text: promote_search_index(text, version=version, layout=config.layout),
-        )
+        fsops.rewrite_single(index, lambda text: rule(text, version=version, layout=config.layout))
     )
 
     result.counts["promote-search-index"] = changed
@@ -712,3 +742,104 @@ def _copy_releases_exports(
         report.detail(f"{source}/{page} -> {destination}/{page}: Markdown export")
         copied += 1
     return copied
+
+
+def _merge_shared_media(
+    tree: Path, *, version: str, config: SiteConfig, report: Reporter, result: PostprocessResult
+) -> None:
+    """Merge this version's shared media folder into the root's and delete it from the version.
+
+    Pages reference these files root-absolute (`/media/meet/x.mp4`), with no version, which is
+    what makes one copy serve every version from 3.10 on. That only holds while a published file
+    never changes: so the merge adds and never replaces or removes, and a file this build carries
+    with different bytes from the published one stops the publish before anything is moved. An
+    older version keeps the file it was built with; a changed video ships under a new name.
+
+    Runs on every publish, latest or past, so a past version that ships a video the root does not
+    have yet still gets it. A version built before the folder existed has none and is left alone.
+    """
+    name = config.layout.shared_media
+    if name is None:
+        return
+    report.step("merge-shared-media", f"Merge the version's {name}/ into the root's")
+
+    source = tree / version / name
+    if not source.is_dir():
+        result.counts["merge-shared-media"] = 0
+        report.result("merge-shared-media", added=0, unchanged=0)
+        return
+    target = tree / name
+
+    files = sorted(path for path in source.rglob("*") if path.is_file() or path.is_symlink())
+    reserved = [p for p in files if p.relative_to(source).parts[0] == LEGACY_MEDIA]
+    changed = [
+        p
+        for p in files
+        if (target / p.relative_to(source)).exists()
+        and not _same_file(p, target / p.relative_to(source))
+    ]
+    if reserved or changed:
+        lines = [f"{name}/{p.relative_to(source).as_posix()}" for p in reserved + changed]
+        raise PostprocessError(
+            f"{version}/{name}/ cannot be merged into the published /{name}/, which every version "
+            "from 3.10 on shares: "
+            + (
+                f"{len(changed)} file(s) differ from the published ones. A published file never "
+                "changes — give the new version of a file a new name. "
+                if changed
+                else ""
+            )
+            + (f"{name}/{LEGACY_MEDIA}/ is reserved for dedupe-legacy-media. " if reserved else "")
+            + "Offending: "
+            + ", ".join(lines)
+        )
+
+    added = unchanged = 0
+    for path in files:
+        destination = target / path.relative_to(source)
+        if destination.exists():
+            unchanged += 1
+            continue
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        os.replace(path, destination)
+        added += 1
+    fsops.remove(source)
+
+    result.counts["merge-shared-media"] = added
+    report.result("merge-shared-media", added=added, unchanged=unchanged)
+
+
+def _fold_legacy_media(
+    tree: Path, *, version: str, config: SiteConfig, report: Reporter, result: PostprocessResult
+) -> None:
+    """After a `past` rebuild of a pre-3.10 version, fold its videos into /media/legacy/.
+
+    The rebuilt folder carries its own copy of every video again, and each copy counts against the
+    1 GB Pages artifact. This is the `dedupe-legacy-media` fold over every pre-3.10 folder: it
+    finds the store entries already written, so only the rebuilt version changes, and a second
+    run changes nothing. A latest publish, or a version that serves its videos from the shared
+    folder, has nothing to fold.
+    """
+    if config.layout.shared_media is None or result.update_latest:
+        return
+    report.step("fold-legacy-media", "Fold the pre-3.10 videos into /media/legacy/")
+    if parse(version) >= parse(SHARED_MEDIA_SINCE):
+        result.counts["fold-legacy-media"] = 0
+        report.result("fold-legacy-media", skipped=f"{version} serves its videos from /media/")
+        return
+    try:
+        folded = dedupe_legacy_media(tree, layout=config.layout, below=SHARED_MEDIA_SINCE)
+    except LegacyMediaError as error:
+        raise PostprocessError(str(error)) from error
+    # Every copy that left the version folders: moved in as a new store entry, or deleted.
+    result.counts["fold-legacy-media"] = folded.stored + folded.copies_removed
+    report.result(
+        "fold-legacy-media",
+        copies_folded=folded.stored + folded.copies_removed,
+        new_store_entries=folded.stored,
+        references_rewritten=folded.references_rewritten,
+    )
+
+
+def _same_file(a: Path, b: Path) -> bool:
+    return b.is_file() and not b.is_symlink() and filecmp.cmp(a, b, shallow=False)

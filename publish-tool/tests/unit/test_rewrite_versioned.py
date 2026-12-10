@@ -74,7 +74,7 @@ def test_leaves_a_same_named_subdirectory_of_a_versioned_page_alone(layout):
     assert rewrite(text, layout) == text
 
 
-@pytest.mark.parametrize("depth", ["..", "../..", "../../.."])
+@pytest.mark.parametrize("depth", ["..", "./..", "../..", "../../.."])
 def test_absolutises_home_links(layout, depth):
     text = f'<a href="{depth}">Home</a>'
     assert rewrite(text, layout) == '<a href="/">Home</a>'
@@ -168,3 +168,26 @@ def test_does_not_absolutise_a_same_named_page_inside_the_version(layout):
     its name."""
     text = '<a href="../../notes/llms.txt/">x</a>'
     assert rewrite(text, layout) == text
+
+
+# -- shared media ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("prefix", ["", "./", "../", "../../../"])
+@pytest.mark.parametrize("attribute", ["src", "href"])
+def test_shared_media_links_go_back_to_the_root(layout, prefix, attribute):
+    """Zensical makes `/media/x.mp4` relative to the page; inside a version that misses the root."""
+    text = f'<video {attribute}="{prefix}media/meet/x.mp4#only-dark">'
+    assert rewrite(text, layout) == f'<video {attribute}="/media/meet/x.mp4#only-dark">'
+
+
+def test_shared_media_leaves_other_folders_and_absolute_links_alone(layout):
+    text = '<img src="../../assets/media/x.png"><a href="/media/x.mp4"><a href="social-media/">'
+    assert rewrite(text, layout) == text
+
+
+def test_no_shared_media_folder_changes_nothing(layout):
+    from dataclasses import replace
+
+    text = '<video src="../../media/x.mp4">'
+    assert rewrite(text, replace(layout, shared_media=None)) == text

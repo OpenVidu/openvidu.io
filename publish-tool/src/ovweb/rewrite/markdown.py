@@ -37,9 +37,12 @@ from ..model import SiteLayout
 ROOT_RELATIVE_TARGET = re.compile(r"\]\(/(?!/)")
 
 #: A Markdown link or image target naming a page's Markdown export on this site, with any
-#: fragment. The plugin only ever writes `<directory>/index.md`, so that is the only shape to look
-#: for. Anchored to the site's own base URL, so an external `.md` link is not a candidate.
-_EXPORT_TARGET = r"\]\({base}(?P<page>(?:[^)\s#]*/)?)index\.md(?P<frag>#[^)\s]*)?\)"
+#: fragment and an optional title (Zensical keeps a link's title). The plugin only ever writes
+#: `<directory>/index.md`, so that is the only shape to look for. Anchored to the site's own base
+#: URL, so an external `.md` link is not a candidate.
+_EXPORT_TARGET = (
+    r"\]\({base}(?P<page>(?:[^)\s#]*/)?)index\.md(?P<frag>#[^)\s]*)?(?P<title>\s+\"[^\"]*\")?\)"
+)
 
 #: The suffix of the exports. Used by the pipeline to pick between these rules and the HTML ones.
 SUFFIX = ".md"
@@ -266,6 +269,6 @@ def repair_export_links(text: str, *, exports: frozenset[str], layout: SiteLayou
         page = match.group("page")
         if f"{page}index.md" in exports:
             return match.group(0)
-        return f"]({base}{page}{match.group('frag') or ''})"
+        return f"]({base}{page}{match.group('frag') or ''}{match.group('title') or ''})"
 
     return pattern.sub(repair, text)

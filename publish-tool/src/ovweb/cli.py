@@ -13,6 +13,7 @@ from typing import Annotated
 import typer
 
 from . import __version__, fsops
+from .buildenv import build_env
 from .config import ConfigError, SiteConfig, load_site_config
 from .discovery import (
     known_versions,
@@ -31,7 +32,9 @@ from .expand import (
     version_redirects,
     wipe_owned,
 )
+from .finish import FinishError, finish
 from .gitrepo import Git, GitError, open_repository
+from .legacy_media import SHARED_MEDIA_SINCE, LegacyMediaError, dedupe_legacy_media
 from .lint import ERROR, WARN, run_lint
 from .lint.removed import check_removed_pages
 from .lint.site import check_site
@@ -61,15 +64,18 @@ app = typer.Typer(
 publish_app = typer.Typer(no_args_is_help=True, help="Publish a documentation version.")
 redirects_app = typer.Typer(no_args_is_help=True, help="Inspect the redirect configuration.")
 versions_app = typer.Typer(no_args_is_help=True, help="Inspect the published versions.")
+diagrams_app = typer.Typer(no_args_is_help=True, help="Maintain the SVG diagrams.")
 app.add_typer(publish_app, name="publish")
 app.add_typer(redirects_app, name="redirects")
 app.add_typer(versions_app, name="versions")
+app.add_typer(diagrams_app, name="diagrams")
 
 # Errors that are the user's problem, not a bug: report the message, not a traceback.
 EXPECTED_ERRORS = (
     # A built file the post-processing reads is missing or unreadable: reported, not a traceback.
     OSError,
     ConfigError,
+    FinishError,
     GitError,
     MikeError,
     PostprocessError,
@@ -598,6 +604,52 @@ def versions_list(context: typer.Context) -> None:
 # -- verify ----------------------------------------------------------------------------------
 
 
+@app.command("build")
+def build_command(
+    context: typer.Context,
+    strict: Annotated[
+        bool, typer.Option("--strict", help="Abort on the first Zensical warning (what CI runs).")
+    ] = False,
+    fetch: Annotated[
+        bool,
+        typer.Option(
+            "--fetch/--no-fetch", help="Fetch the header's GitHub facts from api.github.com."
+        ),
+    ] = True,
+) -> None:
+    """Build the site into site/ with Zensical, then apply ovweb's finishing rules.
+
+    The unversioned build a pull request validates and a contributor previews. Versioned builds
+    go through `ovweb publish`, which runs the same finishing step on mike's output.
+    """
+    import os
+    import subprocess
+
+    ctx: Context = context.obj
+    root = ctx.repo.root
+    env = {**os.environ, **build_env(fetch=fetch)}
+    command = ["zensical", "build", "--clean", *(["--strict"] if strict else [])]
+    ctx.report.info(" ".join(command))
+    if subprocess.run(command, cwd=root, env=env, check=False).returncode != 0:
+        ctx.report.error("zensical build failed.")
+        raise typer.Exit(1)
+    finish(root / "site", source_root=root, log=ctx.report.info)
+    ctx.report.success("Built site/.")
+
+
+@app.command("finish")
+def finish_command(
+    context: typer.Context,
+    site: Annotated[
+        Path, typer.Argument(help="A tree Zensical built (site/, or a version folder).")
+    ],
+) -> None:
+    """Apply ovweb's finishing rules to a tree Zensical already built."""
+    ctx: Context = context.obj
+    finish(site.resolve(), source_root=ctx.repo.root, log=ctx.report.info)
+    ctx.report.success(f"Finished {site}.")
+
+
 @app.command("verify")
 def verify_command(
     context: typer.Context,
@@ -624,6 +676,51 @@ def verify_command(
         ctx.report.error(f"[{finding.check}] {finding.where}: {finding.detail}")
     ctx.report.error(f"{len(findings)} invariant violation(s).")
     raise typer.Exit(1)
+
+
+# -- dedupe-legacy-media ---------------------------------------------------------------------
+
+
+@app.command("dedupe-legacy-media")
+def dedupe_legacy_media_command(
+    context: typer.Context,
+    tree: Annotated[
+        Path, typer.Option("--tree", help="A gh-pages worktree or copy. Committing is up to you.")
+    ],
+    below: Annotated[
+        str, typer.Option("--below", help="Dedupe the versions older than this one.")
+    ] = SHARED_MEDIA_SINCE,
+) -> None:
+    """Fold the videos duplicated across the pre-3.10 versions into /media/legacy/, once.
+
+    It rewrites already published pages in place and touches no git. Run it on a gh-pages
+    worktree, check the result with `ovweb verify --tree`, and commit it by hand. Running it again
+    changes nothing. A `publish past` of a pre-3.10 version runs the same fold itself
+    (`fold-legacy-media`).
+    """
+    ctx: Context = context.obj
+    validate_minor(below)
+    try:
+        result = dedupe_legacy_media(
+            tree.resolve(), layout=ctx.config.layout, below=below, dry_run=ctx.dry_run
+        )
+    except LegacyMediaError as error:
+        ctx.report.error(str(error))
+        raise typer.Exit(1) from error
+    ctx.report.result(
+        "dedupe-legacy-media",
+        versions=" ".join(result.versions),
+        stored=result.stored,
+        copies_removed=result.copies_removed,
+        mb_removed=round(result.bytes_removed / 1e6, 1),
+        files_rewritten=result.files_rewritten,
+        references_rewritten=result.references_rewritten,
+        unique_left_in_place=result.left_in_place,
+    )
+    ctx.report.success(
+        ("Would fold" if ctx.dry_run else "Folded")
+        + f" {result.copies_removed} duplicate video(s) into {result.stored} new store entries."
+    )
 
 
 # -- lint ------------------------------------------------------------------------------------
@@ -695,6 +792,62 @@ def lint_command(
         f"No errors ({counts[WARN]} warning(s), {counts['info']} info) across "
         f"{len(findings)} finding(s)."
     )
+
+
+# -- diagrams --------------------------------------------------------------------------------
+
+
+@diagrams_app.command("fix")
+def diagrams_fix(
+    context: typer.Context,
+    paths: Annotated[
+        list[Path] | None,
+        typer.Argument(
+            help="SVG files to fix (default: every SVG under docs/ the lint reports a font in)."
+        ),
+    ] = None,
+) -> None:
+    """Embed the site fonts each SVG diagram draws text in, subset to what it draws.
+
+    An SVG shown through <img> cannot load the page's web fonts. This renames retired
+    families, then embeds one @font-face per face used, cut down to the file's characters.
+    Re-running it is safe and stable. It does not touch a drawn logo mark: replacing that
+    needs a layout decision (see the `svg-logo` lint hint).
+    """
+    from .diagram_fonts import fix_svg, site_font_source
+    from .diagrams import problems
+
+    ctx: Context = context.obj
+    root = ctx.repo.root
+    if paths:
+        targets = [path if path.is_absolute() else Path.cwd() / path for path in paths]
+    else:
+        targets = [
+            path
+            for path in sorted((root / "docs").rglob("*.svg"))
+            if any(problem.kind == "font" for problem in problems(path.read_text("utf-8")))
+        ]
+    source = site_font_source(root)
+    changed = 0
+    for path in targets:
+        before = path.read_text(encoding="utf-8")
+        after = fix_svg(before, source)
+        resolved = path.resolve()
+        # a file outside this checkout (another worktree, say) is shown by its full path
+        shown = (
+            resolved.relative_to(root.resolve()).as_posix()
+            if resolved.is_relative_to(root.resolve())
+            else str(resolved)
+        )
+        if after != before:
+            if not ctx.dry_run:
+                path.write_text(after, encoding="utf-8")
+            changed += 1
+            ctx.report.info(f"fixed   {shown}  {len(before) // 1024} -> {len(after) // 1024} KB")
+        left = [problem for problem in problems(after) if problem.kind == "font"]
+        for problem in left:
+            ctx.report.warn(f"{shown}:{problem.line}: {problem.message}")
+    ctx.report.success(f"{changed} of {len(targets)} file(s) changed.")
 
 
 # -- doctor ----------------------------------------------------------------------------------

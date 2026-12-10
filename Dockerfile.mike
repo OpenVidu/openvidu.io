@@ -1,8 +1,11 @@
-# Keep the tag in step with the mkdocs-material pin in publish-tool/pyproject.toml.
-# `ovweb doctor --pins` fails when they disagree: a different theme version builds different
-# markup, and the release-notes splice matches on that markup.
-FROM squidfunk/mkdocs-material:9.8.0@sha256:dc3b5de76c6e30d18dc0922d4c4a7bed817e5e155f9ff0e594a53eb56e537e64
-RUN pip install mkdocs==1.6.1 pymdown-extensions==12.3 mkdocs-glightbox==0.5.3 mkdocs-llmstxt==0.5.1 mkdocs-rss-plugin==1.19.0 pygments==2.21.0 gitpython==3.1.62 selectolax==0.4.11
-RUN pip install mike==2.2.0
-ENTRYPOINT ["/sbin/tini", "--", "mike"]
+# Versioned-layout preview (`mike serve`) with Zensical and squidfunk's fork of mike for it.
+# Keep the pins in step with publish-tool/pyproject.toml (`ovweb doctor --pins`).
+FROM python:3.14-slim@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir zensical==0.1.2 pymdown-extensions==13.1 pygments==2.21.0 beautifulsoup4==4.15.0
+RUN pip install --no-cache-dir https://github.com/squidfunk/mike/archive/2d4ad799442f4592db8ad53b179bfb33db8c69ac.tar.gz
+ENV PYTHONPATH=/docs/publish-tool/src
+WORKDIR /docs
+EXPOSE 8000
+ENTRYPOINT ["mike"]
 CMD ["serve", "--dev-addr=0.0.0.0:8000"]

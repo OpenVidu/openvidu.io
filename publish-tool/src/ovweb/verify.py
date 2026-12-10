@@ -20,7 +20,8 @@ from .discovery import (
     versions_in_tree,
 )
 from .expand import alias_entries, expand_alias, mirror_redirects, mirror_rule, scan_tree
-from .pipeline.postprocess import LLMS_TXT
+from .legacy_media import SHARED_MEDIA_SINCE, unfolded_copies
+from .pipeline.postprocess import LLMS_TXT, search_index_of
 from .redirects import (
     REDIRECT_MAX_BYTES,
     REFRESH_TARGET,
@@ -73,7 +74,27 @@ def verify(tree: Path, *, config: SiteConfig) -> list[Finding]:
     findings += _check_unversioned_mirror(tree, config, latest)
     findings += _check_alias_folders(tree, config)
     findings += _check_redirect_targets_resolve(tree, config, published, latest)
+    findings += _check_legacy_media_folded(tree, config)
     return findings
+
+
+def _check_legacy_media_folded(tree: Path, config: SiteConfig) -> list[Finding]:
+    """No video is duplicated across the pre-3.10 version folders once the legacy store exists.
+
+    `publish past` folds a rebuilt pre-3.10 version back into `/media/legacy/`
+    (`fold-legacy-media`); a copy left behind means a fold was skipped. A tree without the store
+    was never deduplicated and is not checked: the one-time `ovweb dedupe-legacy-media` creates
+    it, and from then on this holds.
+    """
+    return [
+        Finding(
+            "legacy-media",
+            paths[0],
+            f"{len(paths)} unfolded cop{'y' if len(paths) == 1 else 'ies'} of a pre-"
+            f"{SHARED_MEDIA_SINCE} video ({', '.join(paths)}); run `ovweb dedupe-legacy-media`",
+        )
+        for paths in unfolded_copies(tree, layout=config.layout, below=SHARED_MEDIA_SINCE).values()
+    ]
 
 
 def _check_versions_json(tree: Path, published: list[str]) -> list[Finding]:
@@ -780,19 +801,22 @@ def _check_root_search_index_uses_latest(
     they are repointed. Each version's own index keeps its version on purpose, so only the root
     copy is checked here.
     """
-    path = tree / "search" / "search_index.json"
+    path = search_index_of(tree)
+    where = str(path.relative_to(tree))
     if not path.is_file():
         return []
     text = fsops.read_text(path)
     findings = []
     for page in config.layout.versioned_pages:
         for version in published:
-            needle = f'"location":"/{version}/{page}/'
-            if needle in text:
+            # Material's absolute form, or Zensical's relative one.
+            needles = (f'"location":"/{version}/{page}/', f'"location":"{version}/{page}/')
+            needle = next((n for n in needles if n in text), None)
+            if needle:
                 findings.append(
                     Finding(
                         "root-search-index",
-                        "search/search_index.json",
+                        where,
                         f"holds {needle!r}; a hit on versioned documentation should point at "
                         "/latest/, which is the canonical URL and does not go stale",
                     )
@@ -828,10 +852,13 @@ def _check_root_pages_have_no_version(
 
 
 def _check_search_index_absolute(tree: Path, config: SiteConfig) -> list[Finding]:
-    path = tree / "search" / "search_index.json"
+    path = search_index_of(tree)
+    where = str(path.relative_to(tree))
     if not path.is_file():
-        return [Finding("search-index", "search/search_index.json", "missing")]
+        return [Finding("search-index", where, "missing")]
     text = fsops.read_text(path)
+    if path.name == "search.json":
+        return _check_relative_root_search_index(text, where, config)
     findings = []
     for page in (*config.layout.versioned_pages, *config.layout.non_versioned_pages):
         needle = f'"location":"{page}/'
@@ -839,9 +866,37 @@ def _check_search_index_absolute(tree: Path, config: SiteConfig) -> list[Finding
             findings.append(
                 Finding(
                     "search-index",
-                    "search/search_index.json",
+                    where,
                     f"holds the relative location {needle!r}; the root index is served from / so "
                     "every location must be absolute",
+                )
+            )
+    return findings
+
+
+def _check_relative_root_search_index(text: str, where: str, config: SiteConfig) -> list[Finding]:
+    """Zensical's root index: locations relative to `/`, versioned hits through `latest/`.
+
+    Its theme resolves a hit as `new URL("./" + location, base)`, so an absolute location breaks
+    every result, a `../` climbs above the site root, and a bare `docs/…` hits the unversioned
+    redirect stub instead of the page.
+    """
+    findings = []
+    if '"location":"/' in text or '"location":"http' in text:
+        findings.append(
+            Finding(
+                "search-index", where, "holds an absolute location; Zensical needs them relative"
+            )
+        )
+    if '"location":"../' in text:
+        findings.append(Finding("search-index", where, "holds a location climbing above the root"))
+    for page in config.layout.versioned_pages:
+        if f'"location":"{page}/' in text:
+            findings.append(
+                Finding(
+                    "search-index",
+                    where,
+                    f"sends {page}/ hits to the unversioned stub; they belong under latest/",
                 )
             )
     return findings

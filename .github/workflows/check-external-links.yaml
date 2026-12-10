@@ -31,7 +31,7 @@ jobs:
           python-version: "3.14"
 
       - name: Install safe-chain
-        uses: OpenVidu/actions/install-safe-chain@000cbf6a8b545a5588f11028f71fe18a54c18579 # v1.0.27
+        uses: OpenVidu/actions/install-safe-chain@ab83f2051f75bfd39f9c89f397bccbb0ebe8aff1 # v1.0.28
 
       - name: Install dependencies
         run: pip install "./publish-tool[validate]"
@@ -41,7 +41,10 @@ jobs:
           GOOGLE_ANALYTICS_KEY: G-XXXXXXXX
           # Fast validation build; the production-only plugins are not needed to enumerate links.
           CI: "false"
-        run: mkdocs build --strict --site-dir /tmp/site
+        # Zensical builds into site/ inside the checkout (it has no --site-dir).
+        run: |
+          ovweb build --strict --no-fetch
+          mv site /tmp/site
 
       - name: Restore the lychee cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

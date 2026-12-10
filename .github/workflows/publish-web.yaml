@@ -66,18 +66,27 @@ jobs:
           python-version: "3.14"
 
       - name: Install safe-chain
-        uses: OpenVidu/actions/install-safe-chain@000cbf6a8b545a5588f11028f71fe18a54c18579 # v1.0.27
+        uses: OpenVidu/actions/install-safe-chain@ab83f2051f75bfd39f9c89f397bccbb0ebe8aff1 # v1.0.28
 
       - name: Install dependencies
         run: |
-          # System libraries for mkdocs-material[imaging] (the optimize and privacy plugins).
+          # pngquant for Zensical's optimize plugin; the MkDocs toolchain below also needs the
+          # imaging libraries of mkdocs-material[imaging].
           sudo apt-get update
           sudo apt-get install --fix-missing libcairo2-dev libfreetype6-dev libffi-dev libjpeg-dev libpng-dev libz-dev
           sudo apt-get install -y --fix-missing pngquant
-          # Every dependency comes from the hash-locked requirements-publish.txt (generated
-          # from the [build] extra; see publish-tool/README.md, "Dependency pins"), so a
-          # tampered or substituted release cannot reach a job that holds a write token.
+          # Every dependency comes from a hash-locked lock (generated from pyproject.toml; see
+          # publish-tool/README.md, "Dependency pins"), so a tampered or substituted release
+          # cannot reach a job that holds a write token.
+          #
+          # main and next build with Zensical and squidfunk's fork of mike (the [build] extra).
           pip install --require-hashes -r publish-tool/requirements-publish.txt
+          # The past X.Y branches build with MkDocs and upstream mike (the [build-mkdocs]
+          # extra), in an environment of their own: both mikes are packaged as `mike`. ovweb
+          # picks one per branch and finds this one through OVWEB_MIKE_MKDOCS.
+          python -m venv "$RUNNER_TEMP/mkdocs"
+          "$RUNNER_TEMP/mkdocs/bin/pip" install --require-hashes -r publish-tool/requirements-publish-mkdocs.txt
+          echo "OVWEB_MIKE_MKDOCS=$RUNNER_TEMP/mkdocs/bin/mike" >> "$GITHUB_ENV"
           # The tool itself, installed NON-editable on purpose: publishing a past version checks
           # out that version's branch, which does not contain this package. From site-packages
           # the tool and its configuration survive every branch switch. Its build backend is in
@@ -96,6 +105,9 @@ jobs:
       - name: Publish
         env:
           GOOGLE_ANALYTICS_KEY: ${{ secrets.GOOGLE_ANALYTICS_KEY }}
+          # The header's GitHub facts (publish-tool/src/ovweb/buildenv.py), without the
+          # anonymous API's 60-requests-per-hour limit.
+          GITHUB_TOKEN: ${{ github.token }}
           # Free text typed into the dispatch form: it reaches the shell as a quoted variable, so
           # bash never interprets it. ovweb validates the X.Y format on top.
           VERSION: ${{ inputs.version }}

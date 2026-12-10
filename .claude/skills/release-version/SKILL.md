@@ -35,20 +35,33 @@ Strict contract — `ovweb` fails the publish on violations:
 - Prefer additive docs changes: each `X.Y` folder serves only its newest patch, so a page or
   anchor an older patch's notes link to has nothing to fall back to if removed. When a target
   must move, fix the affected release-notes links in the same change.
+- The notes of a patch of an **older** minor also go to `main`, under that minor's section, and
+  are published with `ovweb publish latest <newest>`: `publish past` copies the newest notes over
+  that version's releases pages, so notes written only on the `X.Y` branch are never served.
+  The rest of that patch's docs go to the `X.Y` branch and `publish past X.Y`.
 
-## 3. Version gates in `publish-tool/ovweb.yaml`
+## 3. Exact versions in the content
+
+A release rewrites the exact `X.Y.Z` references to its artifacts (`git clone -b`, GitHub tags,
+image tags, template URLs). In a patch release, leave alone the lines that name
+`openvidu-livekit-tutorials` or `openvidu-meet-tutorials` (they stay at `X.Y.0`), the ones of
+`openvidu-tutorials` unless the patch released it, `docs/meet/embedded/reference/api.html`, the
+releases pages and the blog. Conventions in
+[`contributing/versioning.md`](../../../contributing/versioning.md#exact-versions-in-the-content).
+
+## 4. Version gates in `publish-tool/ovweb.yaml`
 
 If pages moved or were removed in this release, add redirect rules gated to **the release the
 change belongs to** (e.g. `versions: ">=3.9"`), never inferred from what a version folder
 currently contains. Run `ovweb redirects check`. New legacy folders or rule changes for other
 versions need `ovweb redirects apply` on gh-pages after the publish.
 
-## 4. Release blog post
+## 5. Release blog post
 
 Use the `blog-write` skill with the `Release` category. Its exception applies: versioned-docs
 links are version-pinned domain-qualified URLs to the announced version.
 
-## 5. Dispatch and verify
+## 6. Dispatch and verify
 
 - Publishing happens via the [Publish Web workflow](https://github.com/OpenVidu/openvidu.io/actions/workflows/publish-web.yaml)
   (`gh workflow run publish-web.yaml -f command=<new|latest|past> -f version=X.Y`), or locally

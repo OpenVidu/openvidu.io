@@ -261,17 +261,17 @@ def test_reports_a_promoted_page_still_claiming_a_versioned_url(published, confi
 
 def test_reports_a_relative_location_in_the_root_search_index(published, config):
     """The root index is served from `/`, so a location relative to it resolves nowhere."""
-    (published / "search" / "search_index.json").write_text(
-        json.dumps({"docs": [{"location": "docs/"}]}, separators=(",", ":")), encoding="utf-8"
+    (published / "search.json").write_text(
+        json.dumps({"items": [{"location": "docs/"}]}, separators=(",", ":")), encoding="utf-8"
     )
 
-    assert findings_by_check(published, config)["search-index"] == ["search/search_index.json"]
+    assert findings_by_check(published, config)["search-index"] == ["search.json"]
 
 
 def test_reports_a_missing_root_search_index(published, config):
-    (published / "search" / "search_index.json").unlink()
+    (published / "search.json").unlink()
 
-    assert findings_by_check(published, config)["search-index"] == ["search/search_index.json"]
+    assert findings_by_check(published, config)["search-index"] == ["search.json"]
 
 
 # -- the sitemap's <lastmod> --------------------------------------------------------------
@@ -401,12 +401,12 @@ def test_reports_a_root_sitemap_entry_served_by_a_stub(published, config):
 
 
 def test_reports_a_root_search_index_that_pins_the_version(published, config):
-    (published / "search" / "search_index.json").write_text(
-        json.dumps({"docs": [{"location": f"/{VERSION}/docs/"}]}, separators=(",", ":")),
+    (published / "search.json").write_text(
+        json.dumps({"items": [{"location": f"/{VERSION}/docs/"}]}, separators=(",", ":")),
         encoding="utf-8",
     )
 
-    assert findings_by_check(published, config)["root-search-index"] == ["search/search_index.json"]
+    assert findings_by_check(published, config)["root-search-index"] == ["search.json"]
 
 
 def test_reports_a_link_to_an_export_that_does_not_exist(published, config):
@@ -570,3 +570,45 @@ def test_reports_content_inside_an_alias_folder(published, config):
 def test_an_alias_folder_whose_minor_is_absent_is_skipped(published, config):
     """The alias mirrors what the tree serves; a fixture tree serves one minor."""
     assert "version-alias" not in findings_by_check(published, config)
+
+
+# -- legacy media ------------------------------------------------------------------------
+
+
+def _legacy_copy(tree, version: str, data: bytes = b"demo") -> None:
+    path = tree / version / "assets" / "videos" / "demo.mp4"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+
+
+def test_an_unfolded_duplicate_fails_once_the_legacy_store_exists(published, config):
+    (published / "media" / "legacy").mkdir(parents=True)
+    _legacy_copy(published, "3.5")
+    _legacy_copy(published, "3.6")
+
+    assert findings_by_check(published, config)["legacy-media"] == ["3.5/assets/videos/demo.mp4"]
+
+
+def test_a_copy_of_a_store_entry_is_unfolded_too(published, config):
+    """A rebuilt version whose fold was skipped: its one copy duplicates a store entry."""
+    entry = published / "media" / "legacy" / "0123456789abcdef" / "demo.mp4"
+    entry.parent.mkdir(parents=True)
+    entry.write_bytes(b"demo")
+    _legacy_copy(published, "3.6")
+
+    assert "legacy-media" in findings_by_check(published, config)
+
+
+def test_a_tree_never_deduplicated_is_not_checked(published, config):
+    """Today's gh-pages: every pre-3.10 folder still has its own copies and no store exists."""
+    _legacy_copy(published, "3.5")
+    _legacy_copy(published, "3.6")
+
+    assert "legacy-media" not in findings_by_check(published, config)
+
+
+def test_unique_videos_and_newer_versions_pass(published, config):
+    (published / "media" / "legacy").mkdir(parents=True)
+    _legacy_copy(published, "3.6", b"only here")
+
+    assert "legacy-media" not in findings_by_check(published, config)

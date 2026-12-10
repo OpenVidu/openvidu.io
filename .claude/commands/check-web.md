@@ -34,16 +34,16 @@ enforces is documented in `contributing/checks.md`.
 After the fast check passes, also run what CI runs:
 
 ```bash
-CI=false GOOGLE_ANALYTICS_KEY=G-XXXXXXXX mkdocs build --strict --site-dir /tmp/mkdocs-strict-validation
-ovweb lint --site /tmp/mkdocs-strict-validation
+CI=false GOOGLE_ANALYTICS_KEY=G-XXXXXXXX ovweb build --strict --no-fetch
+ovweb lint --site site
 ```
 
-- The build must end with **zero WARNINGs** — any WARNING is a failure to fix.
-- Anchor `INFO` lines in the build log are expected noise (~110 `pymdownx.tabbed` false
-  positives) — `ovweb lint --site` is the authoritative anchor check, since it resolves every
-  fragment against the ids actually present in the built HTML.
-- If `mkdocs` is not installed locally, use the Docker image instead:
-  `docker run --rm -v ${PWD}:/docs -e GOOGLE_ANALYTICS_KEY=G-XXXXXXXX squidfunk/mkdocs-material build --strict -d /tmp/site`.
+- The build must report **no issues** — any warning is a failure to fix. `ovweb build` writes
+  `site/` (Zensical has no `--site-dir`) and then applies the finishing rules, which fail on a
+  page listed in `llms.txt` without `title` or `description`.
+- `ovweb lint --site` is the authoritative anchor check, since it resolves every fragment against
+  the ids actually present in the built HTML.
+- `ovweb build` needs `pip install "./publish-tool[validate]"` (Zensical and its pins).
 
 If redirect rules or `publish-tool/ovweb.yaml` were touched this session, also run
 `ovweb redirects check`. If any page was deleted or renamed this session, also run

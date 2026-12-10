@@ -90,9 +90,9 @@ If the new page contains links, follow the site-wide [link rules](link-rules.md)
 ## Organizing assets
 
 Images live in [`docs/assets/images`](../docs/assets/images) and videos in
-[`docs/assets/videos`](../docs/assets/videos), organized so an asset's folder tells you which
-page uses it. **Never leave files directly at the `images/` or `videos/` root** — place every new
-asset in the folder matching its page:
+[`docs/media`](../docs/media) (see [Videos](#videos) for why they are apart), organized so an
+asset's folder tells you which page uses it. **Never leave files directly at the `images/` or
+`media/` root** — place every new asset in the folder matching its page:
 
 - **Versioned docs** mirror the docs tree under a product folder: an image for
   `docs/meet/features/meetings/live-captions.md` goes in `images/meet/meetings/live-captions/`
@@ -117,6 +117,46 @@ asset in the folder matching its page:
   from several `elastic`/`ha`/`single-node` pages) go in `images/platform/self-hosting/shared/`,
   in a subfolder per cloud provider (`aws/`, `azure/`, `digitalocean/`, `gcp/`, `oracle/`)
   mirroring the [`shared/self-hosting`](../shared/self-hosting) snippet folders.
+
+- **SVG diagrams** are shown through `<img>`, which cannot load the page's fonts or any external
+  file. Run `ovweb diagrams fix` on a new or edited diagram to embed the site fonts it uses, and
+  embed the official logo from `images/logos/` as a base64 `<image>` rather than drawing it. The
+  official lettering is lowercase "openVidu". `ovweb lint` fails on either defect
+  ([checks.md](checks.md#ovweb-lint)).
+
+### Videos
+
+Videos (`.mp4`, `.webm`) live in [`docs/media`](../docs/media), in the same page folders as the
+images (`docs/media/meet/meetings/live-captions/`), and pages reference them root-absolute from
+raw HTML: `src="/media/meet/meetings/live-captions/enable-captions-dark.mp4#only-dark"` (the
+patterns are in [`page-composition.md`](page-composition.md#videos)). Video posters are images
+and stay in `docs/assets/`.
+
+`media/` is **not versioned**: the publish moves it out of the version folder into the site root,
+so every version from 3.10 on serves the same copy, at the same URL in the local preview and in
+production. Anything under `docs/assets/` is built into every version folder instead, and each
+copy of a video counts against the 1 GB GitHub Pages limit — `ovweb lint` fails a video placed
+anywhere but `docs/media/` (`video-placement`).
+
+Sharing one file between versions has one rule: **a published file in `docs/media/` never
+changes.** Once a version has shipped it, every version from 3.10 on is using it.
+
+- To change a video — re-record, re-encode, trim — add it under a **new file name** (`-v2`, or a
+  name for what changed) and point the pages at it. The old file stays published for the versions
+  that use it.
+- Deleting a file from `docs/media/` does not remove it from the site; it only stops new builds
+  from shipping it.
+- The publish enforces this: when a build carries a file whose bytes differ from the published
+  one at the same path, `merge-shared-media` fails it before anything is moved
+  ([`publish-tool/README.md`](../publish-tool/README.md)).
+- `docs/media/legacy/` is reserved: it holds the deduplicated videos of versions 3.0–3.9.
+
+Encode a new video for the web before committing it. For a screen recording:
+
+```bash
+ffmpeg -i in.mp4 -c:v libx264 -preset slow -crf 23 -profile:v high -pix_fmt yuv420p \
+  -movflags +faststart -c:a copy out.mp4
+```
 
 ## Sync changes between _openvidu.io_ and _livekit-tutorials.openvidu.io_
 

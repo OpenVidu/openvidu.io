@@ -110,11 +110,11 @@ class FakeMike:
         pass
 
     @staticmethod
-    def is_available():
+    def is_available(builder="zensical"):
         return True
 
     @staticmethod
-    def require():
+    def require(builder="zensical"):
         return None
 
     def delete(self, version):

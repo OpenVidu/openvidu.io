@@ -7,6 +7,7 @@ the difference between publishing the newest version and re-publishing an older 
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import posixpath
 import re
@@ -14,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from ovweb import fsops
+from ovweb.legacy_media import unfolded_copies
 from ovweb.pipeline.postprocess import PostprocessError, postprocess
 from ovweb.plan import build_plan
 from ovweb.redirects import RedirectError, is_generated_redirect, resolve_file_redirects
@@ -80,7 +83,8 @@ def build_tree(root: Path, layout, *, version: str, modern: bool = True, config=
     base = root / version
     (base / "docs" / "releases").mkdir(parents=True)
     for asset in layout.assets:
-        (base / asset).mkdir()
+        if not asset.endswith(".json"):  # search.json is a file, written below
+            (base / asset).mkdir()
     for page in layout.non_versioned_pages:
         (base / page).mkdir()
         # Every promoted page carries its own canonical URL and two links into versioned
@@ -172,9 +176,10 @@ def build_tree(root: Path, layout, *, version: str, modern: bool = True, config=
     (base / "blog" / "category" / "release" / "index.html").write_text(
         '<a href="../../2026/09/30/release-390/">OpenVidu 3.9.0</a>', encoding="utf-8"
     )
-    (base / "search" / "search_index.json").write_text(
+    # Zensical's index: one file at the build root, its entries under `items`.
+    (base / "search.json").write_text(
         json.dumps(
-            {"docs": [{"location": ""}, {"location": "docs/"}, {"location": "pricing/"}]},
+            {"items": [{"location": ""}, {"location": "docs/"}, {"location": "pricing/"}]},
             separators=(",", ":"),
         ),
         encoding="utf-8",
@@ -388,6 +393,24 @@ def test_a_past_version_keeps_its_own_llms_txt_and_leaves_the_root_alone(
     assert not (modern_past_tree / "llms.txt").exists()
 
 
+def test_a_past_rebuild_pins_latest_urls_its_sources_print(modern_past_tree, config, report):
+    """`/latest/` leads to the newest version, so an export of an older one must not name it,
+    even where its source prints the URL as an example."""
+    export = modern_past_tree / PAST_VERSION / "docs" / "example.md"
+    export.write_text(
+        "Add `index.md`, as in `https://openvidu.io/latest/docs/getting-started/index.md`.\n",
+        encoding="utf-8",
+    )
+
+    postprocess(
+        modern_past_tree, config=config, version=PAST_VERSION, update_latest=False, report=report
+    )
+
+    assert export.read_text() == (
+        f"Add `index.md`, as in `https://openvidu.io/{PAST_VERSION}/docs/getting-started/index.md`.\n"
+    )
+
+
 def versioned_exports(tree: Path, version: str) -> dict[str, str]:
     return {
         path.relative_to(tree).as_posix(): path.read_text()
@@ -597,15 +620,12 @@ def test_root_search_index_points_at_latest_but_the_version_keeps_its_version(
     the root copy is served on the evergreen root pages and should not pin one."""
     postprocess(latest_tree, config=config, version=VERSION, update_latest=True, report=report)
 
-    root = json.loads((latest_tree / "search" / "search_index.json").read_text())
-    version = json.loads((latest_tree / VERSION / "search" / "search_index.json").read_text())
+    root = json.loads((latest_tree / "search.json").read_text())
+    version = json.loads((latest_tree / VERSION / "search.json").read_text())
 
-    assert [entry["location"] for entry in root["docs"]] == ["/", "/latest/docs/", "/pricing/"]
-    assert [entry["location"] for entry in version["docs"]] == [
-        "/",
-        f"/{VERSION}/docs/",
-        "/pricing/",
-    ]
+    # Zensical's index: locations relative to the folder the index is served from.
+    assert [entry["location"] for entry in root["items"]] == ["", "latest/docs/", "pricing/"]
+    assert [entry["location"] for entry in version["items"]] == ["../", "docs/", "../pricing/"]
 
 
 # -- re-publishing an older version ------------------------------------------------------
@@ -955,3 +975,179 @@ def test_a_layout_naming_an_unbuilt_page_fails_with_the_config_key(latest_tree, 
     )
     with pytest.raises(PostprocessError, match=r"layout\.non_versioned_pages"):
         postprocess(latest_tree, config=broken, version=VERSION, update_latest=True, report=report)
+
+
+# -- shared media -------------------------------------------------------------------------
+
+
+def _add_media(tree: Path, version: str, files: dict[str, bytes]) -> None:
+    for name, data in files.items():
+        path = tree / version / "media" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+
+
+def test_merges_the_shared_media_into_the_root(latest_tree, config, report):
+    """The page references `/media/…` as written: the file has to be at the root, and only there."""
+    _add_media(latest_tree, VERSION, {"meet/demo.mp4": b"demo"})
+
+    postprocess(latest_tree, config=config, version=VERSION, update_latest=True, report=report)
+
+    assert (latest_tree / "media" / "meet" / "demo.mp4").read_bytes() == b"demo"
+    assert not (latest_tree / VERSION / "media").exists()
+
+
+def test_a_past_publish_merges_its_media_too_and_keeps_the_rest(modern_past_tree, config, report):
+    """Merging only adds: a file another version published stays, whatever this build ships."""
+    _add_media(modern_past_tree, VERSION, {"a.mp4": b"a"})
+    postprocess(modern_past_tree, config=config, version=VERSION, update_latest=True, report=report)
+    _add_media(modern_past_tree, PAST_VERSION, {"b.mp4": b"b"})
+
+    postprocess(
+        modern_past_tree, config=config, version=PAST_VERSION, update_latest=False, report=report
+    )
+
+    assert (modern_past_tree / "media" / "a.mp4").read_bytes() == b"a"
+    assert (modern_past_tree / "media" / "b.mp4").read_bytes() == b"b"
+    assert not (modern_past_tree / PAST_VERSION / "media").exists()
+
+
+def test_an_identical_file_is_left_as_published(latest_tree, config, report):
+    (latest_tree / "media").mkdir()
+    (latest_tree / "media" / "a.mp4").write_bytes(b"same")
+    _add_media(latest_tree, VERSION, {"a.mp4": b"same"})
+
+    result = postprocess(
+        latest_tree, config=config, version=VERSION, update_latest=True, report=report
+    )
+
+    assert result.counts["merge-shared-media"] == 0
+    assert (latest_tree / "media" / "a.mp4").read_bytes() == b"same"
+
+
+def test_a_changed_file_fails_the_publish_and_moves_nothing(latest_tree, config, report):
+    """Every version from 3.10 on shares the file, so changing it would change them all."""
+    (latest_tree / "media").mkdir()
+    (latest_tree / "media" / "a.mp4").write_bytes(b"published")
+    _add_media(latest_tree, VERSION, {"a.mp4": b"re-encoded", "new.mp4": b"new"})
+
+    with pytest.raises(PostprocessError, match=r"media/a\.mp4"):
+        postprocess(latest_tree, config=config, version=VERSION, update_latest=True, report=report)
+
+    assert (latest_tree / "media" / "a.mp4").read_bytes() == b"published"
+    assert not (latest_tree / "media" / "new.mp4").exists()
+
+
+def test_the_legacy_folder_is_reserved(latest_tree, config, report):
+    _add_media(latest_tree, VERSION, {"legacy/x.mp4": b"x"})
+
+    with pytest.raises(PostprocessError, match="reserved"):
+        postprocess(latest_tree, config=config, version=VERSION, update_latest=True, report=report)
+
+
+def test_a_version_without_shared_media_is_left_alone(latest_tree, config, report):
+    """Versions before 3.10 build no media/ folder."""
+    result = postprocess(
+        latest_tree, config=config, version=VERSION, update_latest=True, report=report
+    )
+
+    assert result.counts["merge-shared-media"] == 0
+    assert not (latest_tree / "media").exists()
+
+
+# -- fold-legacy-media (a `past` publish of a pre-3.10 version) ---------------------------
+
+DEMO = b"the demo video"
+DEMO_STORE = "media/legacy/" + hashlib.sha256(DEMO).hexdigest()[:16] + "/demo.mp4"
+
+
+def _add_legacy_video(tree: Path, version: str) -> None:
+    """A video and the page showing it, as a pre-3.10 branch builds them (raw HTML, unpinned)."""
+    video = tree / version / "assets" / "videos" / "demo.mp4"
+    video.parent.mkdir(parents=True, exist_ok=True)
+    video.write_bytes(DEMO)
+    page = tree / version / "docs" / "demo" / "index.html"
+    page.parent.mkdir(parents=True, exist_ok=True)
+    page.write_text('<video src="/assets/videos/demo.mp4#only-dark"></video>', encoding="utf-8")
+
+
+def _video_src(tree: Path, version: str) -> str:
+    html = (tree / version / "docs" / "demo" / "index.html").read_text(encoding="utf-8")
+    return re.search(r'src="([^"#]+)', html).group(1)
+
+
+@pytest.fixture
+def legacy_tree(modern_past_tree):
+    """3.9 (latest) and 3.7, plus a 3.6 published earlier: all three ship the same video."""
+    _add_legacy_video(modern_past_tree, "3.6")
+    (modern_past_tree / "3.6" / "docs" / "demo" / "index.html").write_text(
+        '<video src="/3.6/assets/videos/demo.mp4"></video>', encoding="utf-8"
+    )
+    _add_legacy_video(modern_past_tree, PAST_VERSION)
+    return modern_past_tree
+
+
+def _publish_past(tree: Path, config, report, version: str = PAST_VERSION):
+    return postprocess(tree, config=config, version=version, update_latest=False, report=report)
+
+
+def test_a_past_publish_folds_the_pre_3_10_videos_into_the_legacy_store(
+    legacy_tree, config, report
+):
+    result = _publish_past(legacy_tree, config, report)
+
+    assert (legacy_tree / DEMO_STORE).read_bytes() == DEMO
+    assert result.counts["fold-legacy-media"] == 2
+    for version in ("3.6", PAST_VERSION):
+        assert not (legacy_tree / version / "assets" / "videos" / "demo.mp4").exists()
+        src = _video_src(legacy_tree, version)
+        assert src == "/" + DEMO_STORE
+        assert (legacy_tree / src.lstrip("/")).is_file()
+
+
+def test_a_second_past_publish_folds_back_into_the_same_entry(legacy_tree, layout, config, report):
+    """The rebuild ships its own copy again; the fold puts it back and nothing else changes."""
+    _publish_past(legacy_tree, config, report)
+    store = sorted(p.relative_to(legacy_tree) for p in (legacy_tree / "media").rglob("*"))
+    other = (legacy_tree / "3.6" / "docs" / "demo" / "index.html").read_text(encoding="utf-8")
+
+    fsops.remove(legacy_tree / PAST_VERSION)
+    build_tree(legacy_tree, layout, version=PAST_VERSION, config=config)
+    _add_legacy_video(legacy_tree, PAST_VERSION)
+    result = _publish_past(legacy_tree, config, report)
+
+    assert result.counts["fold-legacy-media"] == 1
+    assert sorted(p.relative_to(legacy_tree) for p in (legacy_tree / "media").rglob("*")) == store
+    assert (legacy_tree / "3.6" / "docs" / "demo" / "index.html").read_text(
+        encoding="utf-8"
+    ) == other
+    assert _video_src(legacy_tree, PAST_VERSION) == "/" + DEMO_STORE
+    assert unfolded_copies(legacy_tree, layout=layout, below="3.10") == {}
+
+
+def test_a_latest_publish_folds_nothing(tmp_path, layout, config, report):
+    build_tree(tmp_path, layout, version=VERSION, config=config)
+    for version in ("3.5", "3.6"):
+        _add_legacy_video(tmp_path, version)
+
+    result = postprocess(
+        tmp_path, config=config, version=VERSION, update_latest=True, report=report
+    )
+
+    assert "fold-legacy-media" not in result.counts
+    assert not (tmp_path / "media" / "legacy").exists()
+    assert (tmp_path / "3.5" / "assets" / "videos" / "demo.mp4").is_file()
+
+
+def test_a_past_publish_from_3_10_on_folds_nothing(tmp_path, layout, config, report):
+    build_tree(tmp_path, layout, version="3.11", config=config)
+    build_tree(tmp_path, layout, version="3.10", config=config)
+    (tmp_path / "latest").symlink_to("3.11")
+    for version in ("3.5", "3.6"):
+        _add_legacy_video(tmp_path, version)
+
+    result = _publish_past(tmp_path, config, report, version="3.10")
+
+    assert result.counts["fold-legacy-media"] == 0
+    assert not (tmp_path / "media" / "legacy").exists()
+    assert (tmp_path / "3.5" / "assets" / "videos" / "demo.mp4").is_file()

@@ -129,6 +129,25 @@ nav.md-tabs .md-tabs__link--active {
   color: var(--ov-muted);
 }
 
+/* Zensical's search button (extra.css draws the pill): translucent on the bar */
+@media screen and (min-width: 60em) {
+  .md-header .md-search .md-search__button {
+    color: rgba(255, 255, 255, 0.85);
+    background-color: rgba(255, 255, 255, 0.18);
+    border-color: transparent;
+  }
+
+  .md-header .md-search .md-search__button:hover,
+  .md-header .md-search .md-search__button:focus {
+    color: rgba(255, 255, 255, 0.85);
+    background-color: rgba(255, 255, 255, 0.26);
+  }
+
+  .md-header .md-search .md-search__button::before {
+    background-color: rgba(255, 255, 255, 0.85);
+  }
+}
+
 /* The account pill: white on the bar, lettered in the product colour */
 .md-header .md-typeset .md-button.sign-btn-in-styles,
 .md-header .md-typeset .md-button.sign-btn-out-styles {

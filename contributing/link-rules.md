@@ -1,8 +1,8 @@
 # Link rules
 
 There is **one convention for Markdown links** and a separate one for raw HTML. The goal is a
-**zero-warning build**: every link is validated by MkDocs, and `mkdocs build --strict` (run in CI)
-fails the build on any broken link.
+**zero-warning build**: every link is validated by the builder (Zensical, which keeps MkDocs'
+link rules), and `ovweb build --strict` (run in CI) fails the build on any broken link.
 
 ## 1. Markdown links and images in regular pages → relative, including the `.md` extension
 
@@ -63,10 +63,9 @@ publishing — live in
 
 ## 3. Raw HTML links and images (inside HTML blocks) → absolute URL form
 
-MkDocs does **not** process links inside raw HTML (`<a href>`, `<img src>`), so they are neither
-validated nor rewritten at build time. Relative paths would need a fragile per-page `../` depth
-(relative to the **built** folder, not the source file) and are impossible to get right in shared
-snippets — so use absolute URLs:
+The build does **not** validate links inside raw HTML (`<a href>`, `<img src>`), and leaves the
+absolute ones exactly as written. Relative ones are rewritten (see below), which no shared snippet
+can get right for every page that includes it — so use absolute URLs:
 
 ```html
 <a href="/pricing/">Pricing</a>                      <!-- non-versioned page: trailing-slash URL -->
@@ -84,9 +83,12 @@ see [checks.md](checks.md).
 
 Links from HTML to **versioned** pages depend on where the linking page is served from:
 
-- **From another versioned page**, use relative-to-built-folder paths: a page `performance.md`
-  builds to `performance/index.html`, so add one extra `../` compared to the Markdown path
-  (unless linking from an `index.md`). This works only **within one version**, where source and
+- **From another versioned page**, use a path **relative to the source file**, in directory form:
+  from `docs/meet/embedded/intro.md`, `<a href="step-by-step-guide/">` reaches
+  `meet/embedded/step-by-step-guide/`. Zensical rewrites a relative raw-HTML link the way it
+  rewrites a Markdown one, adding the `../` a page that is not an `index.md` needs (MkDocs left raw
+  HTML alone, so links on the MkDocs-built `X.Y` branches are written relative to the *built*
+  folder instead, one `../` deeper). This works only **within one version**, where source and
   target share the version folder.
 - **From a page served from the root** (`non_versioned_pages` — the landing, pricing, the
   comparisons, and every blog page including a post's excerpt), use the root-absolute form
@@ -151,13 +153,12 @@ same pinned form — see the blog conventions). The full releases-pages contract
 
 > [!IMPORTANT]
 > **Anchors:** links to a `pymdownx.tabbed` tab label (`=== "Run OpenVidu locally"` →
-> `#run-openvidu-locally`) work at runtime but MkDocs's anchor validator can't see tab-generated
-> ids, so it logs a **false-positive `INFO` "no such anchor"**. This is expected. Anchor
-> validation is therefore kept at `info` (not `warn`) in `mkdocs.yml`, so it never fails
-> `--strict`. The authoritative anchor check with no false positives is `ovweb lint --site` over
+> `#run-openvidu-locally`) work at runtime but the build's anchor validator can't see
+> tab-generated ids. Anchor validation is therefore kept at `info` (not `warn`) in `mkdocs.yml`,
+> so it never fails `--strict`. The authoritative anchor check with no false positives is `ovweb lint --site` over
 > a built tree — see [checks.md](checks.md).
 
 > [!NOTE]
-> When serving/building the site locally there should be **no `WARNING` messages at all**. `INFO`
-> messages about anchors are expected (see above). If you add a page that is intentionally not in
+> When serving/building the site locally there should be **no warnings at all** (Zensical prints
+> "No issues found"). If you add a page that is intentionally not in
 > the nav, add it to `not_in_nav` in `mkdocs.yml` so it doesn't warn.

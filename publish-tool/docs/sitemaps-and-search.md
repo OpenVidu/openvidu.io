@@ -46,20 +46,19 @@ them.
 
 ## Where `<lastmod>` comes from
 
-MkDocs initialises `Page.update_date` to the build date for every page and its sitemap template
-emits exactly that, so the field would claim that every URL on the site changed on every publish —
-no per-page signal, and false often enough to teach a crawler to ignore the field entirely.
+A sitemap that dates every URL with the build date claims that every URL on the site changed on
+every publish — no per-page signal, and false often enough to teach a crawler to ignore the field
+entirely. Zensical's template writes no `<lastmod>` at all, and it runs no hooks that could.
 
-The `on_env` half of [`mkdocs_hook.py`](../mkdocs_hook.py) sets `update_date` from git instead,
-using [`sources.py`](../src/ovweb/sources.py): one `git log --name-only` pass gives the last
+[`finish.py`](../src/ovweb/finish.py) adds it after the build (`ovweb build`, and the publish's
+`finish` step on mike's output), using [`sources.py`](../src/ovweb/sources.py): one `git log --name-only` pass gives the last
 commit date of every file, and a page's date is the **newest across the page and the transitive
 closure of the `--8<--` snippets it includes**. Most pages assemble their content from `shared/`,
 so without the closure a rewritten shared install step would move no date at all on the pages
 that display it.
 
-`on_env` is the only hook that can do this: MkDocs renders the theme's static templates —
-`sitemap.xml` among them — *before* it renders the pages, so `on_page_content` runs too late.
-Nothing in the post-processing needs to know: `promote_root_sitemap` only rewrites URL substrings,
+(On the MkDocs-built past branches their own `mkdocs_hook.py` did the same in `on_env`.) Nothing
+in the post-processing needs to know: `promote_root_sitemap` only rewrites URL substrings,
 so the values flow into the root sitemap untouched.
 
 Two deliberate behaviours:
@@ -67,26 +66,29 @@ Two deliberate behaviours:
 - **A generated page carries no `<lastmod>` at all.** The blog's archive, category and pagination
   views have no source file, so inventing a date for them would be the same lie in miniature; the
   spec makes the field optional per URL. They do, however, get a **title and description** from the
-  same hook, since having no frontmatter left them serving `site_description` and a paginated view
+  same finishing step, since having no frontmatter left them serving `site_description` and a paginated view
   sharing a byte-identical `<title>` with the view it pages. Both are derived from the view itself
   (its own heading, the number of posts it lists, its page number), so a month or category that
   does not exist yet is described correctly the first time it appears.
-- **Anything that stops git answering falls back to the build date, at INFO level.** A shallow
+- **Anything that stops git answering leaves `<lastmod>` out, without failing the build.** A shallow
   clone is the important one — `git log` still succeeds there but reports the fetched commit for
   every path, which is silently wrong rather than absent, so it is detected and skipped.
-  `validate-web.yaml` checks out shallow; `publish-web.yaml` sets `fetch-depth: 0`. It must stay
-  INFO because `mkdocs build --strict` fails on a warning.
+  `validate-web.yaml` checks out shallow; `publish-web.yaml` sets `fetch-depth: 0`. It must not
+  fail, or every pull request's strict build would.
 
 ## The two search indexes
 
 There are two, and they say different things, because **a page loads the index that sits beside
-it**: Material records the folder to resolve against in its runtime config (`"base": "../.."`),
+it**: the theme records the folder to resolve against in its runtime config (`"base": "../.."`),
 which the publish deliberately leaves relative.
 
 | Index | Loaded by | A hit on versioned docs points at |
 | --- | --- | --- |
-| `<X.Y>/search/search_index.json` | pages under `/X.Y/docs/`, `/X.Y/meet/` | `/X.Y/docs/…` — the same version |
-| `search/search_index.json` | the pages served from the site root | `/latest/docs/…` |
+| `<X.Y>/search.json` | pages under `/X.Y/docs/`, `/X.Y/meet/` | `/X.Y/docs/…` — the same version |
+| `search.json` | the pages served from the site root | `/latest/docs/…` |
+
+Zensical writes one `search.json` at the build root; the MkDocs-built past versions keep
+`search/search_index.json`, with the same `"location":` format. ovweb finds whichever is there.
 
 The version's own index has to keep its version, or searching inside the 3.4 documentation would
 return 3.8 pages. The root index is a *copy* of the newest version's, so it inherits that

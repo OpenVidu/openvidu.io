@@ -17,7 +17,7 @@ from .corpus import Corpus, Source
 from .findings import ERROR, WARN, Finding
 
 ADMONITION = re.compile(r"^[ \t]*(!!!|\?\?\?\+?)(?=[A-Za-z])", re.MULTILINE)
-BLOG_ASSET = re.compile(r"/assets/images/blog/([^/\s\"')]+/[^/\s\"')]+/[^/\s\"')]+)/")
+BLOG_ASSET = re.compile(r"/(?:assets/images|media)/blog/([^/\s\"')]+/[^/\s\"')]+/[^/\s\"')]+)/")
 
 
 def _class_token(token: str) -> re.Pattern[str]:
@@ -402,9 +402,9 @@ def check_external_link_icon(corpus: Corpus) -> list[Finding]:
 
 
 def check_asset_placement(corpus: Corpus) -> list[Finding]:
-    """No files directly at the images/ or videos/ root — every asset lives in a page folder."""
+    """No files directly at the images/ or media/ root — every asset lives in a page folder."""
     findings = []
-    for folder in ("docs/assets/images", "docs/assets/videos"):
+    for folder in ("docs/assets/images", "docs/media"):
         base = corpus.root / folder
         if not base.is_dir():
             continue
@@ -421,6 +421,37 @@ def check_asset_placement(corpus: Corpus) -> list[Finding]:
                         "contributing/authoring.md 'Organizing assets'",
                     )
                 )
+    return findings
+
+
+#: Video files, which live in the non-versioned `docs/media/` and nowhere else.
+VIDEO_SUFFIXES = (".mp4", ".webm")
+
+
+def check_video_placement(corpus: Corpus) -> list[Finding]:
+    """Videos live in `docs/media/`, served once from the site root for every version.
+
+    Anywhere else under `docs/` a video is built into every version folder, and each copy counts
+    against GitHub Pages' 1 GB artifact limit (twice for the version `latest` points at).
+    """
+    docs = corpus.root / "docs"
+    if not docs.is_dir():
+        return []
+    findings = []
+    for path in sorted(docs.rglob("*")):
+        relative = path.relative_to(corpus.root).as_posix()
+        if path.suffix.lower() in VIDEO_SUFFIXES and not relative.startswith("docs/media/"):
+            findings.append(
+                Finding(
+                    "video-placement",
+                    ERROR,
+                    relative,
+                    1,
+                    "video outside docs/media/: it would ship once per version",
+                    "move it to docs/media/<page folder>/ and reference it as /media/<path>; "
+                    "see contributing/authoring.md 'Videos'",
+                )
+            )
     return findings
 
 

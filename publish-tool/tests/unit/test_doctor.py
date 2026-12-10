@@ -8,82 +8,90 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from ovweb.doctor import PINNED_DISTRIBUTIONS, check_branch_files, check_pins
+from ovweb.doctor import (
+    LEGACY_DISTRIBUTIONS,
+    PINNED_DISTRIBUTIONS,
+    check_branch_files,
+    check_pins,
+)
 from ovweb.gitrepo import GitError
 
-PYPROJECT = """
+SHA = "2d4ad799442f4592db8ad53b179bfb33db8c69ac"
+FORK = f"https://github.com/squidfunk/mike/archive/{SHA}.tar.gz"
+
+PYPROJECT = f"""
 build = [
-    "mike==2.2.0",
-    "mkdocs==1.6.1",
-    "pymdown-extensions==11.0.1",
-    "mkdocs-material[imaging]==9.7.6",
-    "pygments==2.19.2",
-    "mkdocs-glightbox==0.5.2",
-    "mkdocs-llmstxt==0.5.0",
-    "mkdocs-rss-plugin==1.19.0",
-    "gitpython==3.1.59",
+    "zensical==0.1.2",
+    "mike @ {FORK}",
+    "pymdown-extensions==13.1",
+    "pygments==2.21.0",
+    "beautifulsoup4==4.15.0",
 ]
 validate = [
-    "mkdocs==1.6.1",
-    "pymdown-extensions==11.0.1",
-    "mkdocs-material==9.7.6",
-    "pygments==2.19.2",
-    "mkdocs-glightbox==0.5.2",
-    "mkdocs-llmstxt==0.5.0",
-    "mkdocs-rss-plugin==1.19.0",
-    "gitpython==3.1.59",
+    "zensical==0.1.2",
+    "pymdown-extensions==13.1",
+    "pygments==2.21.0",
+    "beautifulsoup4==4.15.0",
 ]
 """
 
 DOCKERFILE = (
-    "FROM squidfunk/mkdocs-material:9.7.6\n"
-    "RUN pip install mkdocs==1.6.1 pymdown-extensions==11.0.1 "
-    "mkdocs-glightbox==0.5.2 mkdocs-llmstxt==0.5.0 "
-    "mkdocs-rss-plugin==1.19.0 pygments==2.19.2 gitpython==3.1.59\n"
+    "FROM python:3.14-slim\n"
+    "RUN pip install zensical==0.1.2 pymdown-extensions==13.1 pygments==2.21.0 "
+    "beautifulsoup4==4.15.0\n"
 )
 
-#: The shape `uv pip compile --generate-hashes` writes: the pin, its hashes, then who needs it.
-LOCK = "".join(
-    f"{name}=={version} \\\n    --hash=sha256:{'0' * 64}\n    # via ovweb (pyproject.toml)\n"
-    for name, version in (
-        ("gitpython", "3.1.59"),
-        ("mike", "2.2.0"),
-        ("mkdocs", "1.6.1"),
-        ("mkdocs-glightbox", "0.5.2"),
-        ("mkdocs-llmstxt", "0.5.0"),
-        ("mkdocs-material", "9.7.6"),
-        ("mkdocs-rss-plugin", "1.19.0"),
-        ("pygments", "2.19.2"),
-        ("pymdown-extensions", "11.0.1"),
+
+def lock_of(pins) -> str:
+    """What `uv pip compile --generate-hashes` writes: the pin, its hashes, who needs it."""
+    return "".join(
+        f"{pin} \\\n    --hash=sha256:{'0' * 64}\n    # via ovweb (pyproject.toml)\n"
+        for pin in pins
+    )
+
+
+LOCK = lock_of(
+    (
+        "beautifulsoup4==4.15.0",
+        f"mike @ {FORK}",
+        "pygments==2.21.0",
+        "pymdown-extensions==13.1",
+        "zensical==0.1.2",
     )
 )
 
 
 def write_repo(
-    root, *, pyproject=PYPROJECT, dockerfile=DOCKERFILE, mike_dockerfile=None, lock=LOCK
+    root,
+    *,
+    pyproject=PYPROJECT,
+    dockerfile=DOCKERFILE,
+    mike_dockerfile=None,
+    lock=LOCK,
+    legacy_lock=None,
 ):
     (root / "publish-tool").mkdir()
     (root / "publish-tool" / "pyproject.toml").write_text(pyproject, encoding="utf-8")
     if lock is not None:
         (root / "publish-tool" / "requirements-publish.txt").write_text(lock, encoding="utf-8")
+    if legacy_lock is not None:
+        (root / "publish-tool" / "requirements-publish-mkdocs.txt").write_text(
+            legacy_lock, encoding="utf-8"
+        )
     (root / "Dockerfile").write_text(dockerfile, encoding="utf-8")
     if mike_dockerfile is None:
-        mike_dockerfile = dockerfile + "RUN pip install mike==2.2.0\n"
+        mike_dockerfile = dockerfile + f"RUN pip install {FORK}\n"
     (root / "Dockerfile.mike").write_text(mike_dockerfile, encoding="utf-8")
 
 
 #: Deterministic stand-in for the running environment, matching the fixture's declared pins.
 #: The real lookup would make the tests depend on whatever this environment has installed.
 INSTALLED = {
-    "mkdocs": "1.6.1",
-    "pymdown-extensions": "11.0.1",
-    "mkdocs-material": "9.7.6",
-    "mike": "2.2.0",
-    "mkdocs-glightbox": "0.5.2",
-    "mkdocs-llmstxt": "0.5.0",
-    "mkdocs-rss-plugin": "1.19.0",
-    "pygments": "2.19.2",
-    "gitpython": "3.1.59",
+    "zensical": "0.1.2",
+    "pymdown-extensions": "13.1",
+    "pygments": "2.21.0",
+    "beautifulsoup4": "4.15.0",
+    "mike": "2.2.0+zensical-0.1.0",
 }
 
 
@@ -104,38 +112,46 @@ def test_agreeing_pins_pass_for_every_distribution(tmp_path):
     assert [check.detail for check in checks if not check.ok] == []
 
 
+def test_the_fork_of_mike_is_pinned_by_its_commit(tmp_path):
+    write_repo(tmp_path)
+
+    assert by_distribution(pins_of(tmp_path))["mike"].detail == f"mike {SHA} everywhere"
+
+
+def test_a_fork_commit_that_drifted_in_a_dockerfile_fails(tmp_path):
+    other = FORK.replace(SHA, "f" * 40)
+    write_repo(tmp_path, mike_dockerfile=DOCKERFILE + f"RUN pip install {other}\n")
+
+    result = by_distribution(pins_of(tmp_path))
+
+    assert not result["mike"].ok
+    assert "Dockerfile.mike=" + "f" * 40 in result["mike"].detail
+
+
 def test_a_drifted_installed_distribution_fails(tmp_path):
     write_repo(tmp_path)
 
-    result = by_distribution(pins_of(tmp_path, {**INSTALLED, "pygments": "2.21.0"}))
+    result = by_distribution(pins_of(tmp_path, {**INSTALLED, "pygments": "2.22.0"}))
 
     assert not result["pygments"].ok
-    assert "installed=2.21.0" in result["pygments"].detail
+    assert "installed=2.22.0" in result["pygments"].detail
 
 
 def test_a_drifted_dockerfile_pin_fails_that_distribution_only(tmp_path):
-    drifted = DOCKERFILE.replace("mkdocs-glightbox==0.5.2", "mkdocs-glightbox==0.6.0")
+    drifted = DOCKERFILE.replace("zensical==0.1.2", "zensical==0.2.0")
     write_repo(tmp_path, dockerfile=drifted)
 
     result = by_distribution(pins_of(tmp_path))
 
-    assert not result["mkdocs-glightbox"].ok
-    assert "disagree" in result["mkdocs-glightbox"].detail
-    assert result["mkdocs-llmstxt"].ok
-
-
-def test_a_drifted_base_image_tag_fails_mkdocs_material(tmp_path):
-    write_repo(tmp_path, dockerfile=DOCKERFILE.replace(":9.7.6", ":9.9.9"))
-
-    result = by_distribution(pins_of(tmp_path))
-
-    assert not result["mkdocs-material"].ok
+    assert not result["zensical"].ok
+    assert "disagree" in result["zensical"].detail
+    assert result["pygments"].ok
 
 
 def test_pyproject_disagreeing_with_itself_fails(tmp_path):
     write_repo(
         tmp_path,
-        pyproject=PYPROJECT.replace('"pygments==2.19.2",', '"pygments==2.18.0",', 1),
+        pyproject=PYPROJECT.replace('"pygments==2.21.0",', '"pygments==2.18.0",', 1),
     )
 
     result = by_distribution(pins_of(tmp_path))
@@ -146,7 +162,7 @@ def test_pyproject_disagreeing_with_itself_fails(tmp_path):
 def test_a_distribution_missing_from_pyproject_fails(tmp_path):
     write_repo(
         tmp_path,
-        pyproject=PYPROJECT.replace("mike==2.2.0", "requests==1.0"),
+        pyproject=PYPROJECT.replace(f"mike @ {FORK}", "requests==1.0"),
         mike_dockerfile=DOCKERFILE,
     )
 
@@ -159,19 +175,19 @@ def test_a_distribution_missing_from_pyproject_fails(tmp_path):
 def test_a_lock_lagging_a_pyproject_pin_fails_that_distribution_only(tmp_path):
     write_repo(
         tmp_path,
-        pyproject=PYPROJECT.replace("gitpython==3.1.59", "gitpython==3.1.62"),
-        dockerfile=DOCKERFILE.replace("gitpython==3.1.59", "gitpython==3.1.62"),
+        pyproject=PYPROJECT.replace("beautifulsoup4==4.15.0", "beautifulsoup4==4.16.0"),
+        dockerfile=DOCKERFILE.replace("beautifulsoup4==4.15.0", "beautifulsoup4==4.16.0"),
     )
 
-    result = by_distribution(pins_of(tmp_path, {**INSTALLED, "gitpython": "3.1.62"}))
+    result = by_distribution(pins_of(tmp_path, {**INSTALLED, "beautifulsoup4": "4.16.0"}))
 
-    assert not result["gitpython"].ok
-    assert "publish-tool/requirements-publish.txt=3.1.59" in result["gitpython"].detail
+    assert not result["beautifulsoup4"].ok
+    assert "publish-tool/requirements-publish.txt=4.15.0" in result["beautifulsoup4"].detail
     assert result["pygments"].ok
 
 
 def test_a_distribution_missing_from_the_lock_fails(tmp_path):
-    write_repo(tmp_path, lock=LOCK.replace("mike==2.2.0", "requests==1.0"))
+    write_repo(tmp_path, lock=LOCK.replace(f"mike @ {FORK}", "requests==1.0"))
 
     result = by_distribution(pins_of(tmp_path))
 
@@ -185,13 +201,54 @@ def test_no_lock_file_is_not_compared(tmp_path):
     assert [check.detail for check in pins_of(tmp_path) if not check.ok] == []
 
 
-def test_a_digest_pinned_base_image_still_names_its_tag(tmp_path):
-    digest = "@sha256:" + "0" * 64
-    write_repo(tmp_path, dockerfile=DOCKERFILE.replace(":9.7.6\n", f":9.7.6{digest}\n"))
+LEGACY = """
+build-mkdocs = [
+    "mike==2.2.0",
+    "mkdocs==1.6.1",
+    "pymdown-extensions==12.3",
+    "mkdocs-material[imaging]==9.8.0",
+    "pygments==2.21.0",
+    "mkdocs-glightbox==0.5.3",
+    "mkdocs-llmstxt==0.5.1",
+    "mkdocs-rss-plugin==1.19.0",
+    "gitpython==3.1.62",
+]
+"""
+LEGACY_LOCK = lock_of(
+    (
+        "gitpython==3.1.62",
+        "mike==2.2.0",
+        "mkdocs==1.6.1",
+        "mkdocs-glightbox==0.5.3",
+        "mkdocs-llmstxt==0.5.1",
+        "mkdocs-material==9.8.0",
+        "mkdocs-rss-plugin==1.19.0",
+        "pygments==2.21.0",
+        "pymdown-extensions==12.3",
+    )
+)
 
-    result = by_distribution(pins_of(tmp_path))
 
-    assert result["mkdocs-material"].ok
+def test_the_mkdocs_toolchain_is_checked_against_its_own_lock(tmp_path):
+    write_repo(tmp_path, pyproject=PYPROJECT + LEGACY, legacy_lock=LEGACY_LOCK)
+
+    checks = pins_of(tmp_path)
+
+    assert len(checks) == len(PINNED_DISTRIBUTIONS) + len(LEGACY_DISTRIBUTIONS)
+    assert [check.detail for check in checks if not check.ok] == []
+
+
+def test_the_mkdocs_toolchain_lock_lagging_fails(tmp_path):
+    write_repo(
+        tmp_path,
+        pyproject=PYPROJECT + LEGACY,
+        legacy_lock=LEGACY_LOCK.replace("mkdocs-material==9.8.0", "mkdocs-material==9.7.7"),
+    )
+
+    failed = [check.detail for check in pins_of(tmp_path) if not check.ok]
+
+    assert len(failed) == 1
+    assert failed[0].startswith("mkdocs toolchain: mkdocs-material versions disagree")
 
 
 def test_run_checks_outside_a_repository_is_fatal():

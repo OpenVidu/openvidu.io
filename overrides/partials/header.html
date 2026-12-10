@@ -27,10 +27,11 @@
          is the all-white file in both schemes. Elsewhere the header sits on the page ground and
          the wordmark comes in a grey-font file for the light scheme and a white-font one for
          slate; extra.css shows the one the scheme needs. #}
-      {% set page_path = page.file.src_path if page.file else "" %}
-      {% if page_path.startswith("meet/") %}
+      {#- Zensical exposes no `page.file`; the URL carries the product segment just as well. -#}
+      {% set page_path = page.url if page and page.url else "" %}
+      {% if page_path[:5] == "meet/" %}
         <img src="{{ base_url }}/assets/images/logos/meet_whiteallfont_transback_cropped.png" alt="OpenVidu Meet" class="custom-logo"/>
-      {% elif page_path.startswith("docs/") %}
+      {% elif page_path[:5] == "docs/" %}
         <img src="{{ base_url }}/assets/images/logos/platform_whiteallfont_transback_cropped.png" alt="OpenVidu Platform" class="custom-logo"/>
       {% else %}
         <img src="{{ 'assets/images/logos/openvidu_vert_grey_bg_transp_cropped.png' | url }}" alt="OpenVidu" class="ov-logo--light"/>
@@ -82,9 +83,10 @@
       {% include "partials/alternate.html" %}
     {% endif %}
 
-    {# Button to open search modal. `hide: search-bar` skips the whole search UI #}
-    {% if "material/search" in config.plugins and not (page.meta and page.meta.hide and "search-bar" in page.meta.hide) %}
-      {% set search = config.plugins["material/search"] | attr("config") %}
+    {# Button to open search modal. `hide: search-bar` skips the whole search UI. Zensical keys
+       the plugin as `search` (Material for MkDocs used `material/search`). #}
+    {% if "search" in config.plugins and not (page.meta and page.meta.hide and "search-bar" in page.meta.hide) %}
+      {% set search = config.plugins["search"] | attr("config") %}
 
       {# Check if search is actually enabled - see https://t.ly/DT_0V #}
       {% if search.enabled %}
@@ -100,8 +102,9 @@
 
     {# Repository information, as Material's widget (partials/source.html) shows it: name, latest
        release, stars and forks. Material's version has the visitor's browser fetch those from
-       api.github.com and cache them in session storage; here publish-tool/github_facts_hook.py
-       fetches them at build time, so the visitor's browser contacts nobody. No
+       api.github.com and cache them in session storage; here publish-tool/src/ovweb/buildenv.py
+       fetches them at build time (into `extra.github_facts`, mkdocs.yml), so the visitor's
+       browser contacts nobody. No
        data-md-component="source", so Material's script leaves it alone. mkdocs.yml sets no
        repo_url, which keeps Material's own widget out of the header and the mobile drawer. #}
     {% set gh = config.extra.github_facts %}

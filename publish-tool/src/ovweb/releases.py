@@ -10,11 +10,12 @@ So only two regions are spliced:
 
 1. The release notes body, ``<article class="md-content__inner md-typeset">…</article>``: one
    occurrence per page.
-2. The table of contents,
-   ``<nav class="md-nav md-nav--secondary" aria-label="Table of contents">…</nav>``: two
-   byte-identical occurrences per page, the right-hand sidebar and the copy Material embeds for the
-   mobile drawer. Both are replaced, or the sidebar keeps listing the destination version's own
-   shorter list.
+2. The table of contents, ``<nav class="md-nav md-nav--secondary" aria-label="…">…</nav>``: two
+   byte-identical occurrences per page, the right-hand sidebar and the copy the theme embeds for
+   the mobile drawer. Both are replaced, or the sidebar keeps listing the destination version's own
+   shorter list. The label is the theme's translation of "toc": "Table of contents" in Material
+   for MkDocs (the past `X.Y` builds), "On this page" in Zensical — either is accepted on either
+   side, since the source is a Zensical build and most destinations are MkDocs ones.
 
 The fragments need no link rewriting: by convention every link inside a release-notes section is an
 absolute, version-pinned URL, and the table of contents holds only ``#anchor`` links. Both are
@@ -30,7 +31,13 @@ import re
 from dataclasses import dataclass
 
 ARTICLE_MARKER = '<article class="md-content__inner md-typeset">'
-TOC_MARKER = '<nav class="md-nav md-nav--secondary" aria-label="Table of contents">'
+#: The table of contents as Material for MkDocs and as Zensical label it.
+TOC_MARKERS = (
+    '<nav class="md-nav md-nav--secondary" aria-label="Table of contents">',
+    '<nav class="md-nav md-nav--secondary" aria-label="On this page">',
+)
+#: Kept for callers and messages that name one marker.
+TOC_MARKER = TOC_MARKERS[0]
 
 #: Any href/src that is neither an absolute URL nor a bare "#anchor" resolves against the folder the
 #: page lives in, so it would point at the wrong version once the fragment is copied.
@@ -71,7 +78,7 @@ def splice_releases(source_html: str, destination_html: str) -> SpliceResult:
     try:
         article = _extract(source_html, ARTICLE_MARKER)
         _check_links(article, "the release notes body")
-        toc = _extract(source_html, TOC_MARKER)
+        toc = _extract(source_html, _present(source_html, TOC_MARKERS))
         _check_links(toc, "the table of contents")
     except RegionError as error:
         raise SourceRegionError(str(error)) from error
@@ -82,20 +89,23 @@ def splice_releases(source_html: str, destination_html: str) -> SpliceResult:
         raise DestinationRegionError(str(error)) from error
     result = destination_html[:start] + article + destination_html[end:]
 
-    # Every occurrence, wherever the theme placed it.
+    # Every occurrence, wherever the theme placed it, under either theme's label.
     replaced = 0
     offset = 0
     while True:
-        try:
-            start, end = find_region(result, TOC_MARKER, offset)
-        except RegionError:
+        found = [
+            (at, marker) for marker in TOC_MARKERS if (at := result.find(marker, offset)) != -1
+        ]
+        if not found:
             break
+        _at, marker = min(found)
+        start, end = find_region(result, marker, offset)
         result = result[:start] + toc + result[end:]
         offset = start + len(toc)
         replaced += 1
 
     if replaced == 0:
-        raise DestinationRegionError(f"marker not found: {TOC_MARKER}")
+        raise DestinationRegionError(f"marker not found: {' or '.join(TOC_MARKERS)}")
 
     return SpliceResult(html=result, article_bytes=len(article), tocs_replaced=replaced)
 
@@ -113,6 +123,11 @@ def check_releases_export(text: str) -> str:
             "Links in the releases pages must be absolute and version-pinned."
         )
     return text
+
+
+def _present(html: str, markers: tuple[str, ...]) -> str:
+    """The first of `markers` that `html` holds; the first one when none does (to report it)."""
+    return next((marker for marker in markers if marker in html), markers[0])
 
 
 def find_region(html: str, marker: str, start: int = 0) -> tuple[int, int]:

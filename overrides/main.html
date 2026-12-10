@@ -5,11 +5,25 @@
     the script hides it on pages built before, which keep it for as long as they stay published.
     Material shows the bar whenever this block yields any text, so the whitespace trims are
     load-bearing. -#}
-{%- set announce_until = "2026-11-04" -%}
-{%- if build_date_utc.strftime("%Y-%m-%d") < announce_until -%}
+{#- `extra.build_date` is "YYYY-MM-DD UTC", set by ovweb (publish-tool/src/ovweb/buildenv.py).
+    A plain `zensical serve` has none and leaves the bar out. -#}
+
+{#- To announce something, uncomment the lines below, set the day and write the bar.
+{%- set announce_until = "YYYY-MM-DD" -%}
+{%- if config.extra.build_date and config.extra.build_date[:10] < announce_until -%}
+<div id="announce">…</div>
+<script>
+  if (Date.now() >= Date.parse("{{ announce_until }}")) {
+    document.querySelector("[data-md-component=announce]").hidden = true;
+  }
+</script>
+{%- endif -%}
+-#}
+
+{%- set announce_until = "2026-12-14" -%}
+{%- if config.extra.build_date and config.extra.build_date[:10] < announce_until -%}
 <div id="announce">
-  New: the <a href="/blog/2026/10/07/openvidu-agent-plugin/">OpenVidu Agent Plugin</a>
-  brings the official OpenVidu documentation into your AI coding agent.
+  OpenVidu 3.10.0 is out! Read the <a href="/blog/2026/11/27/release-3100/">release notes</a>.
 </div>
 <script>
   if (Date.now() >= Date.parse("{{ announce_until }}")) {
@@ -108,6 +122,12 @@
 {% block extrahead %}
 {{ super() }}
 
+{# The blog's RSS feeds, announced on every page as the MkDocs rss plugin did. Zensical writes
+   the feeds but does not link them. On a versioned page the publish turns these into
+   root-absolute links: the feeds exist only at the site root. #}
+<link rel="alternate" type="application/rss+xml" title="RSS feed" href="{{ 'feed_rss_created.xml' | url }}">
+<link rel="alternate" type="application/rss+xml" title="RSS feed of updated content" href="{{ 'feed_rss_updated.xml' | url }}">
+
 {# Fonts. `theme.font` is false, so this is the site's only font stylesheet. The privacy
    plugin vendors every URL below at build time, preload hrefs included; in the `CI=false`
    validation build they stay remote.
@@ -140,7 +160,10 @@
 
 {% block scripts %}
 
-{# Owns the lightbox on every page: one gallery per page, theme-aware #}
+{# Owns the lightbox on every page: one gallery per page, theme-aware. Loads before the theme
+   bundle ({{ super() }} below) on purpose: it takes the anchors over before the bundle can bind
+   its own instance, and the vendored library keeps the bundle from fetching one from unpkg. #}
+<script src="{{ 'javascripts/vendor/glightbox.min.js' | url }}"></script>
 <script src="{{ 'javascripts/glightbox-gallery.js' | url }}"></script>
 
 {% if page.meta and page.meta.page_features and "revealonscroll" in page.meta.page_features %}
@@ -189,6 +212,8 @@
 {% endblock %}
 
 {% block styles %}
+
+<link rel="stylesheet" href="{{ 'stylesheets/glightbox.min.css' | url }}" />
 
 {% if page.meta and page.meta.page_features and "setupcarousel" in page.meta.page_features %}
 <link rel="stylesheet" href="{{ 'stylesheets/splide.min.css' | url }}" />

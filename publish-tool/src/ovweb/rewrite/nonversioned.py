@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 
 from ..model import KEEPVERSION_SENTINEL, SiteLayout
+from .versioned import absolutise_shared_media_links
 
 
 class RewriteError(Exception):
@@ -42,10 +43,13 @@ def rewrite_404(text: str, *, version: str, layout: SiteLayout) -> str:
 def rewrite_non_versioned_file(text: str, *, version: str, layout: SiteLayout) -> str:
     """Rewrite one built page that will be promoted to the site root.
 
-    Three steps: links into versioned sections become `/latest/…` — relative ones, which is what
+    Links into the shared media folder first go back to `/media/…`
+    (:func:`ovweb.rewrite.versioned.absolutise_shared_media_links`). Then three steps: links into
+    versioned sections become `/latest/…` — relative ones, which is what
     MkDocs resolves a Markdown link to, and root-absolute ones, which is how raw HTML has to write
     them — then the page's own URL loses the version segment.
     """
+    text = absolutise_shared_media_links(text, layout=layout)
     text = _point_versioned_links_at_latest(text, layout=layout)
     text = point_root_absolute_links_at_latest(text, layout=layout)
     return _strip_version_from_self_urls(text, version=version, layout=layout)
