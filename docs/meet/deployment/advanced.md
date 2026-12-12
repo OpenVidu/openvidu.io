@@ -82,3 +82,7 @@ It is composed of two different types of nodes running on two separate clusters:
 Any OpenVidu Meet replica can serve any participant, so a load balancer in front of several replicas needs no sticky sessions. A proxy or load balancer of your own has the same [networking requirements](./basic.md#networking) as in a single server.
 
 The replicas relay realtime messages to each other through Redis publish/subscribe. If OpenVidu Meet connects to an external Redis with a user restricted by ACL (`MEET_REDIS_USERNAME`), grant that user the channel permission `&ov_meet:*`.
+
+## Content Security Policy
+
+OpenVidu Meet sends no Content Security Policy. If a proxy or load balancer in front of it adds one, the chat's emoji picker needs `style-src 'unsafe-inline'` and does not work under `require-trusted-types-for 'script'`. The picker downloads its data from the OpenVidu Meet server itself, so `connect-src` for that origin is enough. For a policy on the page that embeds the Web Component, see [its requirements](../embedded/reference/webcomponent.md#content-security-policy).

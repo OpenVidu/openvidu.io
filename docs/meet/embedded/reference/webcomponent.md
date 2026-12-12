@@ -38,6 +38,12 @@ The Web Component runs in your page and opens its connections to OpenVidu Meet f
 Content-Security-Policy: connect-src 'self' https://{{ your-domain }} wss://{{ your-domain }}
 ```
 
+The chat's emoji picker also needs `style-src 'unsafe-inline'`, and it downloads its data from the OpenVidu Meet origin, which `connect-src` already allows. It does not work under `require-trusted-types-for 'script'`. The picker is the custom element `emoji-picker`: if your page defines an element with that name itself, the page and OpenVidu Meet share one definition.
+
+```text
+Content-Security-Policy: connect-src 'self' https://{{ your-domain }} wss://{{ your-domain }}; style-src 'self' 'unsafe-inline'
+```
+
 ## API Reference
 
 ### Attributes

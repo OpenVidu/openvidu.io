@@ -16,6 +16,7 @@ A few settings of a [room](../rooms/overview.md) shape every meeting held in it.
 - [Deleting chat messages](#chat-deleting).
 - [Replying to chat messages](#chat-replies).
 - [Mentioning people in the chat](#chat-mentions).
+- [Emoji in the chat](#chat-emoji).
 
 ![Meeting step of the room configuration wizard](../../../assets/images/meet/meetings/configuration/room-wizard-meeting-dark.png#only-dark){ .round-corners loading=lazy }
 ![Meeting step of the room configuration wizard](../../../assets/images/meet/meetings/configuration/room-wizard-meeting-light.png#only-light){ .round-corners loading=lazy }
@@ -117,6 +118,14 @@ The message shows highlighted to the participants it mentions, and every partici
 With the chat panel closed, a message that mentions the participant raises a notice that reads "*name* mentioned you" with the text of the message, instead of the new-message notice, and plays the sound. The notice has a field to reply without opening the chat, shown only to participants who can write it: sending from it answers that message and closes the notice. Using the notice opens the chat on the message. The chat button shows a mention mark next to the unread count until the participant opens the chat, replies from the notice or has no unread mention left; the count itself does not change. The notice stays until it is used or closed, its message is deleted, the chat is opened or a newer mention replaces it; while it is on screen, other messages, system messages included, only add to the unread count. With the panel open, a mention raises no notice and arrives highlighted, and while the participant reads earlier messages the new-messages button reads "You were mentioned" with the number of new messages.
 
 [Editing](#chat-editing) a message replaces its mentions, but an edit never notifies anyone, and deleting a message drops them. In a room that saves its chat the mentions are saved with the message and shown to participants who join, reload or reconnect, with the name the mentioned participant had; in a room that does not, they exist only among the participants of the meeting.
+
+## Emoji in the chat { #chat-emoji }
+
+Participants with permission to write the chat add emoji to a message with the emoji button of the message input. The picker offers every Unicode emoji by category, with a search field and a choice of skin tone, in the language of the meeting and with the colours of the meeting's theme. Its first row holds the favourites, the emoji the participant uses most, which the browser keeps for each language. The picker stays open to choose several emoji, each placed where the cursor is, and closes with **Esc**, with a click outside it or when the message is sent. It works when writing, replying and editing, and in every chat, also in rooms that do not save it.
+
+The emoji is part of the text: it is sent, quoted and edited like any other character. A message of one to three emoji and nothing else shows them at double size; next to text they take the size of the letters. The limit of 500 characters counts text units, the same in the browser and the server: 👍 takes 2 and a family 👨‍👩‍👧 takes 8. The input shows a counter from 450 characters, and the picker inserts no emoji that does not fit whole, turning the counter red instead.
+
+The emoji data is served by the OpenVidu Meet server itself, never by a third party, and is downloaded only the first time a browser opens the picker in each language; later openings reuse it. On phones and other narrow touch screens, those with a shorter side under 600 px, the button is not shown, as the keyboard of the device already has emoji. When the Web Component or the server sits behind a Content Security Policy, see [its requirements](../../embedded/reference/webcomponent.md#content-security-policy).
 
 ## Chat and your application { #chat-integration }
 
