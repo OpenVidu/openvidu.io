@@ -12,6 +12,7 @@ A few settings of a [room](../rooms/overview.md) shape every meeting held in it.
 - The [initial state of the microphone and the camera](#initial-device-state) of every participant.
 - Whether the room [saves its chat](#chat-saving).
 - [Reactions to chat messages](#chat-reactions).
+- [Editing chat messages](#chat-editing).
 
 ![Meeting step of the room configuration wizard](../../../assets/images/meet/meetings/configuration/room-wizard-meeting-dark.png#only-dark){ .round-corners loading=lazy }
 ![Meeting step of the room configuration wizard](../../../assets/images/meet/meetings/configuration/room-wizard-meeting-light.png#only-light){ .round-corners loading=lazy }
@@ -64,6 +65,8 @@ Rooms created from the application or through the REST API save their chat by de
 
 Messages of anonymous participants are saved too and, in every room, other participants see them labelled **Anonymous** next to the name. The messages stay on the server until the [room is deleted](../rooms/management.md#delete-rooms), even when saving is later turned off, and removing a member from the room does not remove their messages: they stay in the history, with the name the member had and the label **Former member**. Rooms with [end-to-end encryption](e2e-encryption.md) never save their chat.
 
+While the option is off, the wizard notes that people who join later do not see earlier messages and people who reconnect miss what changed while they were away.
+
 Via the REST API they are the `config.chat.persist` and `config.chat.history` properties of the room configuration (`none`, `current_meeting` and `all_meetings`).
 
 ## Chat reactions { #chat-reactions }
@@ -74,6 +77,16 @@ Reactions to messages do not depend on the meeting's reactions setting or on the
 
 In a room that saves its chat, reactions are saved with the message and shown to participants who join, reload or reconnect, with the names the participants had when they reacted. In a room that does not save its chat, reactions exist only among the participants of the meeting, so someone who reconnects or joins later does not see them. An anonymous participant gets a new identity every time they join, so after joining again they cannot remove the reactions of their earlier visit.
 
+## Editing chat messages { #chat-editing }
+
+Participants with permission to write the chat edit their own messages at any moment, from the message menu (**Edit**) or by pressing the up arrow in the empty message input, which edits their last message and, pressed again, the one before. The message opens in the input; saving replaces the text and **Esc** or the close button cancel. A draft already in the input is set aside and comes back afterwards. The text cannot be empty and keeps the 500-character limit; saving it unchanged closes the edit without marking the message.
+
+An edited message keeps its place, time and reactions and shows **edited**, with the time of the edit on hover. Other participants see only the result: editing raises no notification or sound and does not change the unread count. The earlier text is not kept. System messages cannot be edited.
+
+A member or user keeps their identity and edits their messages of any meeting. An anonymous participant gets a new identity every time they join, so they edit only the messages they sent since they joined.
+
+In a room that saves its chat, the edit is stored on the same message and shown to participants who join, reload or reconnect. In a room that does not save its chat, edits exist only among the participants of the meeting: someone who reconnects keeps the earlier text of the message, and someone who joins later sees nothing earlier.
+
 ## Chat and your application { #chat-integration }
 
 OpenVidu Meet lets your application send messages to a meeting's chat and learn about the messages written in it.
@@ -82,9 +95,9 @@ OpenVidu Meet lets your application send messages to a meeting's chat and learn 
 
 **Webhook.** The `chatMessageReceived` [webhook](../../embedded/reference/webhooks.md) is sent at most once for every saved message, participants' and system ones. Rooms that do not save their chat and rooms with [end-to-end encryption](e2e-encryption.md) send no webhook, so it is not a way to observe every message of a meeting.
 
-The `chatMessageReactionsChanged` webhook is sent for every stored change of the reactions of a message, under the same conditions.
+The `chatMessageReactionsChanged` webhook is sent for every stored change of the reactions of a message, and the `chatMessageUpdated` webhook for every stored edit of a message, under the same conditions.
 
-**Embedded events and commands.** When OpenVidu Meet is [embedded](../../embedded/intro.md), the `chatMessageReceived` [event](../../embedded/reference/webcomponent.md#events) tells the host application about every new message of the meeting, in any room with chat and also in encrypted ones: other participants' messages as they arrive, the local participant's own when sent, and system messages. It is sent to participants with permission to read the chat, never for the history loaded when joining, and its `sendDate` is the time the participant's browser received or sent the message. The `chatSendMessage` [command](../../embedded/reference/webcomponent.md#commands) sends a message as the local participant, as if they typed it, and requires the `chatWrite` and `chatRead` permissions. The `chatReactToMessage` command adds or removes the local participant's reaction on a message of the chat, given its `messageId`, and requires the same permissions. The `chatMessageReactionsChanged` event reports every change of the reactions of a message, with the whole state of its reactions.
+**Embedded events and commands.** When OpenVidu Meet is [embedded](../../embedded/intro.md), the `chatMessageReceived` [event](../../embedded/reference/webcomponent.md#events) tells the host application about every new message of the meeting, in any room with chat and also in encrypted ones: other participants' messages as they arrive, the local participant's own when sent, and system messages. It is sent to participants with permission to read the chat, never for the history loaded when joining, and its `sendDate` is the time the participant's browser received or sent the message. The `chatSendMessage` [command](../../embedded/reference/webcomponent.md#commands) sends a message as the local participant, as if they typed it, and requires the `chatWrite` and `chatRead` permissions. The `chatReactToMessage` command adds or removes the local participant's reaction on a message of the chat, given its `messageId`, and requires the same permissions. The `chatMessageReactionsChanged` event reports every change of the reactions of a message, with the whole state of its reactions. The `chatEditMessage` command replaces the text of the local participant's own message, given its `messageId` and the new `text`, and requires the `chatWrite` permission; the `chatMessageUpdated` event reports every edit with the edited message, in any room with chat.
 
 ## REST API reference { #rest-api-reference }
 

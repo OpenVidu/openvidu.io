@@ -34,11 +34,14 @@ Visit [OpenVidu Meet Webhooks :fontawesome-solid-external-link:{.external-link-i
 - [`broadcastEnded` :fontawesome-solid-external-link:{.external-link-icon}](api.html#/webhooks/broadcastEndedWebhook){:target="_blank"}
 - [`chatMessageReceived` :fontawesome-solid-external-link:{.external-link-icon}](api.html#/webhooks/chatMessageReceivedWebhook){:target="_blank"}
 - [`chatMessageReactionsChanged` :fontawesome-solid-external-link:{.external-link-icon}](api.html#/webhooks/chatMessageReactionsChangedWebhook){:target="_blank"}
+- [`chatMessageUpdated` :fontawesome-solid-external-link:{.external-link-icon}](api.html#/webhooks/chatMessageUpdatedWebhook){:target="_blank"}
 
 !!! info
     `chatMessageReceived` is sent at most once, and only for chat messages the server saves: never in rooms that do not [save their chat](../../features/meetings/configuration.md#chat-saving) nor in rooms with end-to-end encryption. Messages sent with the `chatSendMessage` REST operation are system messages, and each call is a new message, so a retried call sends a second webhook.
 
     `chatMessageReactionsChanged` follows the same rule: it is sent at most once for each stored change of the reactions of a message, and carries the whole state of the message's reactions after the change.
+
+    `chatMessageUpdated` follows the same rule: it is sent at most once for each stored edit of a message, never in rooms that do not save their chat, and carries the edited message.
 
 ## Configuration
 
