@@ -13,6 +13,7 @@ A few settings of a [room](../rooms/overview.md) shape every meeting held in it.
 - Whether the room [saves its chat](#chat-saving).
 - [Reactions to chat messages](#chat-reactions).
 - [Editing chat messages](#chat-editing).
+- [Deleting chat messages](#chat-deleting).
 
 ![Meeting step of the room configuration wizard](../../../assets/images/meet/meetings/configuration/room-wizard-meeting-dark.png#only-dark){ .round-corners loading=lazy }
 ![Meeting step of the room configuration wizard](../../../assets/images/meet/meetings/configuration/room-wizard-meeting-light.png#only-light){ .round-corners loading=lazy }
@@ -87,6 +88,14 @@ A member or user keeps their identity and edits their messages of any meeting. A
 
 In a room that saves its chat, the edit is stored on the same message and shown to participants who join, reload or reconnect. In a room that does not save its chat, edits exist only among the participants of the meeting: someone who reconnects keeps the earlier text of the message, and someone who joins later sees nothing earlier.
 
+## Deleting chat messages { #chat-deleting }
+
+Participants with permission to write the chat delete their own messages, of any meeting the chat shows, from the message menu (**Delete**). Participants who also have the `chatAdmin` permission, which the moderator role has by default, delete the messages of other participants too, including those of earlier meetings and of people who left. `chatAdmin` only takes effect together with the permissions to read and write the chat. System messages cannot be deleted. Deleting asks for confirmation ("Delete this message? This cannot be undone.") and cannot be undone.
+
+A deleted message is not removed: it stays in its place as a line that reads **This message was deleted** when its author deleted it and **A moderator deleted this message** otherwise, without naming who. The line keeps the author and the time, but the text, the reactions and the actions of the message are gone. Deleting a message that nobody has read yet closes its notice and lowers the unread count.
+
+In a room that saves its chat, the deletion is stored on the same message and shown to participants who join, reload or reconnect. In a room that does not save its chat, deletions exist only among the participants of the meeting: someone who reconnects still sees the text of the deleted message, and someone who joins later sees nothing earlier.
+
 ## Chat and your application { #chat-integration }
 
 OpenVidu Meet lets your application send messages to a meeting's chat and learn about the messages written in it.
@@ -95,9 +104,9 @@ OpenVidu Meet lets your application send messages to a meeting's chat and learn 
 
 **Webhook.** The `chatMessageReceived` [webhook](../../embedded/reference/webhooks.md) is sent at most once for every saved message, participants' and system ones. Rooms that do not save their chat and rooms with [end-to-end encryption](e2e-encryption.md) send no webhook, so it is not a way to observe every message of a meeting.
 
-The `chatMessageReactionsChanged` webhook is sent for every stored change of the reactions of a message, and the `chatMessageUpdated` webhook for every stored edit of a message, under the same conditions.
+The `chatMessageReactionsChanged` webhook is sent for every stored change of the reactions of a message, and the `chatMessageUpdated` webhook for every stored edit of a message and the `chatMessageDeleted` webhook for every stored deletion, under the same conditions.
 
-**Embedded events and commands.** When OpenVidu Meet is [embedded](../../embedded/intro.md), the `chatMessageReceived` [event](../../embedded/reference/webcomponent.md#events) tells the host application about every new message of the meeting, in any room with chat and also in encrypted ones: other participants' messages as they arrive, the local participant's own when sent, and system messages. It is sent to participants with permission to read the chat, never for the history loaded when joining, and its `sendDate` is the time the participant's browser received or sent the message. The `chatSendMessage` [command](../../embedded/reference/webcomponent.md#commands) sends a message as the local participant, as if they typed it, and requires the `chatWrite` and `chatRead` permissions. The `chatReactToMessage` command adds or removes the local participant's reaction on a message of the chat, given its `messageId`, and requires the same permissions. The `chatMessageReactionsChanged` event reports every change of the reactions of a message, with the whole state of its reactions. The `chatEditMessage` command replaces the text of the local participant's own message, given its `messageId` and the new `text`, and requires the `chatWrite` permission; the `chatMessageUpdated` event reports every edit with the edited message, in any room with chat.
+**Embedded events and commands.** When OpenVidu Meet is [embedded](../../embedded/intro.md), the `chatMessageReceived` [event](../../embedded/reference/webcomponent.md#events) tells the host application about every new message of the meeting, in any room with chat and also in encrypted ones: other participants' messages as they arrive, the local participant's own when sent, and system messages. It is sent to participants with permission to read the chat, never for the history loaded when joining, and its `sendDate` is the time the participant's browser received or sent the message. The `chatSendMessage` [command](../../embedded/reference/webcomponent.md#commands) sends a message as the local participant, as if they typed it, and requires the `chatWrite` and `chatRead` permissions. The `chatReactToMessage` command adds or removes the local participant's reaction on a message of the chat, given its `messageId`, and requires the same permissions. The `chatMessageReactionsChanged` event reports every change of the reactions of a message, with the whole state of its reactions. The `chatEditMessage` command replaces the text of the local participant's own message, given its `messageId` and the new `text`, and requires the `chatWrite` permission; the `chatMessageUpdated` event reports every edit with the edited message, in any room with chat. The `chatDeleteMessage` command deletes a message of the chat, given its `messageId`, and requires the `chatWrite` permission, plus `chatAdmin` for the message of another participant; the `chatMessageDeleted` event reports every deletion with the emptied message and `deletedBy`, in any room with chat.
 
 ## REST API reference { #rest-api-reference }
 

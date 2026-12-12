@@ -81,7 +81,7 @@ Grants full meeting permissions by default:
 - **Participant management**: promote other participants to moderator, [mute](../meetings/moderation.md) their microphone, camera or screen share, [lower their raised hands](../meetings/raise-hand.md#lowering-hands), kick them, and share room access links.
 - **Locked room**: `accessBypassLock` to join a locked room [without waiting](../meetings/locked-room.md#who-waits) and `waitingParticipantAdmin` to [admit or reject](../meetings/locked-room.md#admitting-and-rejecting) the participants who wait.
 - **Media publishing**: publish video, audio, and share screen.
-- **Communication**: send chat messages and [reactions](../meetings/reactions.md), change virtual background.
+- **Communication**: send chat messages and [reactions](../meetings/reactions.md), [delete other participants' chat messages](../meetings/configuration.md#chat-deleting) (`chatAdmin`), change virtual background.
 
 ### Speaker
 
@@ -95,4 +95,4 @@ Grants basic participation permissions by default:
 
 !!! info
 
-    The default permissions for `Moderator` and `Speaker` can be customized per room when [creating](management.md#create-rooms) or [editing](management.md#edit-rooms) it, and per member through custom permissions. Every permission is set independently: none is implied by another. A few only take effect together with another one: sending chat messages needs reading the chat, changing the virtual background needs publishing video, and streaming to destinations the room does not have needs live broadcast control. For the complete list of available permissions, see the [MeetPermissions :fontawesome-solid-external-link:{.external-link-icon}](../../embedded/reference/api.html#/schemas/MeetPermissions){:target="_blank"} schema.
+    The default permissions for `Moderator` and `Speaker` can be customized per room when [creating](management.md#create-rooms) or [editing](management.md#edit-rooms) it, and per member through custom permissions. Every permission is set independently: none is implied by another. A few only take effect together with another one: sending chat messages needs reading the chat, deleting other participants' chat messages (`chatAdmin`) needs reading and writing it, changing the virtual background needs publishing video, and streaming to destinations the room does not have needs live broadcast control. For the complete list of available permissions, see the [MeetPermissions :fontawesome-solid-external-link:{.external-link-icon}](../../embedded/reference/api.html#/schemas/MeetPermissions){:target="_blank"} schema.
