@@ -129,7 +129,7 @@ app.post('/users', async (req, res) => {
 3. The user is created with the `room_member` role. Among the available roles (`admin`, `room_manager` and `room_member`), `room_member` is the most restricted: it can only access the rooms where it has been explicitly added as a member, and cannot create or manage rooms.
 4. The server returns a `201 Created` response with the created user object.
 
-This endpoint creates a user with the OpenVidu Meet API by sending a `POST` request to the `users` endpoint, including the `userId`, `name`, `password` and `role`. The `userId` must be between 5 and 20 characters and contain only lowercase letters, numbers and underscores (this is validated in the frontend form).
+This endpoint creates a user with the OpenVidu Meet API by sending a `POST` request to the `users` endpoint, including the `userId`, `name`, `password` and `role`. The `userId` must be between 5 and 20 characters and contain only lowercase letters, numbers and underscores, and it cannot be `meeting`, a name reserved for mentioning the whole meeting in the chat (the length and characters are validated in the frontend form, and the API answers `422` for `meeting`).
 
 ---
 

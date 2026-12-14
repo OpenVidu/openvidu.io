@@ -15,7 +15,7 @@ From the **"Users"** page, click **"Create User"** and provide a `userId`, a nam
 
 !!! info
 
-    The `userId` must be between 5 and 20 characters and contain only lowercase letters, numbers and underscores.
+    The `userId` must be between 5 and 20 characters and contain only lowercase letters, numbers and underscores. `meeting` is reserved and cannot be a `userId`.
 
 <a class="glightbox" href="/media/meet/users/management/create-user-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/users/management/create-user-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
 <a class="glightbox" href="/media/meet/users/management/create-user-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/users/management/create-user-light.mp4#only-light" preload="none" muted playsinline loop></video></a>

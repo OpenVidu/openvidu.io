@@ -21,7 +21,7 @@ From the room's **"Room Members"** tab, click **"Add Member"** and choose the me
 
           **Admins** and the room **owner** cannot be added as room members — they are already _implicit_ members of the room, with full access and all permissions granted.
 
-- **Identified guest** — type a fixed display name. OpenVidu Meet generates a **unique personal access link** for them, which grants access with no login.
+- **Identified guest** — type a fixed display name (`meeting` is reserved and cannot be used). OpenVidu Meet generates a **unique personal access link** for them, which grants access with no login.
 
 Then choose a **base role** (`Moderator` or `Speaker`) that sets the default [permissions](../rooms/access.md#predefined-roles), and optionally fine-tune them with **custom permissions**.
 
