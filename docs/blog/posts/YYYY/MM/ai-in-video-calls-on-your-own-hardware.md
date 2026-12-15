@@ -1,12 +1,13 @@
 ---
-title: "AI in video calls on your own hardware: what runs in 2026"
+title: 'AI in video calls on your own hardware: what runs in 2026'
 draft: false
 date:
-  created: 2026-12-11
+  created: 2026-12-15
 slug: ai-in-video-calls-on-your-own-hardware
 description: >-
-  Which AI in video calls runs on your own hardware in 2026, locally on the device
-  or on your servers: captions, summaries, blur, real numbers, licence traps.
+  Which AI in video calls runs on your own hardware in 2026, locally on the
+  device or on your servers: captions, summaries, blur, real numbers, licence
+  traps.
 cover_image: cover.png
 categories:
   - AI
