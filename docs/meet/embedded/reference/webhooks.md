@@ -40,7 +40,7 @@ Visit [OpenVidu Meet Webhooks :fontawesome-solid-external-link:{.external-link-i
 !!! info
     `chatMessageReceived` is sent at most once, and only for chat messages the server saves: never in rooms that do not [save their chat](../../features/meetings/configuration.md#chat-saving) nor in rooms with end-to-end encryption. Messages sent with the `chatSendMessage` REST operation are system messages, and each call is a new message, so a retried call sends a second webhook.
 
-    `chatMessageReactionsChanged` follows the same rule: it is sent at most once for each stored change of the reactions of a message, and carries the whole state of the message's reactions after the change.
+    `chatMessageReactionsChanged` follows the same rule: it is sent at most once for each stored change of the reactions of a message, and carries its `channel` and the whole state of the message's reactions after the change.
 
     `chatMessageUpdated` follows the same rule: it is sent at most once for each stored edit of a message, never in rooms that do not save their chat, and carries the edited message.
 
