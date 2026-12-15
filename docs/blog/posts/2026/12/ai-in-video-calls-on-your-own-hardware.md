@@ -26,7 +26,7 @@ authors:
 
 # AI in video calls on your own hardware: what actually runs in 2026
 
-![AI features in a video call: some run in the vendor's cloud, others on the participants' PCs or on servers and VMs you provide](/assets/images/blog/YYYY/MM/ai-in-video-calls-on-your-own-hardware/cover.png "AI in video calls on your own hardware in 2026"){ .round-corners }
+![AI features in a video call: some run in the vendor's cloud, others on the participants' PCs or on servers and VMs you provide](/assets/images/blog/2026/12/ai-in-video-calls-on-your-own-hardware/cover.png "AI in video calls on your own hardware in 2026"){ .round-corners }
 
 Every video call app now has AI. Zoom, Teams, Google Meet and Webex all caption what people say, write the meeting notes and translate. So in 2026 the useful question is no longer *whether* your calls use AI. It's **where that AI runs, who gets to hear the audio, and who pays per minute for it.** The surprise: a lot of it already runs on hardware you control, either locally on the participant's PC or on servers you own, and most of the rest can, with open models that are free for a company to use.
 
