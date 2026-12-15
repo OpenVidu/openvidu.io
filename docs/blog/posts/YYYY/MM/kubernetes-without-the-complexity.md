@@ -150,6 +150,9 @@ Everything speaks OpenVidu's own vocabulary. You deploy a *stack* made of *nodes
 
 Let's see how to deploy an Elastic cluster, which is one master node plus as many media nodes as you need, on plain Linux servers with nothing installed (some outputs are shortened).
 
+![The Elastic deployment built in this walkthrough: the OpenVidu CLI on your machine deploys the master node and joins the media node over the admin ports, the nodes talk to each other over the internal ports, and users reach both nodes over the public ports](/assets/images/blog/YYYY/MM/kubernetes-without-the-complexity/elastic-topology-light.svg#only-light){ loading=lazy }
+![The Elastic deployment built in this walkthrough: the OpenVidu CLI on your machine deploys the master node and joins the media node over the admin ports, the nodes talk to each other over the internal ports, and users reach both nodes over the public ports](/assets/images/blog/YYYY/MM/kubernetes-without-the-complexity/elastic-topology-dark.svg#only-dark){ loading=lazy }
+
 ### The first node
 
 ```console
