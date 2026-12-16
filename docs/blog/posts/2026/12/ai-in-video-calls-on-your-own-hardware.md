@@ -85,10 +85,10 @@ The numbers on the PC:
 
 | Workload | Open model | Layer | Hardware | Reported speed |
 |---|---|---|---|---|
-| Background blur | MediaPipe segmentation, ~400 KB | Page | 2018 laptop, in the browser | 70 FPS for the full 720p pipeline |
-| Noise suppression | RNNoise | Page or app | Laptop CPU | ~3% of one core |
-| Packet-loss concealment | Opus 1.5 Deep PLC, DRED | Codec | Laptop CPU | ~1% of one core each |
-| Transcription | faster-whisper small | App | Desktop CPU (i7-12700K) | 13 minutes of audio in 51 seconds |
+| Background blur | [MediaPipe segmentation :fontawesome-solid-external-link:{.external-link-icon}](https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter){:target="_blank"}, ~400 KB | Page | 2018 laptop, in the browser | 70 FPS for the full 720p pipeline |
+| Noise suppression | [RNNoise :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/xiph/rnnoise){:target="_blank"} | Page or app | Laptop CPU | ~3% of one core |
+| Packet-loss concealment | [Opus 1.5 Deep PLC, DRED :fontawesome-solid-external-link:{.external-link-icon}](https://opus-codec.org/demo/opus-1.5/){:target="_blank"} | Codec | Laptop CPU | ~1% of one core each |
+| Transcription | [faster-whisper :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/SYSTRAN/faster-whisper){:target="_blank"} small | App | Desktop CPU (i7-12700K) | 13 minutes of audio in 51 seconds |
 
 Sources: [Google Research :fontawesome-solid-external-link:{.external-link-icon}](https://research.google/blog/background-features-in-google-meet-powered-by-web-ml/){:target="_blank"}, [DeepFilterNet2 paper :fontawesome-solid-external-link:{.external-link-icon}](https://arxiv.org/pdf/2205.05474){:target="_blank"} (RNNoise figure), [Opus :fontawesome-solid-external-link:{.external-link-icon}](https://opus-codec.org/demo/opus-1.5/){:target="_blank"}, [faster-whisper :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/SYSTRAN/faster-whisper){:target="_blank"}. All figures are the publishers' own, measured on their hardware.
 
@@ -100,10 +100,10 @@ The numbers on a server:
 
 | Workload | Open model | Hardware | Reported speed |
 |---|---|---|---|
-| Transcription | faster-whisper large-v2 | One consumer GPU (RTX 3070 Ti, 8 GB) | 13 minutes of audio in 16 seconds |
-| Streaming captions | Kyutai STT | One H100 GPU | 400 simultaneous streams |
-| Meeting summary | 8B model, 4-bit | Server CPU, no GPU | ~28 tokens per second |
-| Speech-to-speech conversation | Kyutai Moshi | GPU | ~200 ms response |
+| Transcription | [faster-whisper :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/SYSTRAN/faster-whisper){:target="_blank"} large-v2 | One consumer GPU (RTX 3070 Ti, 8 GB) | 13 minutes of audio in 16 seconds |
+| Streaming captions | [Kyutai STT :fontawesome-solid-external-link:{.external-link-icon}](https://kyutai.org/stt/){:target="_blank"} | One H100 GPU | 400 simultaneous streams |
+| Meeting summary | [DeepSeek-R1-0528-Qwen3-8B :fontawesome-solid-external-link:{.external-link-icon}](https://huggingface.co/deepseek-ai/DeepSeek-R1-0528-Qwen3-8B){:target="_blank"}, 4-bit (Q4_K_M) | Server CPU, no GPU | ~28 tokens per second |
+| Speech-to-speech conversation | [Kyutai Moshi :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/kyutai-labs/moshi){:target="_blank"} | GPU | ~200 ms response |
 
 Sources: [faster-whisper :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/SYSTRAN/faster-whisper){:target="_blank"}, [Kyutai :fontawesome-solid-external-link:{.external-link-icon}](https://kyutai.org/stt){:target="_blank"}, [Leaseweb :fontawesome-solid-external-link:{.external-link-icon}](https://blog.leaseweb.com/2026/04/05/amd-epyc-llm-inference-benchmark-cpu-vs-gpu/){:target="_blank"}, [Moshi paper :fontawesome-solid-external-link:{.external-link-icon}](https://arxiv.org/html/2410.00037v2){:target="_blank"}. All figures are the publishers' own, measured on their hardware.
 
@@ -115,16 +115,16 @@ Read the summary row again: **a meeting summary doesn't even need a GPU.** At th
 
 | Feature | Free option you can run yourself | Where it runs | Verdict |
 |---|---|---|---|
-| Background blur | MediaPipe (Apache 2.0) | PC (browser) | ✅ Free |
-| Noise suppression | RNNoise, DeepFilterNet, DTLN | PC (browser or app) or server | ✅ Free |
-| Packet-loss concealment | libopus 1.5 (BSD) | PC or server | ✅ Free |
-| Live captions | Vosk (most models Apache 2.0; a few are non-commercial, so check yours), Whisper / faster-whisper (MIT) | Server (CPU or GPU), or a capable PC | ✅ Free |
-| Meeting summaries | Qwen3, gpt-oss (Apache 2.0) via llama.cpp or Ollama | Server (CPU after the call, or GPU) | ✅ Free |
-| Translated captions | MADLAD-400 (Apache 2.0), Opus-MT (Apache 2.0 or CC-BY, per language pair) | Server CPU or PC (browser) | ✅ Free |
-| Voice agents in the call | LiveKit Agents or Pipecat, with local STT, LLM and TTS (Kokoro) | Server (CPU orchestration, GPU models) | ✅ Free |
-| Voice-preserving translation | Kyutai Hibiki (CC-BY), **French→English only** | Server GPU | ⚠️ Free with conditions |
-| Photoreal AI avatars | MuseTalk 1.5 | Server GPU (12–24 GB) | ⚠️ Free after a licence review |
-| Eye contact, relighting | NVIDIA Maxine | GPU | 💰 Paid in production |
+| Background blur | [MediaPipe :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/google-ai-edge/mediapipe){:target="_blank"} (Apache 2.0) | PC (browser) | ✅ Free |
+| Noise suppression | [RNNoise :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/xiph/rnnoise){:target="_blank"}, [DeepFilterNet :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/Rikorose/DeepFilterNet){:target="_blank"}, [DTLN :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/breizhn/DTLN){:target="_blank"} | PC (browser or app) or server | ✅ Free |
+| Packet-loss concealment | [libopus 1.5 :fontawesome-solid-external-link:{.external-link-icon}](https://opus-codec.org/release/stable/2024/03/04/libopus-1_5.html){:target="_blank"} (BSD) | PC or server | ✅ Free |
+| Live captions | [Vosk :fontawesome-solid-external-link:{.external-link-icon}](https://alphacephei.com/vosk/){:target="_blank"} (most models Apache 2.0; a few are non-commercial, so check yours), [Whisper :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/openai/whisper){:target="_blank"} / [faster-whisper :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/SYSTRAN/faster-whisper){:target="_blank"} (MIT) | Server (CPU or GPU), or a capable PC | ✅ Free |
+| Meeting summaries | [Qwen3 :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/QwenLM/Qwen3){:target="_blank"}, [gpt-oss :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/openai/gpt-oss){:target="_blank"} (Apache 2.0) via [llama.cpp :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/ggml-org/llama.cpp){:target="_blank"} or [Ollama :fontawesome-solid-external-link:{.external-link-icon}](https://ollama.com/){:target="_blank"} | Server (CPU after the call, or GPU) | ✅ Free |
+| Translated captions | [MADLAD-400 :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/google-research/google-research/tree/master/madlad_400){:target="_blank"} (Apache 2.0), [Opus-MT :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/Helsinki-NLP/Opus-MT){:target="_blank"} (Apache 2.0 or CC-BY, per language pair) | Server CPU or PC (browser) | ✅ Free |
+| Voice agents in the call | [LiveKit Agents :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/livekit/agents){:target="_blank"} or [Pipecat :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/pipecat-ai/pipecat){:target="_blank"}, with local STT, LLM and TTS ([Kokoro :fontawesome-solid-external-link:{.external-link-icon}](https://huggingface.co/hexgrad/Kokoro-82M){:target="_blank"}) | Server (CPU orchestration, GPU models) | ✅ Free |
+| Voice-preserving translation | [Kyutai Hibiki :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/kyutai-labs/hibiki){:target="_blank"} (CC-BY), **French→English only** | Server GPU | ⚠️ Free with conditions |
+| Photoreal AI avatars | [MuseTalk 1.5 :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/TMElyralab/MuseTalk){:target="_blank"} | Server GPU (12–24 GB) | ⚠️ Free after a licence review |
+| Eye contact, relighting | [NVIDIA Maxine :fontawesome-solid-external-link:{.external-link-icon}](https://docs.nvidia.com/maxine/){:target="_blank"} | GPU | 💰 Paid in production |
 | Sign-language translation | none downloadable yet | — | ❌ No option to run yourself |
 
 **The traps** we'd warn any product team about:
