@@ -1,0 +1,38 @@
+---
+title: "Administer OpenVidu Single Node on Azure with the CLI"
+description: "Administer an OpenVidu Single Node stack on Azure with the CLI: change a template parameter, operate it from another machine, and destroy it."
+---
+
+# OpenVidu Single Node administration: Azure
+
+<div class="provider-chip" markdown>
+
+:material-microsoft-azure:{ .provider-chip-icon } Azure
+
+</div>
+
+--8<-- "self-hosting-cli/common/cli-chip.md"
+
+This page covers what is specific to this deployment. For status, logs, start and stop, configuration and modules, see [Operate a stack](../../operations.md).
+
+## Change a parameter of the stack
+
+Deploy again from the stack's directory with the parameter that changes, for example the size of the machine:
+
+```bash
+ov stack deploy openvidu --cloud azure --param instanceType=Standard_D8s_v3 --mode auto -y
+```
+
+OpenVidu's own settings, such as the domain, the certificate and the license, change in the running stack without touching the machine: see [Changing configuration](../../configuration/changing-config.md).
+
+## Operate from another machine
+
+--8<-- "self-hosting-cli/azure/ov-remote.md"
+
+## Destroy the stack
+
+--8<-- "self-hosting-cli/azure/ov-destroy.md"
+
+## Backup and restore
+
+Review the [Backup and restore OpenVidu deployments](../../how-to-guides/backup-and-restore.md) guide for recommended backup workflows.

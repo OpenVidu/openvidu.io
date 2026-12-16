@@ -1,0 +1,1 @@
+The machines exist, but OpenVidu was not ready in time (40 minutes by default, `--wait-timeout` changes it). Run the deploy again, with the name of the stack: it continues where it was and creates nothing twice.

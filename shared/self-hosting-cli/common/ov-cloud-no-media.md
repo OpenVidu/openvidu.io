@@ -1,0 +1,1 @@
+A **UDP** port is almost always blocked: `443/udp` or the media range. [Ports](/docs/self-hosting-cli/operations.md#ports) shows how to check them, and [Logs](/docs/self-hosting-cli/operations.md#logs) how to read the logs of every service.

@@ -1,0 +1,66 @@
+---
+title: "Administer OpenVidu Elastic on-premises with the CLI"
+description: "Administer OpenVidu Elastic on your own servers with the OpenVidu CLI: add and drain media nodes, operate the stack, and back up its data."
+---
+
+# OpenVidu Elastic administration: On-premises
+
+<div class="provider-chip" markdown>
+
+:material-server:{ .provider-chip-icon } On-premises
+
+</div>
+
+--8<-- "self-hosting-cli/common/cli-chip.md"
+
+This page covers what is specific to this deployment. For status, logs, start and stop, configuration and modules, see [Operate a stack](../../operations.md).
+
+## Add a media node { #add-a-media-node }
+
+From the stack's directory:
+
+```bash
+ov stack join --ssh ubuntu@<media-node> --as media
+```
+
+If a required port is closed, it stops before installing anything. **Make sure `8472/udp` is open between the nodes**: the check cannot verify it on a running stack, and without it the media server of the new node keeps restarting.
+
+Other ways to do it:
+
+- **From the machine itself**, without SSH from your directory:
+
+    ```bash
+    ssh <master> sudo ov stack join-info | ssh <media-node> sudo ov stack join --this-node --as media --join-info -
+    ```
+
+- **Reviewing the commands first**: add `--mode assisted`.
+
+## Take a media node out { #take-a-node-out }
+
+Run it on the media node itself:
+
+```bash
+ssh ubuntu@<media-node> sudo ov stack leave --this-node --drain --uninstall
+```
+
+`--uninstall` also removes what `ov` installed. The server can join again later. Master nodes cannot leave.
+
+If the command says that some recordings were not uploaded, copy them from `/var/lib/openvidu/egress/backup_storage` before you delete the machine.
+
+## Graceful drain { #graceful-drain }
+
+With `--drain`, the node takes no new rooms, and the command waits **with no time limit** until its rooms, recordings and ingests have ended. If you interrupt it, the node keeps draining: run it again to keep waiting.
+
+## Destroy
+
+It works as on a [Single Node](../../single-node/on-premises/admin.md#destroy). With `--keep-data` the media nodes stay joined, so the same `ov stack deploy` brings the stack back.
+
+```bash
+ov stack destroy --keep-data      # or --delete-data
+```
+
+`--delete-data` **cannot be undone**: back up first. To remove what `ov` installed on a media node, run `sudo ov stack leave --this-node --uninstall` on it.
+
+## Backup and restore
+
+Review the [Backup and restore OpenVidu deployments](../../how-to-guides/backup-and-restore.md) guide for recommended backup workflows.

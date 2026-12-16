@@ -21,7 +21,7 @@ In OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }, the **PRO**{
 
 ## Access
 
-Go to `https://your.domain/dashboard/` and **log in** with the admin credentials of your deployment: `DASHBOARD_ADMIN_USERNAME` and `DASHBOARD_ADMIN_PASSWORD` in `openvidu.env`. A session lasts while it is used and expires after 7 days without use. That time, the log level and the other optional settings of the dashboard service are in [`dashboard.env`](../../configuration/reference.md#dashboardenv).
+Go to `https://your.domain/dashboard/` and **log in** with the admin credentials of your deployment: `DASHBOARD_ADMIN_USERNAME` and `DASHBOARD_ADMIN_PASSWORD`, which are in `openvidu.env` in a standard deployment and which `ov stack config get` prints with the OpenVidu CLI. A session lasts while it is used and expires after 7 days without use. That time, the log level and the other optional settings of the dashboard service are in `dashboard.env` ([Standard](../../configuration/reference.md#dashboardenv), [OpenVidu CLI](../../../self-hosting-cli/configuration/reference.md#dashboardenv)).
 
 ![OpenVidu Dashboard login page](../../../../assets/images/platform/self-hosting/production-ready/observability/openvidu-dashboard/login-light.png#only-light){ .round-corners style="max-width: 480px" loading=lazy }
 ![OpenVidu Dashboard login page](../../../../assets/images/platform/self-hosting/production-ready/observability/openvidu-dashboard/login-dark.png#only-dark){ .round-corners style="max-width: 480px" loading=lazy }
@@ -276,7 +276,7 @@ Every list and every Analytics section can be taken out of the dashboard, to wor
 
 ## Analytics data
 
-OpenVidu Server writes the analytics data the dashboard shows to MongoDB, in its `openvidu` database. What it stores and for how long is configured in the `openvidu.analytics` section of `livekit.yaml`: see [Analytics settings](../../configuration/reference.md#analytics-settings), and [Changing configuration](../../configuration/changing-config.md) to apply a change. OpenVidu Server stores:
+OpenVidu Server writes the analytics data the dashboard shows to MongoDB, in its `openvidu` database. What it stores and for how long is configured in the `openvidu.analytics` section of `livekit.yaml`: see Analytics settings ([Standard](../../configuration/reference.md#analytics-settings), [OpenVidu CLI](../../../self-hosting-cli/configuration/reference.md#analytics-settings)), and Changing configuration ([Standard](../../configuration/changing-config.md), [OpenVidu CLI](../../../self-hosting-cli/configuration/changing-config.md)) to apply a change. OpenVidu Server stores:
 
 - **Rooms, participant sessions, tracks, subscriptions, egresses, ingresses and ingress sessions**, updated as their events arrive.
 - **Events** as emitted by OpenVidu Server, for the timelines.
@@ -329,7 +329,7 @@ In OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }, once a deletion ends, th
 
 After an upgrade from a version before 3.10, the **Legacy data** row deletes the analytics data that OpenVidu Server keeps for a rollback, before its date. Its two collections are dropped and their disk space is freed at once, and a rollback to the previous version finds no analytics data. The dialog of the **Total** row offers to delete it as well.
 
-OpenVidu deployments include MongoDB 8.0. With an [external MongoDB](../../how-to-guides/external-mongodb.md), deleting statistics needs MongoDB 7.0 or later, because they are stored in a time-series collection.
+OpenVidu deployments include MongoDB 8.0. With an external MongoDB ([Standard](../../how-to-guides/external-mongodb.md), [OpenVidu CLI](../../../self-hosting-cli/how-to-guides/external-mongodb.md)), deleting statistics needs MongoDB 7.0 or later, because they are stored in a time-series collection.
 
 #### Freeing disk space
 
@@ -469,6 +469,6 @@ After an upgrade from a version before 3.10, the script also deletes the person'
 - backups or snapshots of your MongoDB or its disks;
 - the analytics data of a version before 3.10, which OpenVidu Server keeps for a rollback after an upgrade. It was written before `anonymize_ip` applied to it, so it may contain client IP addresses. Delete it from the **Legacy data** row of the **Data** tab once you no longer need to roll back.
 
-With an [external MongoDB](../../how-to-guides/external-mongodb.md), the data is stored by whoever runs that database.
+With an external MongoDB ([Standard](../../how-to-guides/external-mongodb.md), [OpenVidu CLI](../../../self-hosting-cli/how-to-guides/external-mongodb.md)), the data is stored by whoever runs that database.
 
 None of this data is sent to OpenVidu.

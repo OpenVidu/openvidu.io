@@ -40,7 +40,7 @@ In **OpenVidu Elastic** and **OpenVidu High Availability**, work is distributed 
 
 ### Rooms
 
-The Room allocation strategy can be configured in the [**`livekit.yaml`** configuration file](../configuration/changing-config.md#config-files). Specifically, property `node_selector` defines the strategy to select the Media Node where a new Room will be hosted:
+The Room allocation strategy can be configured in the **`livekit.yaml`** configuration file ([Standard](../configuration/changing-config.md#config-files), [OpenVidu CLI](../../self-hosting-cli/configuration/changing-config.md#service-files)). Specifically, property `node_selector` defines the strategy to select the Media Node where a new Room will be hosted:
 
 ```yaml title="livekit.yaml"
 node_selector:
@@ -79,7 +79,7 @@ Upon a new Room creation request:
 !!! info
     Check out the [Egress reference](../../reference/egress.md) for every Egress type, output format and status value.
 
-The Egress allocation strategy can be configured in the [**`egress.yaml`** configuration file](../configuration/changing-config.md#config-files). 
+The Egress allocation strategy can be configured in the **`egress.yaml`** configuration file ([Standard](../configuration/changing-config.md#config-files), [OpenVidu CLI](../../self-hosting-cli/configuration/changing-config.md#service-files)). 
 
 ```yaml title="egress.yaml"
 cpu_cost:
@@ -117,7 +117,7 @@ Upon a new Egress request:
         track_cpu_cost: 0.5
     ```
 
-    The minimum free disk space required is configured with property `openvidu.min_disk_space_mb` in the [**`egress.yaml`** configuration file](../configuration/changing-config.md#config-files). Set it to a negative value to disable the disk check altogether:
+    The minimum free disk space required is configured with property `openvidu.min_disk_space_mb` in the **`egress.yaml`** configuration file ([Standard](../configuration/changing-config.md#config-files), [OpenVidu CLI](../../self-hosting-cli/configuration/changing-config.md#service-files)). Set it to a negative value to disable the disk check altogether:
 
     ```yaml title="egress.yaml"
     openvidu:
@@ -143,7 +143,7 @@ Upon a new Egress request:
 By default the Egress service has the ability to **automatically kill active egresses under sustained high CPU load**. If a >95% CPU load is sustained over 10 seconds, the Egress service will automatically terminate the most CPU-intensive active egress.
 
 This helps prevent an egress process from overloading the entire Media Node.
-Nonetheless, this feature can be disabled by setting property `openvidu.disable_cpu_overload_killer` to `true` in the [**`egress.yaml`** configuration file](../configuration/changing-config.md#config-files):
+Nonetheless, this feature can be disabled by setting property `openvidu.disable_cpu_overload_killer` to `true` in the **`egress.yaml`** configuration file ([Standard](../configuration/changing-config.md#config-files), [OpenVidu CLI](../../self-hosting-cli/configuration/changing-config.md#service-files)):
 
 ```yaml title="egress.yaml"
 openvidu:
@@ -157,7 +157,7 @@ openvidu:
 
 The Ingress allocation strategy is fixed and cannot be changed. Upon a new Ingress request:
 
-1. First, OpenVidu filters eligible Media Nodes. A Media Node is eligible to host a new Ingress request if it has enough **free CPUs** to handle it. The amount of free CPUs required depends on the type of Ingress (RTMP, WHIP, URL). Sane defaults are provided by OpenVidu, but you can tweak these values by modifying the following properties in the [**`ingress.yaml`** configuration file](../configuration/changing-config.md#config-files):
+1. First, OpenVidu filters eligible Media Nodes. A Media Node is eligible to host a new Ingress request if it has enough **free CPUs** to handle it. The amount of free CPUs required depends on the type of Ingress (RTMP, WHIP, URL). Sane defaults are provided by OpenVidu, but you can tweak these values by modifying the following properties in the **`ingress.yaml`** configuration file ([Standard](../configuration/changing-config.md#config-files), [OpenVidu CLI](../../self-hosting-cli/configuration/changing-config.md#service-files)):
 
     ```yaml title="ingress.yaml"
     cpu_cost:
@@ -230,7 +230,11 @@ The deployment environment determines how the autoscaling is managed:
 
 ### Autoscaling in cloud providers
 
-When deploying in a supported **cloud provider** using our official templates, OpenVidu will automatically add and remove Media Nodes according to load. Depending on the cloud provider:
+When deploying in a supported **cloud provider**, OpenVidu will automatically add and remove Media Nodes according to load.
+
+With the **OpenVidu CLI** **BETA**{ .openvidu-tag .openvidu-beta-tag }, the minimum, the maximum and the target CPU are parameters of the deploy command, the same on every cloud: see [Scale the media nodes](../../self-hosting-cli/operations.md#autoscaling).
+
+With the **standard** deployment, you configure them in the template of each cloud provider:
 
 === ":fontawesome-brands-aws:{.icon .lg-icon .tab-icon} AWS"
 
@@ -307,7 +311,7 @@ When deploying in a supported **cloud provider** using our official templates, O
 
 ### Autoscaling On Premises
 
-When deploying an OpenVidu cluster **On Premises** you are responsible for monitoring the load of your Media Nodes and triggering the addition of new Media Nodes or removal of existing Media Nodes. Depending on your OpenVidu deployment type, you can do so like this:
+When deploying an OpenVidu cluster **On Premises** you are responsible for monitoring the load of your Media Nodes and triggering the addition of new Media Nodes or removal of existing Media Nodes. With the **OpenVidu CLI** **BETA**{ .openvidu-tag .openvidu-beta-tag }, see [Media nodes on your own servers](../../self-hosting-cli/operations.md#media-nodes-on-premises). With the **standard** deployment, depending on your deployment type:
 
 - For **OpenVidu Elastic On Premises**:
     - [Add a new Media Node](../elastic/on-premises/admin.md#adding-media-nodes)
