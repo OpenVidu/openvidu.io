@@ -46,6 +46,8 @@ Visit [OpenVidu Meet Webhooks :fontawesome-solid-external-link:{.external-link-i
 
     `chatMessageDeleted` follows the same rule: it is sent at most once for each stored deletion of a message, never in rooms that do not save their chat, and carries the emptied message with its `deleteDate` and `deletedBy`.
 
+    The four chat webhooks also carry the messages of the [moderators chat](../../features/meetings/configuration.md#moderators-chat), with `channel` `moderators`. An application that republishes the chat to everyone has to filter by `channel` before showing a message.
+
 ## Configuration
 
 Webhooks are managed from the **"Embedded"** page of the OpenVidu Meet app, where **admin** users can add, edit, pause, test and delete them. Testing sends a fake `testEvent` to the endpoint and reports whether it answered successfully.

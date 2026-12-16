@@ -81,7 +81,7 @@ Grants full meeting permissions by default:
 - **Participant management**: promote other participants to moderator, [mute](../meetings/moderation.md) their microphone, camera or screen share, [lower their raised hands](../meetings/raise-hand.md#lowering-hands), kick them, and share room access links.
 - **Locked room**: `accessBypassLock` to join a locked room [without waiting](../meetings/locked-room.md#who-waits) and `waitingParticipantAdmin` to [admit or reject](../meetings/locked-room.md#admitting-and-rejecting) the participants who wait.
 - **Media publishing**: publish video, audio, and share screen.
-- **Communication**: send chat messages and [reactions](../meetings/reactions.md), [delete other participants' chat messages](../meetings/configuration.md#chat-deleting) (`chatAdmin`), change virtual background.
+- **Communication**: send chat messages and [reactions](../meetings/reactions.md), read and write the [moderators chat](../meetings/configuration.md#moderators-chat) with the chat permissions, [delete other participants' chat messages](../meetings/configuration.md#chat-deleting) (`chatAdmin`), change virtual background.
 
 ### Speaker
 
