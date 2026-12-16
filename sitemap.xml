@@ -169,6 +169,10 @@
          <lastmod>2026-11-27</lastmod>
     </url>
     <url>
+         <loc>https://openvidu.io/blog/2026/12/15/ai-in-video-calls-on-your-own-hardware/</loc>
+         <lastmod>2026-12-16</lastmod>
+    </url>
+    <url>
          <loc>https://openvidu.io/blog/2026/12/01/new-openvidu-dashboard/</loc>
          <lastmod>2026-12-01</lastmod>
     </url>
@@ -302,7 +306,7 @@
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/elastic/aws/upgrade/</loc>
-         <lastmod>2026-11-26</lastmod>
+         <lastmod>2026-12-01</lastmod>
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/elastic/azure/admin/</loc>
@@ -314,7 +318,7 @@
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/elastic/azure/upgrade/</loc>
-         <lastmod>2026-11-26</lastmod>
+         <lastmod>2026-12-01</lastmod>
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/elastic/digitalocean/admin/</loc>
@@ -326,7 +330,7 @@
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/elastic/digitalocean/upgrade/</loc>
-         <lastmod>2026-11-26</lastmod>
+         <lastmod>2026-12-01</lastmod>
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/elastic/gcp/admin/</loc>
@@ -338,7 +342,7 @@
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/elastic/gcp/upgrade/</loc>
-         <lastmod>2026-11-26</lastmod>
+         <lastmod>2026-12-01</lastmod>
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/elastic/on-premises/admin/</loc>
@@ -350,7 +354,7 @@
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/elastic/on-premises/upgrade/</loc>
-         <lastmod>2026-11-26</lastmod>
+         <lastmod>2026-12-01</lastmod>
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/elastic/oracle/admin/</loc>
@@ -362,7 +366,7 @@
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/elastic/oracle/upgrade/</loc>
-         <lastmod>2026-11-26</lastmod>
+         <lastmod>2026-12-01</lastmod>
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/ha/</loc>
@@ -378,7 +382,7 @@
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/ha/aws/upgrade/</loc>
-         <lastmod>2026-11-26</lastmod>
+         <lastmod>2026-12-01</lastmod>
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/ha/azure/admin/</loc>
@@ -390,7 +394,7 @@
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/ha/azure/upgrade/</loc>
-         <lastmod>2026-11-26</lastmod>
+         <lastmod>2026-12-01</lastmod>
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/ha/digitalocean/admin/</loc>
@@ -402,7 +406,7 @@
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/ha/digitalocean/upgrade/</loc>
-         <lastmod>2026-11-26</lastmod>
+         <lastmod>2026-12-01</lastmod>
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/ha/gcp/admin/</loc>
@@ -414,7 +418,7 @@
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/ha/gcp/upgrade/</loc>
-         <lastmod>2026-11-26</lastmod>
+         <lastmod>2026-12-01</lastmod>
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/ha/on-premises/</loc>
@@ -434,7 +438,7 @@
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/ha/on-premises/upgrade/</loc>
-         <lastmod>2026-11-26</lastmod>
+         <lastmod>2026-12-01</lastmod>
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/ha/oracle/admin/</loc>
@@ -446,7 +450,7 @@
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/ha/oracle/upgrade/</loc>
-         <lastmod>2026-11-26</lastmod>
+         <lastmod>2026-12-01</lastmod>
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/how-to-guides/</loc>
@@ -530,7 +534,7 @@
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/single-node/upgrade/</loc>
-         <lastmod>2026-11-26</lastmod>
+         <lastmod>2026-12-01</lastmod>
     </url>
     <url>
          <loc>https://openvidu.io/latest/docs/self-hosting/single-node/aws/admin/</loc>
@@ -993,11 +997,15 @@
          
     </url>
     <url>
-         <loc>https://openvidu.io/blog/category/openvidu/</loc>
+         <loc>https://openvidu.io/blog/category/ai/</loc>
          
     </url>
     <url>
          <loc>https://openvidu.io/blog/category/technology/</loc>
+         
+    </url>
+    <url>
+         <loc>https://openvidu.io/blog/category/openvidu/</loc>
          
     </url>
     <url>
@@ -1022,10 +1030,6 @@
     </url>
     <url>
          <loc>https://openvidu.io/blog/category/openvidu-platform/</loc>
-         
-    </url>
-    <url>
-         <loc>https://openvidu.io/blog/category/ai/</loc>
          
     </url>
     <url>
