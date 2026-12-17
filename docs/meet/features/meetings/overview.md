@@ -39,6 +39,7 @@ Features marked **Per room** are turned on or off from the room configuration wi
 
 ### Participate
 
+- [Chat](chat.md): write to the whole meeting or only to its moderators, with mentions, replies and a saved history. **Per room.**
 - [Raise Hand](raise-hand.md): ask for a turn, with a queue everyone sees and moderators can lower. **Per room.**
 - [Reactions](reactions.md): react with an emoji that everyone sees for a few seconds. **Per room.**
 - [Live Captions](live-captions.md): real-time speech-to-text transcription. **Deployment.**

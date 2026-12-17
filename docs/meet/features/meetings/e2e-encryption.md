@@ -19,8 +19,8 @@ E2EE can be enabled or disabled on a per-room basis when [creating](../rooms/man
     - **Recording is not available** for encrypted rooms: the server cannot decrypt the content, so it cannot produce a [recording](../recordings/overview.md). To record, disable E2EE for the room.
     - **Live broadcast is not available** for encrypted rooms either: the server cannot decrypt the meeting to stream it to a [live broadcast](live-broadcast.md) destination. Turning live broadcast on disables E2EE for the room.
     - **Live captions are not available** for encrypted rooms: the captions assistant cannot decrypt the audio, so it cannot produce [live captions](live-captions.md). Turning E2EE on turns live captions off for the room.
-    - **Chat is not saved** in encrypted rooms: the server cannot read the messages, so it cannot keep them. Turning E2EE on turns [saving the room's chat](configuration.md#chat-saving) off, and the chat panel says that messages are not saved.
-    - **The moderators chat** works in encrypted rooms and is not saved. The server cannot read encrypted messages, so it cannot tell the two chats apart: Meet sends the moderators chat only to moderators, and their browsers discard, without showing it, what a participant who may not write in it sends. See the [moderators chat](configuration.md#moderators-chat).
+    - **Chat is not saved** in encrypted rooms: the server cannot read the messages, so it cannot keep them. Turning E2EE on turns [saving the room's chat](chat.md#chat-saving) off, and the chat panel says that messages are not saved.
+    - **The moderators chat** works in encrypted rooms and is not saved. The server cannot read encrypted messages, so it cannot tell the two chats apart: Meet sends the moderators chat only to moderators, and their browsers discard, without showing it, what a participant who may not write in it sends. See the [moderators chat](chat.md#moderators-chat).
     - All participants must use **exactly the same passphrase** — there is no per-role or partial access.
 
 ## What is protected

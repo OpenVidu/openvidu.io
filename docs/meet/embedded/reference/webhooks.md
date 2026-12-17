@@ -38,7 +38,7 @@ Visit [OpenVidu Meet Webhooks :fontawesome-solid-external-link:{.external-link-i
 - [`chatMessageDeleted` :fontawesome-solid-external-link:{.external-link-icon}](api.html#/webhooks/chatMessageDeletedWebhook){:target="_blank"}
 
 !!! info
-    `chatMessageReceived` is sent at most once, and only for chat messages the server saves: never in rooms that do not [save their chat](../../features/meetings/configuration.md#chat-saving) nor in rooms with end-to-end encryption. Messages sent with the `chatSendMessage` REST operation are system messages, and each call is a new message, so a retried call sends a second webhook.
+    `chatMessageReceived` is sent at most once, and only for chat messages the server saves: never in rooms that do not [save their chat](../../features/meetings/chat.md#chat-saving) nor in rooms with end-to-end encryption. Messages sent with the `chatSendMessage` REST operation are system messages, and each call is a new message, so a retried call sends a second webhook.
 
     `chatMessageReactionsChanged` follows the same rule: it is sent at most once for each stored change of the reactions of a message, and carries its `channel` and the whole state of the message's reactions after the change.
 
@@ -46,7 +46,7 @@ Visit [OpenVidu Meet Webhooks :fontawesome-solid-external-link:{.external-link-i
 
     `chatMessageDeleted` follows the same rule: it is sent at most once for each stored deletion of a message, never in rooms that do not save their chat, and carries the emptied message with its `deleteDate` and `deletedBy`.
 
-    The four chat webhooks also carry the messages of the [moderators chat](../../features/meetings/configuration.md#moderators-chat), with `channel` `moderators`. An application that republishes the chat to everyone has to filter by `channel` before showing a message.
+    The four chat webhooks also carry the messages of the [moderators chat](../../features/meetings/chat.md#moderators-chat), with `channel` `moderators`. An application that republishes the chat to everyone has to filter by `channel` before showing a message.
 
 ## Configuration
 

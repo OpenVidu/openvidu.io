@@ -98,7 +98,17 @@ openviduMeet.participantMute('participant-identity', { audioActive: false });
 openviduMeet.mediaToggleVideo(false);
 ```
 
+#### Mentions in a chat message { #chat-mentions }
 
+`chatSendMessage` and `chatEditMessage` read the [mentions](../../features/meetings/chat.md#chat-mentions) from the text. Write `@` and the `participantIdentity` of a participant in the meeting, which the `participantJoined` event gives you, or `@meeting` for everyone:
+
+```javascript
+openviduMeet.chatSendMessage({ text: `@${participantIdentity} you have the floor` });
+```
+
+OpenVidu Meet writes each mention as `@` and the participant's name, so readers see `@Name`. An identity of nobody in the meeting, of someone who cannot read the chat or of the sender stays as text and mentions nobody. So does an `@` right after a letter, a digit or `_`, as in `info@meeting.com`.
+
+An edit also keeps the earlier mentions whose `@name` is still in the new text, and never notifies.
 
 ### Events
 
@@ -155,4 +165,14 @@ openviduMeet.once('embeddedCloseRequested', () => {
 });
 ```
 
+#### What a chat message carries { #chat-message }
 
+The chat events, the result of `chatSendMessage` and the [chat webhooks](webhooks.md) share these fields:
+
+- **`messageId`** names one message of the room. For a participant's message it is their `participantIdentity`, a colon and a UUID; for a system message, a UUID alone.
+- **`channel`** is `all` for the chat with everyone and `moderators` for the [moderators chat](../../features/meetings/chat.md#moderators-chat).
+- **`replyTo`** holds the `messageId` and the `participantIdentity` of the message it answers.
+- **`mentions`** lists whom it mentions: `{ type: 'meeting' }` or `{ type: 'participant', participantIdentity, participantName }`. `chatMessageDeleted` does not carry it.
+- **`sendDate`**, **`editDate`** and **`deleteDate`** are the times stamped by the browser that sent, edited or deleted the message. A system message carries the server's time.
+
+`chatMessageReactionsChanged` carries the `messageId`, the `channel` and the reactions of the message, not the message itself.
