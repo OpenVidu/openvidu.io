@@ -13,14 +13,14 @@ description: "Administer OpenVidu Single Node on Google Cloud from the directory
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-This page covers what is specific to this deployment. For status, logs, start and stop, configuration and modules, see [Operate a stack](../../operations.md).
+This page covers what is particular to a stack on Google Cloud. Run these commands from the stack's directory (`cd my-stack`). For status, logs, modules and everything else, see [Operate a stack](../../operations.md).
 
 ## Change a parameter of the stack { #change-a-parameter-of-the-stack }
 
-Deploy again from the stack's directory with the parameter that changes, for example the size of the machine:
+Deploy again with the parameter that changes, for example the size of the machine:
 
 ```bash
-ov stack deploy openvidu --cloud gcp --param instanceType=e2-standard-8 --mode auto -y
+ov stack deploy my-stack --cloud gcp --param instanceType=e2-standard-8 --mode auto
 ```
 
 Before asking, `ov` shows what will change. With a new size, the machine is off for a few minutes.

@@ -11,7 +11,7 @@ description: "Create the machines and deploy OpenVidu Elastic with autoscaling m
 
 --8<-- "self-hosting-cli/common/elastic-license-intro.md"
 
-One command creates the machines and installs OpenVidu on them, with **your own `terraform` and OCI API key**. You then operate the stack from your own machine with `ov`.
+Deploy OpenVidu Elastic on Oracle Cloud with one command. `ov` creates the master node and the media nodes in your tenancy with your own cloud tools and credentials, the machines install OpenVidu, and `ov` waits until it is ready. You get everything the [deployment with scripts](../../../self-hosting/elastic/oracle/install.md) gives you, and you operate the stack from your own machine.
 
 === "Architecture overview"
 
@@ -34,67 +34,88 @@ Elastic may also need:
 
 --8<-- "self-hosting-cli/common/ov-cloud-modes.md"
 
-=== "Auto"
+--8<-- "self-hosting-cli/common/ov-cloud-auto.md"
 
-    --8<-- "self-hosting-cli/common/ov-cloud-auto.md"
+Give `ov` the compartment to deploy in:
 
-    The stack lives in its own empty directory:
+```bash
+export OCI_COMPARTMENT_OCID=ocid1.compartment.oc1..<compartment>
+```
 
-    ```bash
-    export OCI_COMPARTMENT_OCID=ocid1.compartment.oc1..<compartment>
-    mkdir openvidu && cd openvidu
-    ov stack deploy openvidu --cloud oracle --oci-region eu-madrid-1 \
-      --edition pro --openvidu-pro-license <your-license> --deployment-type elastic \
-      --certificate-type letsencrypt --mode auto
-    ```
+This deploys one master node and media nodes that scale with the load, in `eu-madrid-1`, with an `sslip.io` name and a Let's Encrypt certificate. Run it from the directory where you want to keep the stack: it creates `./my-stack`, from where you operate the stack.
 
-    This creates one master node, and media nodes that scale with the load.
+```console
+$ ov stack deploy my-stack --cloud oracle --oci-region eu-madrid-1 \
+    --edition pro --openvidu-pro-license <your-license> --deployment-type elastic \
+    --certificate-type letsencrypt --mode auto
+…
+   ✓ Create the machines on Oracle Cloud
+…
+   ✓ Wait for the machines to deploy OpenVidu
+…
+   ✓ Register the stack
 
-    | <div style="width:21em">Option</div> | What it does |
-    | --- | --- |
-    | `--param minNumberOfMediaNodes=<n>` | Fewest media nodes. |
-    | `--param maxNumberOfMediaNodes=<n>` | Most media nodes. |
-    | `--param scaleTargetCPU=<percent>` | Average CPU above which a media node is added. |
-    | `--set infrastructure.mediaNodes.fixedCount=<n>` | Exactly that many media nodes, with no autoscaling. |
-    | `--param clusterApiAllowedCidr=<cidr>` | Who can reach port 6443, which gives full control of the stack. Open to everyone by default: **restrict it in production**. |
+✔ OpenVidu Pro (elastic) is up on Oracle Cloud
+  URL:          https://openvidu-m3l4vn-203-0-113-30.sslip.io/
+```
 
-    To change the count later, see [Scale the media nodes](admin.md#scale-the-media-nodes).
+The services keep starting for a few minutes after the deploy. `ov stack status --wait` waits for every node and service:
 
-=== "Assisted"
+```console
+$ cd my-stack
+$ ov stack status --wait --wait-timeout 10m
+waiting for https://openvidu-m3l4vn-203-0-113-30.sslip.io to be ready (Ctrl-C to stop)…
+✔ my-stack is ready (https://openvidu-m3l4vn-203-0-113-30.sslip.io)
+```
 
-    **Run the deploy with `--mode assisted`**; every other flag is as in the Auto tab:
+These options change the media nodes and the access to the stack:
 
-    ```bash
-    export OCI_COMPARTMENT_OCID=ocid1.compartment.oc1..<compartment>
-    mkdir openvidu && cd openvidu
-    ov stack deploy openvidu --cloud oracle --oci-region eu-madrid-1 \
-      --edition pro --openvidu-pro-license <your-license> --deployment-type elastic \
-      --certificate-type letsencrypt --mode assisted
-    ```
+| <div style="width:21em">Option</div> | What it does |
+| --- | --- |
+| `--param minNumberOfMediaNodes=<n>` | Fewest media nodes. |
+| `--param maxNumberOfMediaNodes=<n>` | Most media nodes. |
+| `--param scaleTargetCPU=<percent>` | Average CPU above which a media node is added. |
+| `--param fixedNumberOfMediaNodes=<n>` | Exactly that many media nodes, with no autoscaling. |
+| `--param clusterApiAllowedCidr=<cidr>` | Who can reach port 6443, which gives full control of the stack. Open to everyone by default: **restrict it in production**. |
 
-    --8<-- "self-hosting-cli/oracle/ov-assisted.md"
+To change the count later, see [Scale the media nodes](admin.md#scale-the-media-nodes).
 
-## Use your own domain { #use-your-own-domain }
+### Use your own domain { #use-your-own-domain }
 
 --8<-- "self-hosting-cli/oracle/ov-domain.md"
 
-## What the deploy runs { #what-the-deploy-runs }
+### Assisted mode { #assisted-mode }
+
+Run the same command with `--mode assisted` instead of `--mode auto`:
+
+```bash
+ov stack deploy my-stack --cloud oracle --oci-region eu-madrid-1 \
+  --edition pro --openvidu-pro-license <your-license> --deployment-type elastic \
+  --certificate-type letsencrypt --mode assisted
+```
+
+--8<-- "self-hosting-cli/oracle/ov-assisted.md"
+
+### What the deploy creates { #what-the-deploy-creates }
 
 --8<-- "self-hosting-cli/oracle/ov-deploy-plan.md"
 
-## What the deploy creates { #what-the-deploy-creates }
-
 --8<-- "self-hosting-cli/oracle/ov-resources.md"
 
-## Access OpenVidu { #access-openvidu }
+## Configure your application { #configure-your-application }
 
 --8<-- "self-hosting-cli/oracle/ov-access.md"
+
+## Operate the stack { #operate-the-stack }
+
+--8<-- "self-hosting-cli/common/ov-cloud-operate.md"
+
+### Administer the stack { #administer-the-stack }
+
+[Administration](admin.md) covers what is particular to Oracle Cloud: scaling the media nodes, changing the size of the machines, operating the stack from another machine, and destroying it.
+
+Run these commands from the stack's directory. For everything else, see [Operate a stack](../../operations.md).
 
 ## Troubleshooting { #troubleshooting }
 
 --8<-- "self-hosting-cli/oracle/troubleshooting.md"
-
-## Next steps { #next-steps }
-
-- [Administer the stack](admin.md): change a parameter, scale the media nodes, operate it from another machine, destroy it.
-- [Build your app](../../../build-your-app/index.md) against it: it connects with `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` (`ov stack config get livekit-api-key` and `livekit-api-secret` print them).

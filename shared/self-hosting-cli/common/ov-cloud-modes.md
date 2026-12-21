@@ -1,1 +1,4 @@
-`--mode` chooses who runs the commands that create the stack (without it, `ov` asks): `ov` itself in **Auto**, or you in **Assisted**, from the commands `ov` prints.
+`--mode` chooses how the deploy runs. Without it, `ov` asks.
+
+- **Auto**: `ov` takes care of everything. It creates the machines with your own cloud CLI and credentials, the machines install OpenVidu, and `ov` waits until the stack is up and ready to operate from your directory.
+- **Assisted**: `ov` prints every command for you to review and run yourself, one step at a time.

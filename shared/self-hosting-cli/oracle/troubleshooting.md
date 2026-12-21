@@ -1,11 +1,32 @@
+### Log in to a machine { #log-in-to-a-machine }
+
+You need it only to look inside a machine. From the stack's directory:
+
+=== "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
+
+    ```bash
+    ssh -i .openvidu/oracle/openvidu-my-stack-key.pem ubuntu@<address>
+    ```
+
+=== "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
+
+    The key is in Object Storage. The first command prints where, as `<bucket>/<object>`:
+
+    ```bash
+    terraform -chdir=.openvidu/oracle output -raw ssh_private_key_object
+    oci os object get --bucket-name <bucket> --name <object> --file openvidu-key.pem
+    chmod 600 openvidu-key.pem
+    ssh -i openvidu-key.pem ubuntu@<master's public address>
+    ```
+
 ### The deploy waits until it times out { #the-deploy-waits-until-it-times-out }
 
-The machine probably could not write its secrets in the vault. [Log in to the master node](#access-openvidu) and read `/var/log/cloud-init-output.log`. `LimitExceeded` means the vault is full: use another one with `--oci-vault`, or leave that flag out so the stack creates its own.
+The machine probably could not write its secrets in the vault. [Log in to the master node](#log-in-to-a-machine) and read `/var/log/cloud-init-output.log`. `LimitExceeded` means the vault is full: use another one with `--oci-vault`, or leave that flag out so the stack creates its own.
 
 Once fixed, run the deploy again. It continues where it was:
 
 ```bash
-ov stack deploy <name> --cloud oracle --mode auto
+ov stack deploy my-stack --cloud oracle --mode auto
 ```
 
 ### What the stack publishes cannot be read { #what-the-stack-publishes-cannot-be-read }

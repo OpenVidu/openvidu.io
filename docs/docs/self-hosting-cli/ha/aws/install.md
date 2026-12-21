@@ -15,9 +15,7 @@ description: "Create the EC2 machines and deploy OpenVidu High Availability on A
 
 --8<-- "self-hosting-cli/common/ha-license-intro.md"
 
-One command creates the machines and installs OpenVidu on them, with **your own `aws` CLI**. You then operate the stack from your own machine with `ov`.
-
-The deployed services are the same as in the [On Premises High Availability installation](../on-premises/install.md).
+Deploy OpenVidu High Availability on AWS with one command. `ov` creates the machines and the load balancer in your account with your own `aws` CLI, the machines install OpenVidu, and `ov` waits until it is ready. You get the same services as with the [deployment with scripts](../../../self-hosting/ha/aws/install.md), and you operate the stack from your own machine.
 
 === "Architecture overview"
 
@@ -33,101 +31,102 @@ The deployed services are the same as in the [On Premises High Availability inst
 
 --8<-- "self-hosting-cli/aws/ov-requirements.md"
 
-High Availability also needs three things of your own:
+High Availability also needs:
 
 - A **domain**. If it is in a Route 53 hosted zone of your account, the deploy creates its DNS record.
 - An **ACM certificate** for it, in the same region. With the domain in Route 53 the deploy requests it; otherwise, see [Create and configure an AWS certificate](../../how-to-guides/create-configure-AWS-certificate.md).
-- A **VPC with three or more subnets in different availability zones**. The default VPC of a region usually has them.
+- A region with **three or more availability zones**: the master nodes go in different zones.
+- **EC2 quota** for four `c6a.xlarge` master nodes (16 vCPUs) and the media nodes, `c6a.2xlarge` (8 vCPUs each).
 
 ## Deploy
 
 --8<-- "self-hosting-cli/common/ov-cloud-modes.md"
 
-=== "Auto"
+--8<-- "self-hosting-cli/common/ov-cloud-auto.md"
 
-    --8<-- "self-hosting-cli/common/ov-cloud-auto.md"
+This deploys four master nodes behind a load balancer and media nodes that scale with the load, in the default VPC of `us-east-1`, on your domain. With the domain in a Route 53 hosted zone of your account, the deploy also creates its DNS record and its ACM certificate. Run it from the directory where you want to keep the stack: it creates `./my-stack`, from where you operate the stack.
 
-    The stack lives in its own empty directory. With the domain in a Route 53 hosted zone of your account, the deploy also creates the DNS record and the ACM certificate:
+```bash
+ov stack deploy my-stack --cloud aws --aws-region us-east-1 \
+  --edition pro --openvidu-pro-license <your-license> --deployment-type ha \
+  --domain-name openvidu.example.com --mode auto
+```
 
-    ```bash
-    mkdir openvidu && cd openvidu
-    ov stack deploy openvidu --cloud aws --aws-region us-east-1 \
-      --edition pro --openvidu-pro-license <your-license> --deployment-type ha \
-      --domain-name openvidu.example.com --mode auto
-    ```
+TLS ends at the load balancer, with the ACM certificate, so `--certificate-type` does not apply.
 
-    It uses the default VPC of the region. To use your own, pass the VPC and its subnets (this example reads those of the default VPC):
+**If your domain is not in Route 53**, request its certificate first ([Create and configure an AWS certificate](../../how-to-guides/create-configure-AWS-certificate.md)) and add `--param OpenViduCertificateARN=<arn>` to the deploy. As soon as the machines exist, `ov` prints the `CNAME` record that points your domain at the load balancer: create it where the domain's DNS is hosted, while OpenVidu installs.
 
-    ```bash
-    mkdir openvidu && cd openvidu
-    VPC=$(aws ec2 describe-vpcs --filters Name=is-default,Values=true \
-      --query 'Vpcs[0].VpcId' --output text --region us-east-1)
-    SUBNETS=$(aws ec2 describe-subnets --filters Name=vpc-id,Values=$VPC Name=default-for-az,Values=true \
-      --query 'Subnets[].SubnetId' --output text --region us-east-1 | tr '\t' ,)
-    ov stack deploy openvidu --cloud aws --aws-region us-east-1 \
-      --edition pro --openvidu-pro-license <your-license> --deployment-type ha \
-      --domain-name openvidu.example.com \
-      --param OpenViduVPC=$VPC \
-      --param OpenViduMasterNodeSubnets=$SUBNETS \
-      --param OpenViduMediaNodeSubnets=$SUBNETS \
-      --mode auto
-    ```
+The services keep starting for a minute or two after the deploy. `ov stack status --wait` waits for every node and service (right after a first deploy, add `--wait-timeout 20m`):
 
-    This creates four master nodes behind a load balancer, and media nodes that scale with the load. TLS ends at the load balancer, with the ACM certificate, so `--certificate-type` does not apply.
+```console
+$ cd my-stack
+$ ov stack status --wait
+note: the stack runs behind a proxy that terminates TLS, so its URL is checked at that proxy: the wait counts nodes and services only
+waiting for https://openvidu.example.com to be ready (Ctrl-C to stop)…
+…
+✔ my-stack is ready (every node and service; its URL answers at the proxy in front of it)
+```
 
-    | <div style="width:21em">Option</div> | What it does |
-    | --- | --- |
-    | `--param MinNumberOfMediaNodes=<n>` | Fewest media nodes. |
-    | `--param MaxNumberOfMediaNodes=<n>` | Most media nodes. |
-    | `--aws-cluster-api-cidr <cidr>` | Who can reach port 6443, which gives full control of the stack. Open to everyone by default: **restrict it in production**. |
-    | `--turn-domain-name <domain>` | Serves TURN over TLS on a domain and load balancer of its own. |
-    | `--param TurnCertificateARN=<arn>` | Certificate of that TURN domain, when you bring it. |
+These options change the media nodes, the access to the stack and TURN:
 
-    To change the count later, see [Scale the media nodes](admin.md#scale-the-media-nodes).
+| <div style="width:21em">Option</div> | What it does |
+| --- | --- |
+| `--param MinNumberOfMediaNodes=<n>` | Fewest media nodes. |
+| `--param MaxNumberOfMediaNodes=<n>` | Most media nodes. |
+| `--aws-cluster-api-cidr <cidr>` | Who can reach port 6443, which gives full control of the stack. Open to everyone by default: **restrict it in production**. |
+| `--turn-domain-name <domain>` | Serves TURN over TLS on a domain and load balancer of its own. |
+| `--param TurnCertificateARN=<arn>` | Certificate of that TURN domain, when you bring it. |
 
-    **If your domain is not in Route 53**, pass its certificate with `--param OpenViduCertificateARN=<arn>`, and create a CNAME from the domain to the load balancer as soon as the deploy prints it. To read the load balancer's name again:
+To change the count later, see [Scale the media nodes](admin.md#scale-the-media-nodes).
 
-    ```bash
-    aws cloudformation describe-stacks --stack-name openvidu-openvidu --region us-east-1 \
-      --query "Stacks[0].Outputs[?OutputKey=='NLBDNS'].OutputValue" --output text
-    ```
+### Use your own network { #use-your-own-network }
 
-    Then wait until every node and service is ready:
+By default the master nodes go in the default subnets of three or four availability zones. To deploy in a VPC of your own, pass **all three** network parameters, with three or four master subnets in different zones:
 
-    ```bash
-    ov stack status --wait --wait-timeout 20m
-    ```
+```bash
+ov stack deploy my-stack --cloud aws --aws-region us-east-1 \
+  --edition pro --openvidu-pro-license <your-license> --deployment-type ha \
+  --domain-name openvidu.example.com \
+  --param OpenViduVPC=vpc-0123456789abcdef0 \
+  --param OpenViduMasterNodeSubnets=subnet-aaaa1111,subnet-bbbb2222,subnet-cccc3333,subnet-dddd4444 \
+  --param OpenViduMediaNodeSubnets=subnet-aaaa1111,subnet-bbbb2222,subnet-cccc3333,subnet-dddd4444 \
+  --mode auto
+```
 
-=== "Assisted"
+With four zones, the stack survives losing any one of them.
 
-    **Run the deploy with `--mode assisted`**; every other flag is as in the Auto tab:
+### Assisted mode { #assisted-mode }
 
-    ```bash
-    mkdir openvidu && cd openvidu
-    ov stack deploy openvidu --cloud aws --aws-region us-east-1 \
-      --edition pro --openvidu-pro-license <your-license> --deployment-type ha \
-      --domain-name openvidu.example.com --mode assisted
-    ```
+Run the same command with `--mode assisted` instead of `--mode auto`:
 
-    --8<-- "self-hosting-cli/aws/ov-assisted.md"
+```bash
+ov stack deploy my-stack --cloud aws --aws-region us-east-1 \
+  --edition pro --openvidu-pro-license <your-license> --deployment-type ha \
+  --domain-name openvidu.example.com --mode assisted
+```
 
-## What the deploy runs
+--8<-- "self-hosting-cli/aws/ov-assisted.md"
+
+### What the deploy creates { #what-the-deploy-creates }
 
 --8<-- "self-hosting-cli/aws/ov-deploy-plan.md"
 
-## What the deploy creates
-
 --8<-- "self-hosting-cli/aws/ov-resources.md"
 
-## Access OpenVidu
+## Configure your application { #configure-your-application }
 
 --8<-- "self-hosting-cli/aws/ov-access.md"
+
+## Operate the stack { #operate-the-stack }
+
+--8<-- "self-hosting-cli/common/ov-cloud-operate.md"
+
+### Administer the stack
+
+[Administration](admin.md) covers what is particular to AWS: scaling the media nodes, changing the size of the machines, operating the stack from another machine, and destroying it.
+
+Run these commands from the stack's directory. For everything else, see [Operate a stack](../../operations.md).
 
 ## Troubleshooting
 
 --8<-- "self-hosting-cli/aws/troubleshooting.md"
-
-## Next steps
-
-- [Administer the stack](admin.md): scale the media nodes, change its configuration and destroy it.
-- [Build your app](../../../build-your-app/index.md) against it, or follow a [tutorial](../../../tutorials/application-server/index.md): it connects with `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` (`ov stack config get livekit-api-key` and `livekit-api-secret` print them).

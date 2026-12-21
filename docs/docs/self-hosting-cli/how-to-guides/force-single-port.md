@@ -254,7 +254,7 @@ These UDP ports must be open between the Media Nodes (or to the node itself, on 
 OpenVidu detects which private IP of the node to use. See which one it chose in the logs:
 
 ```bash
-ov stack logs 2>&1 | grep "TURN relay address"
+ov stack logs livekit-server 2>&1 | grep "TURN relay address"
 ```
 
 You should see a log entry like:

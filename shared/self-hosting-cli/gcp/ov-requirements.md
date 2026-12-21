@@ -6,7 +6,7 @@
 - On **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }, permission to create service-account keys. The deploy fails if your organization blocks them with the policy `iam.disableServiceAccountKeyCreation`.
 - For OpenVidu PRO, your **license**: [create an OpenVidu account :fontawesome-solid-external-link:{.external-link-icon}](/account.md){:target="_blank"} to get one, with a 15-day free trial.
 
-You need no SSH key, and no domain to try it: the stack uses an `sslip.io` name. Use your own domain for anything beyond testing.
+`ov` checks Terraform, `gcloud`, your session and the quotas before it creates anything. You need no SSH key, and no domain to try it: the stack uses an `sslip.io` name. Use your own domain for anything beyond testing.
 
 ??? info "Advanced: region, zone and other Terraform credentials"
 

@@ -12,13 +12,13 @@ Each version of `ov` deploys the same version of OpenVidu. To upgrade, [install 
 | You have | Follow |
 | --- | --- |
 | A stack deployed with `ov` | [Update a stack](#update-a-stack) |
-| A local stack deployed with `ov` | Run `ov stack deploy` in its directory with the new `ov` |
+| A local stack deployed with `ov` | Run `ov stack deploy` from its directory with the new `ov` |
 | A deployment installed with `install.sh` on your own servers | [Convert a deployment installed with install.sh](#migrate-a-deployment-installed-by-installsh) |
 | A deployment created from OpenVidu's cloud templates | [It cannot be converted yet](#a-deployment-from-the-cloud-templates) |
 
 ## Update a stack { #update-a-stack }
 
-Run it from the stack's directory, with the new `ov`:
+Run it from the stack's directory (`cd <name>`, or `--dir <path>`), with the new `ov`:
 
 ```bash
 ov stack update --dry-run   # the plan
@@ -43,7 +43,7 @@ The machines do not change. If anything fails, `ov` **goes back to the previous 
 
 ## Convert a deployment installed with install.sh { #migrate-a-deployment-installed-by-installsh }
 
-`ov stack update` converts, **once**, a deployment installed on your own servers with `install.sh` into a stack of the OpenVidu CLI. It uses the same machines and keeps your configuration, certificates, recordings, and the rooms and users of OpenVidu Meet.
+`ov stack update` converts, **once**, a deployment installed on your own servers with `install.sh` into a stack of the OpenVidu CLI. It uses the same machines and keeps your configuration, modules, certificates, recordings, and the rooms and users of OpenVidu Meet.
 
 !!! warning "Back up first"
 
@@ -53,7 +53,7 @@ The machines do not change. If anything fails, `ov` **goes back to the previous 
 
     If it runs an older version, upgrade it first with [its own updater](../self-hosting/single-node/upgrade.md).
 
-Run it from an empty directory. `--dry-run` only shows the plan:
+As with `ov stack deploy`, the name creates the stack's directory: `ov stack update web …` records the stack in `./web`, and you operate it from there. `--dry-run` only shows the plan:
 
 === "Single Node"
 

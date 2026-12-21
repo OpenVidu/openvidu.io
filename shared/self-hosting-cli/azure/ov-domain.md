@@ -2,7 +2,7 @@ Without a domain, the stack uses an `sslip.io` name with a Let's Encrypt certifi
 
 === "Let's Encrypt on your domain"
 
-    Add `--domain-name openvidu.example.com --certificate-type letsencrypt` to the deploy. About four minutes later, when the machine exists, create an `A` record from your domain to its public IP. This prints it:
+    Add `--domain-name openvidu.example.com --certificate-type letsencrypt` to the deploy. About four minutes later, when the machine exists, create an `A` record from your domain to its public IP. This prints it, with the resource group and deployment names the plan showed:
 
     ```bash
     az deployment group show --resource-group <group> --name <deployment> \

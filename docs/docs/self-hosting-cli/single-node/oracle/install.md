@@ -9,7 +9,7 @@ description: "Create the machine and deploy OpenVidu Single Node Community or PR
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-One command creates the machine and installs OpenVidu on it, with **your own `terraform` and OCI API key**. You then operate the stack from your own machine with `ov`.
+Deploy OpenVidu on Oracle Cloud with one command. `ov` creates the machine in your tenancy with your own cloud tools and credentials, the machine installs OpenVidu, and `ov` waits until it is ready. You get everything the [deployment with scripts](../../../self-hosting/single-node/oracle/install.md) gives you, and you operate the stack from your own machine.
 
 --8<-- "self-hosting-cli/common/single-node-pro-license-intro.md"
 
@@ -26,86 +26,93 @@ One command creates the machine and installs OpenVidu on it, with **your own `te
 
 --8<-- "self-hosting-cli/common/ov-cloud-modes.md"
 
-=== "Auto"
+--8<-- "self-hosting-cli/common/ov-cloud-auto.md"
 
-    --8<-- "self-hosting-cli/common/ov-cloud-auto.md"
+Give `ov` the compartment to deploy in:
 
-    The stack lives in its own empty directory. Choose the edition.
+```bash
+export OCI_COMPARTMENT_OCID=ocid1.compartment.oc1..<compartment>
+```
 
-    === "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
+This deploys OpenVidu on one compute instance in `eu-madrid-1`, with an `sslip.io` name and a Let's Encrypt certificate. Run it from the directory where you want to keep the stack: it creates `./my-stack`, from where you operate the stack.
 
-        ```bash
-        export OCI_COMPARTMENT_OCID=ocid1.compartment.oc1..<compartment>
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu --cloud oracle --oci-region eu-madrid-1 \
-          --certificate-type letsencrypt --mode auto
-        ```
+=== "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
 
-        This creates one compute instance running OpenVidu on Docker Compose. Its size is `VM.Standard.E4.Flex`, with 4 OCPUs and 8 GB; `--param instanceType=<type>` changes it.
+    ```console
+    $ ov stack deploy my-stack --cloud oracle --oci-region eu-madrid-1 \
+        --certificate-type letsencrypt --mode auto
+    …
+       ✓ Create the machines on Oracle Cloud
+    …
+       ✓ Wait for the machines to deploy OpenVidu
+    …
+       ✓ Register the stack
 
-    === "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
+    ✔ OpenVidu Community (single node) is up on Oracle Cloud
+      URL:          https://openvidu-u57z2l-203-0-113-10.sslip.io/
+    ```
 
-        ```bash
-        export OCI_COMPARTMENT_OCID=ocid1.compartment.oc1..<compartment>
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu --cloud oracle --oci-region eu-madrid-1 \
-          --edition pro --openvidu-pro-license <your-license> \
-          --certificate-type letsencrypt --mode auto
-        ```
+=== "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
 
-        This creates one compute instance running OpenVidu PRO on Kubernetes.
+    ```console
+    $ ov stack deploy my-stack --cloud oracle --oci-region eu-madrid-1 \
+        --edition pro --openvidu-pro-license <your-license> \
+        --certificate-type letsencrypt --mode auto
+    …
+       ✓ Create the machines on Oracle Cloud
+    …
+       ✓ Wait for the machines to deploy OpenVidu
+    …
+       ✓ Register the stack
 
-        | <div style="width:21em">Option</div> | What it does |
-        | --- | --- |
-        | `--param instanceType=<type>` | Size of the machine. |
-        | `--param clusterApiAllowedCidr=<cidr>` | Who can reach port 6443, which gives full control of the stack. Open to everyone by default: **restrict it in production**. |
+    ✔ OpenVidu Pro (single node) is up on Oracle Cloud
+      URL:          https://openvidu-9ox1vk-203-0-113-20.sslip.io/
+    ```
 
-=== "Assisted"
+    Its services keep starting for a few minutes after the deploy. This waits for them:
 
-    **Run the deploy with `--mode assisted`**; every other flag is as in the Auto tab:
+    ```bash
+    cd my-stack
+    ov stack status --wait --wait-timeout 10m
+    ```
 
-    === "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
+    `--param clusterApiAllowedCidr=<cidr>` chooses who can reach port 6443, which gives full control of the stack. It is open to everyone by default: **restrict it in production**.
 
-        ```bash
-        export OCI_COMPARTMENT_OCID=ocid1.compartment.oc1..<compartment>
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu --cloud oracle --oci-region eu-madrid-1 \
-          --certificate-type letsencrypt --mode assisted
-        ```
-
-    === "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
-
-        ```bash
-        export OCI_COMPARTMENT_OCID=ocid1.compartment.oc1..<compartment>
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu --cloud oracle --oci-region eu-madrid-1 \
-          --edition pro --openvidu-pro-license <your-license> \
-          --certificate-type letsencrypt --mode assisted
-        ```
-
-    --8<-- "self-hosting-cli/oracle/ov-assisted.md"
-
-## Use your own domain { #use-your-own-domain }
+### Use your own domain { #use-your-own-domain }
 
 --8<-- "self-hosting-cli/oracle/ov-domain.md"
 
-## What the deploy runs { #what-the-deploy-runs }
+### Assisted mode { #assisted-mode }
+
+Run the same command with `--mode assisted` instead of `--mode auto`:
+
+```bash
+ov stack deploy my-stack --cloud oracle --oci-region eu-madrid-1 \
+  --certificate-type letsencrypt --mode assisted
+```
+
+--8<-- "self-hosting-cli/oracle/ov-assisted.md"
+
+### What the deploy creates { #what-the-deploy-creates }
 
 --8<-- "self-hosting-cli/oracle/ov-deploy-plan.md"
 
-## What the deploy creates { #what-the-deploy-creates }
-
 --8<-- "self-hosting-cli/oracle/ov-resources.md"
 
-## Access OpenVidu { #access-openvidu }
+## Configure your application { #configure-your-application }
 
 --8<-- "self-hosting-cli/oracle/ov-access.md"
+
+## Operate the stack { #operate-the-stack }
+
+--8<-- "self-hosting-cli/common/ov-cloud-operate.md"
+
+### Administer the stack { #administer-the-stack }
+
+[Administration](admin.md) covers what is particular to Oracle Cloud: changing the size of the machine, operating the stack from another machine, and destroying it.
+
+Run these commands from the stack's directory. For everything else, see [Operate a stack](../../operations.md).
 
 ## Troubleshooting { #troubleshooting }
 
 --8<-- "self-hosting-cli/oracle/troubleshooting.md"
-
-## Next steps { #next-steps }
-
-- [Administer the stack](admin.md): change a parameter, operate it from another machine, destroy it.
-- [Build your app](../../../build-your-app/index.md) against it: it connects with `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` (`ov stack config get livekit-api-key` and `livekit-api-secret` print them).

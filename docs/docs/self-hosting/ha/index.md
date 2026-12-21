@@ -5,6 +5,10 @@ description: "Four Master Nodes with autoscaling Media Nodes. Install, upgrade a
 
 # OpenVidu High Availability
 
+!!! tip "Try the OpenVidu CLI"
+
+    You can also deploy OpenVidu High Availability with the [OpenVidu CLI](../../self-hosting-cli/ha/index.md) **BETA**{ .openvidu-tag .openvidu-beta-tag }, one tool (`ov`) that deploys and operates OpenVidu with the same commands everywhere. It is where self-hosting OpenVidu is heading; while it is in beta, Scripts remain the recommended option for production.
+
 OpenVidu High Availability is part of the **PRO**{ .openvidu-tag .openvidu-pro-tag } edition of OpenVidu. You have the following deployment options:
 
 Choose your provider:

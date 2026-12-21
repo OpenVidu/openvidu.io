@@ -11,7 +11,7 @@ description: "Create the machines and deploy OpenVidu High Availability behind a
 
 --8<-- "self-hosting-cli/common/ha-license-intro.md"
 
-One command creates the machines and installs OpenVidu on them, with **your own `terraform` and OCI API key**. You then operate the stack from your own machine with `ov`.
+Deploy OpenVidu High Availability on Oracle Cloud with one command. `ov` creates the four master nodes, the load balancer and the media nodes in your tenancy with your own cloud tools and credentials, the machines install OpenVidu, and `ov` waits until it is ready. You get everything the [deployment with scripts](../../../self-hosting/ha/oracle/install.md) gives you, and you operate the stack from your own machine.
 
 === "Architecture overview"
 
@@ -36,81 +36,87 @@ High Availability may also need:
 
 --8<-- "self-hosting-cli/common/ov-cloud-modes.md"
 
-=== "Auto"
+--8<-- "self-hosting-cli/common/ov-cloud-auto.md"
 
-    --8<-- "self-hosting-cli/common/ov-cloud-auto.md"
+Give `ov` the compartment to deploy in:
 
-    The stack lives in its own empty directory. To try it out, with a self-signed certificate and no domain:
+```bash
+export OCI_COMPARTMENT_OCID=ocid1.compartment.oc1..<compartment>
+```
 
-    ```bash
-    export OCI_COMPARTMENT_OCID=ocid1.compartment.oc1..<compartment>
-    mkdir openvidu && cd openvidu
-    ov stack deploy openvidu --cloud oracle --oci-region eu-madrid-1 \
-      --edition pro --openvidu-pro-license <your-license> --deployment-type ha \
-      --certificate-type selfsigned --mode auto
-    ```
+This deploys four master nodes behind a load balancer and media nodes that scale with the load, in `eu-madrid-1`. To try it out, it uses a self-signed certificate and no domain. Run it from the directory where you want to keep the stack: it creates `./my-stack`, from where you operate the stack.
 
-    This creates four master nodes behind a load balancer, and media nodes that scale with the load.
+```console
+$ ov stack deploy my-stack --cloud oracle --oci-region eu-madrid-1 \
+    --edition pro --openvidu-pro-license <your-license> --deployment-type ha \
+    --certificate-type selfsigned --mode auto
+…
+✔ OpenVidu Pro (high availability) is up on Oracle Cloud
+```
 
-    | <div style="width:21em">Option</div> | What it does |
-    | --- | --- |
-    | `--param minNumberOfMediaNodes=<n>` | Fewest media nodes. |
-    | `--param maxNumberOfMediaNodes=<n>` | Most media nodes. |
-    | `--param scaleTargetCPU=<percent>` | Average CPU above which a media node is added. |
-    | `--set infrastructure.mediaNodes.fixedCount=<n>` | Exactly that many media nodes, with no autoscaling. |
-    | `--param clusterApiAllowedCidr=<cidr>` | Who can reach port 6443, which gives full control of the stack. Open to everyone by default: **restrict it in production**. |
+For production, deploy it with your own domain and certificate instead, with the paths of its PEM files:
 
-    To change the count later, see [Scale the media nodes](admin.md#scale-the-media-nodes).
+```bash
+ov stack deploy my-stack --cloud oracle --oci-region eu-madrid-1 \
+  --edition pro --openvidu-pro-license <your-license> --deployment-type ha \
+  --domain-name openvidu.example.com --certificate-type owncert \
+  --owncert-public-key fullchain.pem \
+  --owncert-private-key privkey.pem --mode auto
+```
 
-    For production, use your own domain and certificate, with the paths of its PEM files:
+With your own domain, **create the `A` record as soon as the deploy prints it**, while OpenVidu installs. Until it resolves, `ov stack status --wait` reports `URL not answering yet`. Without `--domain-name`, the stack uses an `sslip.io` name and needs no record.
 
-    ```bash
-    ov stack deploy openvidu --cloud oracle --oci-region eu-madrid-1 \
-      --edition pro --openvidu-pro-license <your-license> --deployment-type ha \
-      --domain-name openvidu.example.com --certificate-type owncert \
-      --owncert-public-key fullchain.pem \
-      --owncert-private-key privkey.pem --mode auto
-    ```
+The services keep starting for a few minutes after the deploy. This waits for every node and service:
 
-    With your own domain, **create the `A` record as soon as the deploy prints it**, while OpenVidu installs. Until it resolves, `ov stack status --wait` reports `URL not answering yet`. Without `--domain-name`, the stack uses an `sslip.io` name and needs no record.
+```bash
+cd my-stack
+ov stack status --wait --wait-timeout 20m
+```
 
-    Then wait until every node and service is ready:
+These options change the media nodes and the access to the stack:
 
-    ```bash
-    ov stack status --wait --wait-timeout 20m
-    ```
+| <div style="width:21em">Option</div> | What it does |
+| --- | --- |
+| `--param minNumberOfMediaNodes=<n>` | Fewest media nodes. |
+| `--param maxNumberOfMediaNodes=<n>` | Most media nodes. |
+| `--param scaleTargetCPU=<percent>` | Average CPU above which a media node is added. |
+| `--param fixedNumberOfMediaNodes=<n>` | Exactly that many media nodes, with no autoscaling. |
+| `--param clusterApiAllowedCidr=<cidr>` | Who can reach port 6443, which gives full control of the stack. Open to everyone by default: **restrict it in production**. |
 
-=== "Assisted"
+To change the count later, see [Scale the media nodes](admin.md#scale-the-media-nodes).
 
-    **Run the deploy with `--mode assisted`**; every other flag is as in the Auto tab:
+### Assisted mode { #assisted-mode }
 
-    ```bash
-    export OCI_COMPARTMENT_OCID=ocid1.compartment.oc1..<compartment>
-    mkdir openvidu && cd openvidu
-    ov stack deploy openvidu --cloud oracle --oci-region eu-madrid-1 \
-      --edition pro --openvidu-pro-license <your-license> --deployment-type ha \
-      --certificate-type selfsigned --mode assisted
-    ```
+Run the same command with `--mode assisted` instead of `--mode auto`:
 
-    --8<-- "self-hosting-cli/oracle/ov-assisted.md"
+```bash
+ov stack deploy my-stack --cloud oracle --oci-region eu-madrid-1 \
+  --edition pro --openvidu-pro-license <your-license> --deployment-type ha \
+  --certificate-type selfsigned --mode assisted
+```
 
-## What the deploy runs { #what-the-deploy-runs }
+--8<-- "self-hosting-cli/oracle/ov-assisted.md"
+
+### What the deploy creates { #what-the-deploy-creates }
 
 --8<-- "self-hosting-cli/oracle/ov-deploy-plan.md"
 
-## What the deploy creates { #what-the-deploy-creates }
-
 --8<-- "self-hosting-cli/oracle/ov-resources.md"
 
-## Access OpenVidu { #access-openvidu }
+## Configure your application { #configure-your-application }
 
 --8<-- "self-hosting-cli/oracle/ov-access.md"
+
+## Operate the stack { #operate-the-stack }
+
+--8<-- "self-hosting-cli/common/ov-cloud-operate.md"
+
+### Administer the stack { #administer-the-stack }
+
+[Administration](admin.md) covers what is particular to Oracle Cloud: scaling the media nodes, changing the size of the machines, operating the stack from another machine, and destroying it.
+
+Run these commands from the stack's directory. For everything else, see [Operate a stack](../../operations.md).
 
 ## Troubleshooting { #troubleshooting }
 
 --8<-- "self-hosting-cli/oracle/troubleshooting.md"
-
-## Next steps { #next-steps }
-
-- [Administer the stack](admin.md): change a parameter, scale the media nodes, operate it from another machine, destroy it.
-- [Build your app](../../../build-your-app/index.md) against it: it connects with `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` (`ov stack config get livekit-api-key` and `livekit-api-secret` print them).

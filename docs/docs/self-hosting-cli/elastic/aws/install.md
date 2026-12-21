@@ -15,9 +15,7 @@ description: "Create the EC2 machines and deploy OpenVidu Elastic on AWS with on
 
 --8<-- "self-hosting-cli/common/elastic-license-intro.md"
 
-One command creates the machines and installs OpenVidu on them, with **your own `aws` CLI**. You then operate the stack from your own machine with `ov`.
-
-The deployed services are the same as in the [On Premises Elastic installation](../on-premises/install.md).
+Deploy OpenVidu Elastic on AWS with one command. `ov` creates the machines in your account with your own `aws` CLI, the machines install OpenVidu, and `ov` waits until it is ready. You get the same services as with the [deployment with scripts](../../../self-hosting/elastic/aws/install.md), and you operate the stack from your own machine.
 
 !!! info
     Recordings and application data go to Amazon S3, so MinIO and its port `9000` are not used, unless you enable the `v2compatibility` module.
@@ -38,86 +36,97 @@ The deployed services are the same as in the [On Premises Elastic installation](
 
 --8<-- "self-hosting-cli/aws/ov-requirements.md"
 
-Elastic also needs a **VPC** with public subnets. By default it uses the default VPC of the region.
-
 ## Deploy
 
 --8<-- "self-hosting-cli/common/ov-cloud-modes.md"
 
-=== "Auto"
+--8<-- "self-hosting-cli/common/ov-cloud-auto.md"
 
-    --8<-- "self-hosting-cli/common/ov-cloud-auto.md"
+This deploys one master node and media nodes that scale with the load, in the default VPC of `us-east-1`, with an `sslip.io` name and a Let's Encrypt certificate. Run it from the directory where you want to keep the stack: it creates `./my-stack`, from where you operate the stack.
 
-    The stack lives in its own empty directory. By default it uses the default VPC of the region:
+```console
+$ ov stack deploy my-stack --cloud aws --aws-region us-east-1 \
+    --edition pro --openvidu-pro-license <your-license> --deployment-type elastic \
+    --certificate-type letsencrypt --mode auto
+── PLAN · nothing below has run ───────────────────────────────────────
+This is what ov does in your AWS account (region us-east-1); --debug shows every command:
+…
+── end of plan ────────────────────────────────────────────────────────
+…
+✔ OpenVidu Pro (elastic) is up on AWS
+  URL:          https://openvidu-239b62-51-95-197-8.sslip.io/
+  credentials:  aws secretsmanager get-secret-value --secret-id openvidu-elastic-us-east-1-openvidu-my-stack --query SecretString --output text --region us-east-1
+```
 
-    ```bash
-    mkdir openvidu && cd openvidu
-    ov stack deploy openvidu --cloud aws --aws-region us-east-1 \
-      --edition pro --openvidu-pro-license <your-license> --deployment-type elastic \
-      --certificate-type letsencrypt --mode auto
-    ```
+Its services keep starting for a few minutes after the deploy. This waits for them:
 
-    To use your own VPC, pass **all three** network parameters (this example reads those of the default VPC):
+```bash
+cd my-stack
+ov stack status --wait --wait-timeout 15m
+```
 
-    ```bash
-    mkdir openvidu && cd openvidu
-    VPC=$(aws ec2 describe-vpcs --filters Name=is-default,Values=true \
-      --query 'Vpcs[0].VpcId' --output text --region us-east-1)
-    SUBNETS=$(aws ec2 describe-subnets --filters Name=vpc-id,Values=$VPC Name=default-for-az,Values=true \
-      --query 'Subnets[].SubnetId' --output text --region us-east-1 | tr '\t' ,)
-    ov stack deploy openvidu --cloud aws --aws-region us-east-1 \
-      --edition pro --openvidu-pro-license <your-license> --deployment-type elastic \
-      --param OpenViduVPC=$VPC \
-      --param OpenViduMasterNodeSubnet=${SUBNETS%%,*} \
-      --param OpenViduMediaNodeSubnets=$SUBNETS \
-      --certificate-type letsencrypt --mode auto
-    ```
+These options change the media nodes and the access to the stack:
 
-    This creates one master node, and media nodes that scale with the load.
+| <div style="width:21em">Option</div> | What it does |
+| --- | --- |
+| `--param MinNumberOfMediaNodes=<n>` | Fewest media nodes. |
+| `--param MaxNumberOfMediaNodes=<n>` | Most media nodes. |
+| `--param FixedNumberOfMediaNodes=<n>` | Exactly that many media nodes, with no autoscaling. |
+| `--aws-cluster-api-cidr <cidr>` | Who can reach port 6443, which gives full control of the stack. Open to everyone by default: **restrict it in production**. |
 
-    | <div style="width:21em">Option</div> | What it does |
-    | --- | --- |
-    | `--param MinNumberOfMediaNodes=<n>` | Fewest media nodes. |
-    | `--param MaxNumberOfMediaNodes=<n>` | Most media nodes. |
-    | `--set infrastructure.mediaNodes.fixedCount=<n>` | Exactly that many media nodes, with no autoscaling. |
-    | `--aws-cluster-api-cidr <cidr>` | Who can reach port 6443, which gives full control of the stack. Open to everyone by default: **restrict it in production**. |
+To change the count later, see [Scale the media nodes](admin.md#scale-the-media-nodes).
 
-    To change the count later, see [Scale the media nodes](admin.md#scale-the-media-nodes).
+### Use your own network { #use-your-own-network }
 
-=== "Assisted"
+To deploy in a VPC of your own, pass **all three** network parameters:
 
-    **Run the deploy with `--mode assisted`**; every other flag is as in the Auto tab:
+```bash
+ov stack deploy my-stack --cloud aws --aws-region us-east-1 \
+  --edition pro --openvidu-pro-license <your-license> --deployment-type elastic \
+  --param OpenViduVPC=vpc-0123456789abcdef0 \
+  --param OpenViduMasterNodeSubnet=subnet-aaaa1111 \
+  --param OpenViduMediaNodeSubnets=subnet-aaaa1111,subnet-bbbb2222 \
+  --certificate-type letsencrypt --mode auto
+```
 
-    ```bash
-    mkdir openvidu && cd openvidu
-    ov stack deploy openvidu --cloud aws --aws-region us-east-1 \
-      --edition pro --openvidu-pro-license <your-license> --deployment-type elastic \
-      --certificate-type letsencrypt --mode assisted
-    ```
+The subnets must be public and in that VPC.
 
-    --8<-- "self-hosting-cli/aws/ov-assisted.md"
-
-## Use your own domain
+### Use your own domain { #use-your-own-domain }
 
 --8<-- "self-hosting-cli/aws/ov-domain.md"
 
-## What the deploy runs
+### Assisted mode { #assisted-mode }
+
+Run the same command with `--mode assisted` instead of `--mode auto`:
+
+```bash
+ov stack deploy my-stack --cloud aws --aws-region us-east-1 \
+  --edition pro --openvidu-pro-license <your-license> --deployment-type elastic \
+  --certificate-type letsencrypt --mode assisted
+```
+
+--8<-- "self-hosting-cli/aws/ov-assisted.md"
+
+### What the deploy creates { #what-the-deploy-creates }
 
 --8<-- "self-hosting-cli/aws/ov-deploy-plan.md"
 
-## What the deploy creates
-
 --8<-- "self-hosting-cli/aws/ov-resources.md"
 
-## Access OpenVidu
+## Configure your application { #configure-your-application }
 
 --8<-- "self-hosting-cli/aws/ov-access.md"
+
+## Operate the stack { #operate-the-stack }
+
+--8<-- "self-hosting-cli/common/ov-cloud-operate.md"
+
+### Administer the stack
+
+[Administration](admin.md) covers what is particular to AWS: scaling the media nodes, changing the size of the machines, operating the stack from another machine, and destroying it.
+
+Run these commands from the stack's directory. For everything else, see [Operate a stack](../../operations.md).
 
 ## Troubleshooting
 
 --8<-- "self-hosting-cli/aws/troubleshooting.md"
-
-## Next steps
-
-- [Administer the stack](admin.md): scale the media nodes, change its configuration and destroy it.
-- [Build your app](../../../build-your-app/index.md) against it, or follow a [tutorial](../../../tutorials/application-server/index.md): it connects with `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` (`ov stack config get livekit-api-key` and `livekit-api-secret` print them).

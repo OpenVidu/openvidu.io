@@ -7,7 +7,7 @@ description: "The operations every OpenVidu stack shares with the OpenVidu CLI: 
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-Run these commands from the stack's directory, or from anywhere with `--dir <path>`. They are the same on every deployment. You can also run them on a node, with `sudo`.
+`ov stack deploy <name>` creates the stack's directory, `./<name>`. Run these commands from it (`cd <name>`), or from anywhere with `--dir <path>`. They are the same on every deployment. You can also run them on a node, with `sudo`.
 
 | To do this | Use |
 | --- | --- |
@@ -40,9 +40,7 @@ HOST       ROLE     STATE    DATA DISK USED
 10.5.0.3   single   active   33% (588.6 GiB free)
 ```
 
-It warns when a disk is 85% used. `-v` shows more detail, and `--wait` blocks until the stack is ready:
-
-`--wait` blocks until the stack is ready:
+It warns when a disk is 85% used, and `-v` shows more detail. `--wait` blocks until the stack is ready:
 
 ```bash
 ov stack status --wait
@@ -60,13 +58,13 @@ It waits 5 minutes by default. After a first PRO deploy, raise it with `--wait-t
 
 ## Logs { #logs }
 
-Read the logs of the whole stack, or of one service:
+This follows the logs of one service, by the name `ov stack status` shows (`meet`, `livekit-server`…):
 
 ```bash
-ov stack logs --tail 50            # every service
-ov stack logs meet --since 30m     # one service
-ov stack logs livekit-server -f    # follow it
+ov stack logs <service> -f
 ```
+
+Without a service, `ov stack logs -f` follows every service. Without `-f` it prints the logs and returns: `--tail 50` keeps the last 50 lines and `--since 30m` those of the last 30 minutes.
 
 ## Ports { #ports }
 
@@ -89,13 +87,14 @@ They act on the whole stack, or on one service:
 ```bash
 ov stack restart            # the whole stack
 ov stack restart meet       # one service
-ov stack stop ingress
-ov stack start ingress
+ov stack stop egress
+ov stack start egress
 ```
 
 - A service you stop stays stopped until you start it. On COMMUNITY, restarting the whole stack or changing its configuration starts it too.
 - On PRO, restarting the whole stack returns before it is ready. Follow it with `ov stack status --wait`.
 - On PRO, **`--rolling`** restarts the instances one at a time. Use it while the stack is serving users.
+
 ## Power off the machines { #power-off-the-machines }
 
 `ov stack stop` leaves the machines running, and costing money on a cloud. To power them off too:
@@ -134,7 +133,14 @@ On **COMMUNITY** the services start with the machine. On **PRO** they stay stopp
 - A **module** is a feature you turn on or off, such as `meet`, `observability` or `ingress`: `ov stack module ls`, `add` and `rm`.
 - An **agent** adds AI to the rooms: `ov stack agent ls`, `enable` and `disable`.
 
-Both change while the stack runs. See [Enable and disable modules](how-to-guides/enable-disable-modules.md).
+A new stack runs `egress`, `dashboard`, `meet` and `observability` on servers and clouds. A local one runs `egress`, `dashboard` and `meet`, plus `v2compatibility` on PRO. Ingress is off. This lists the modules and turns Ingress on:
+
+```bash
+ov stack module ls
+ov stack module add ingress
+```
+
+Modules and agents change while the stack runs. See [Enable and disable modules](how-to-guides/enable-disable-modules.md).
 
 ## Scale the media nodes { #autoscaling }
 
@@ -145,8 +151,8 @@ Elastic and High Availability grow and shrink by their media nodes. See [Scalabi
 The media nodes **autoscale by default**. Change the limits from the stack's directory:
 
 ```bash
-ov stack deploy openvidu --cloud aws --param MaxNumberOfMediaNodes=3 --mode auto
-ov stack deploy openvidu --cloud digitalocean --param fixedNumberOfMediaNodes=2 --mode auto
+ov stack deploy my-stack --cloud aws --param MaxNumberOfMediaNodes=3 --mode auto
+ov stack deploy my-stack --cloud digitalocean --param fixedNumberOfMediaNodes=2 --mode auto
 ```
 
 | Parameter | Meaning |

@@ -15,7 +15,7 @@ description: "Deploy OpenVidu Elastic on DigitalOcean with one command of the Op
 
 --8<-- "self-hosting-cli/common/elastic-license-intro.md"
 
-One command creates the machines and installs OpenVidu on them, with **your own `terraform` and API token**. You then operate the stack from your own machine with `ov`.
+Deploy OpenVidu Elastic on DigitalOcean with one command. `ov` creates the master node and the media nodes in your account with your own cloud tools and credentials, the machines install OpenVidu, and `ov` waits until it is ready. You get everything the [deployment with scripts](../../../self-hosting/elastic/digitalocean/install.md) gives you, and you operate the stack from your own machine.
 
 === "Architecture overview"
 
@@ -36,67 +36,91 @@ One command creates the machines and installs OpenVidu on them, with **your own 
 
 --8<-- "self-hosting-cli/common/ov-cloud-modes.md"
 
-=== "Auto"
+--8<-- "self-hosting-cli/common/ov-cloud-auto.md"
 
-    --8<-- "self-hosting-cli/common/ov-cloud-auto.md"
+Give `ov` your API token and Spaces keys:
 
-    The stack lives in its own empty directory.
+```bash
+export DIGITALOCEAN_TOKEN=<token>
+export SPACES_ACCESS_KEY_ID=<key> SPACES_SECRET_ACCESS_KEY=<secret>
+```
 
-    ```bash
-    mkdir openvidu && cd openvidu
-    ov stack deploy openvidu --cloud digitalocean \
-      --edition pro --openvidu-pro-license <your-license> --deployment-type elastic \
-      --certificate-type letsencrypt --mode auto
-    ```
+This deploys one master node and media nodes that scale with the load, in `ams3`, with an `sslip.io` name and a Let's Encrypt certificate. Run it from the directory where you want to keep the stack: it creates `./my-stack`, from where you operate the stack.
 
-    This creates one master node, and media nodes that scale with the load.
+```console
+$ ov stack deploy my-stack --cloud digitalocean \
+    --edition pro --openvidu-pro-license <your-license> --deployment-type elastic \
+    --certificate-type letsencrypt --mode auto
+…
+   ✓ Create the machines on DigitalOcean
+…
+   · waiting for OpenVidu to come up (3m14s elapsed): OpenVidu is still installing
+   · OpenVidu is up
+   ✓ Wait for the machines to deploy OpenVidu
+…
+   ✓ Register the stack
 
-    | <div style="width:21em">Option</div> | What it does |
-    | --- | --- |
-    | `--param minNumberOfMediaNodes=<n>` | Fewest media nodes. |
-    | `--param maxNumberOfMediaNodes=<n>` | Most media nodes. |
-    | `--set infrastructure.mediaNodes.fixedCount=<n>` | Exactly that many media nodes, with no autoscaling. |
-    | `--param clusterApiAllowedCidr=<cidr>` | Who can reach port 6443, which gives full control of the stack. Open to everyone by default: **restrict it in production**. |
-    | `--param vpcIpRange=<cidr>` | Range of the VPC, explained below. |
+✔ OpenVidu Pro (elastic) is up on DigitalOcean
+  URL:          https://openvidu-7qr30p-203-0-113-30.sslip.io/
+```
 
-    To change the count later, see [Scale the media nodes](admin.md#scale-the-media-nodes).
+The services keep starting for a few minutes after the deploy. This waits for every node and service:
 
-    --8<-- "self-hosting-cli/digitalocean/ov-vpc-range.md"
+```bash
+cd my-stack
+ov stack status --wait --wait-timeout 10m
+```
 
-=== "Assisted"
+These options change the media nodes, the access to the stack and its network:
 
-    **Run the deploy with `--mode assisted`**; every other flag is as in the Auto tab:
+| <div style="width:21em">Option</div> | What it does |
+| --- | --- |
+| `--param minNumberOfMediaNodes=<n>` | Fewest media nodes. |
+| `--param maxNumberOfMediaNodes=<n>` | Most media nodes. |
+| `--param fixedNumberOfMediaNodes=<n>` | Exactly that many media nodes, with no autoscaling. |
+| `--param clusterApiAllowedCidr=<cidr>` | Who can reach port 6443, which gives full control of the stack. Open to everyone by default: **restrict it in production**. |
+| `--param vpcIpRange=<cidr>` | Range of the VPC, explained below. |
 
-    ```bash
-    mkdir openvidu && cd openvidu
-    ov stack deploy openvidu --cloud digitalocean \
-      --edition pro --openvidu-pro-license <your-license> --deployment-type elastic \
-      --certificate-type letsencrypt --mode assisted
-    ```
+To change the count later, see [Scale the media nodes](admin.md#scale-the-media-nodes).
 
-    --8<-- "self-hosting-cli/digitalocean/ov-assisted.md"
+--8<-- "self-hosting-cli/digitalocean/ov-vpc-range.md"
 
-## Use your own domain
+### Use your own domain { #use-your-own-domain }
 
 --8<-- "self-hosting-cli/digitalocean/ov-domain.md"
 
-## What the deploy runs
+### Assisted mode { #assisted-mode }
+
+Run the same command with `--mode assisted` instead of `--mode auto`:
+
+```bash
+ov stack deploy my-stack --cloud digitalocean \
+  --edition pro --openvidu-pro-license <your-license> --deployment-type elastic \
+  --certificate-type letsencrypt --mode assisted
+```
+
+--8<-- "self-hosting-cli/digitalocean/ov-assisted.md"
+
+### What the deploy creates { #what-the-deploy-creates }
 
 --8<-- "self-hosting-cli/digitalocean/ov-deploy-plan.md"
 
-## What the deploy creates
-
 --8<-- "self-hosting-cli/digitalocean/ov-resources.md"
 
-## Access OpenVidu
+## Configure your application { #configure-your-application }
 
 --8<-- "self-hosting-cli/digitalocean/ov-access.md"
+
+## Operate the stack { #operate-the-stack }
+
+--8<-- "self-hosting-cli/common/ov-cloud-operate.md"
+
+### Administer the stack
+
+[Administration](admin.md) covers what is particular to DigitalOcean: scaling the media nodes, changing the size of the Droplets, operating the stack from another machine, and destroying it.
+
+Run these commands from the stack's directory. For everything else, see [Operate a stack](../../operations.md).
 
 ## Troubleshooting
 
 --8<-- "self-hosting-cli/digitalocean/troubleshooting.md"
-
-## Next steps
-
-- [Administer the stack](admin.md): scale the media nodes, change a parameter, operate it from another machine, destroy it.
-- [Build your app](../../../build-your-app/index.md) against it, or follow a [tutorial](../../../tutorials/application-server/index.md): it connects with `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`.

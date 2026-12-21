@@ -13,9 +13,7 @@ description: "Deploy OpenVidu Single Node COMMUNITY or PRO on Azure with one com
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-One command creates the machine and installs OpenVidu on it, with **your own `az` CLI**. You then operate the stack from your own machine with `ov`.
-
-The deployed services are the same as in the [On Premises Single Node installation](../on-premises/install.md).
+Deploy OpenVidu on Azure with one command. `ov` creates the machine in your subscription with your own `az` CLI, the machine installs OpenVidu, and `ov` waits until it is ready. You get the same services as with the [deployment with scripts](../../../self-hosting/single-node/azure/install.md), and you operate the stack from your own machine.
 
 --8<-- "self-hosting-cli/common/single-node-pro-license-intro.md"
 
@@ -34,84 +32,86 @@ The deployed services are the same as in the [On Premises Single Node installati
 
 --8<-- "self-hosting-cli/common/ov-cloud-modes.md"
 
-=== "Auto"
+--8<-- "self-hosting-cli/common/ov-cloud-auto.md"
 
-    --8<-- "self-hosting-cli/common/ov-cloud-auto.md"
+This deploys OpenVidu on one virtual machine in `northeurope`, with an `sslip.io` name and a Let's Encrypt certificate. Run it from the directory where you want to keep the stack: it creates `./my-stack`, from where you operate the stack.
 
-    Each stack lives in its own empty directory. Choose the edition.
+=== "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
 
-    === "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
+    ```console
+    $ ov stack deploy my-stack --cloud azure --azure-location northeurope \
+        --certificate-type letsencrypt --mode auto
+    ── PLAN · nothing below has run ───────────────────────────────────────
+    This is what ov does in your Azure subscription (location northeurope); --debug shows every command:
+    …
+    ── end of plan ────────────────────────────────────────────────────────
 
-        ```bash
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu --cloud azure --azure-location northeurope \
-          --certificate-type letsencrypt --mode auto
-        ```
+    Run these in your account? Only yes or y goes ahead [y/N]: yes
+    …
+    ✔ OpenVidu Community (single node) is up on Azure
+      URL:          https://openvidu-uz8g9o-20-238-49-152.sslip.io/
+      credentials:  az keyvault secret show --vault-name ov-my-stack-keyvault --name OPENVIDU-URL --query value -o tsv
+      SSH:          ubuntu@20.238.49.152 (key .openvidu/azure/ov-my-stack-key.pem)
+    ```
 
-        This creates one virtual machine running OpenVidu on Docker Compose. Its size is `Standard_D4s_v3`; `--param instanceType=<type>` changes it.
+    OpenVidu runs on Docker Compose.
 
-    === "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
+=== "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
 
-        ```bash
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu --cloud azure --azure-location northeurope \
-          --edition pro --openvidu-pro-license <your-license> \
-          --certificate-type letsencrypt --mode auto
-        ```
+    ```console
+    $ ov stack deploy my-stack --cloud azure --azure-location northeurope \
+        --edition pro --openvidu-pro-license <your-license> \
+        --certificate-type letsencrypt --mode auto
+    …
+    ✔ OpenVidu Pro (single node) is up on Azure
+      URL:          https://openvidu-j064da-104-41-221-2.sslip.io/
+      credentials:  az keyvault secret show --vault-name ov-my-stack-keyvault --name OPENVIDU-URL --query value -o tsv
+    ```
 
-        This creates one virtual machine running OpenVidu PRO on Kubernetes.
+    OpenVidu PRO runs on Kubernetes. Its services keep starting for a few minutes after the deploy. This waits for them:
 
-        | <div style="width:21em">Option</div> | What it does |
-        | --- | --- |
-        | `--param instanceType=<type>` | Size of the machine. |
-        | `--param clusterApiAllowedCidr=<cidr>` | Who can reach port 6443, which gives full control of the stack. Open to everyone by default: **restrict it in production**. |
+    ```bash
+    cd my-stack
+    ov stack status --wait --wait-timeout 15m
+    ```
 
-=== "Assisted"
+    `--param clusterApiAllowedCidr=<cidr>` chooses who can reach port 6443, which gives full control of the stack. It is open to everyone by default: **restrict it in production**.
 
-    **Run the deploy with `--mode assisted`**; every other flag is as in the Auto tab:
-
-    === "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
-
-        ```bash
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu --cloud azure --azure-location northeurope \
-          --certificate-type letsencrypt --mode assisted
-        ```
-
-    === "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
-
-        ```bash
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu --cloud azure --azure-location northeurope \
-          --edition pro --openvidu-pro-license <your-license> \
-          --certificate-type letsencrypt --mode assisted
-        ```
-
-    --8<-- "self-hosting-cli/azure/ov-assisted.md"
-
-## Use your own domain
+### Use your own domain { #use-your-own-domain }
 
 --8<-- "self-hosting-cli/azure/ov-domain.md"
 
-## What the deploy runs
+### Assisted mode { #assisted-mode }
+
+Run the same command with `--mode assisted` instead of `--mode auto`:
+
+```bash
+ov stack deploy my-stack --cloud azure --azure-location northeurope \
+  --certificate-type letsencrypt --mode assisted
+```
+
+--8<-- "self-hosting-cli/azure/ov-assisted.md"
+
+### What the deploy creates { #what-the-deploy-creates }
 
 --8<-- "self-hosting-cli/azure/ov-deploy-plan.md"
 
-## What the deploy creates
-
 --8<-- "self-hosting-cli/azure/ov-resources.md"
 
-## Access OpenVidu { #access-openvidu }
-
-<span id="check-deployment-outputs-in-the-instance"></span>
+## Configure your application { #configure-your-application }
 
 --8<-- "self-hosting-cli/azure/ov-access.md"
+
+## Operate the stack { #operate-the-stack }
+
+--8<-- "self-hosting-cli/common/ov-cloud-operate.md"
+
+### Administer the stack
+
+[Administration](admin.md) covers what is particular to Azure: changing the size of the machine, operating the stack from another machine, and destroying it.
+
+Run these commands from the stack's directory. For everything else, see [Operate a stack](../../operations.md).
 
 ## Troubleshooting
 
 --8<-- "self-hosting-cli/azure/troubleshooting.md"
-
-## Next steps
-
-- [Administer the deployment](admin.md): change a parameter, operate it from another machine, destroy it.
-- [Build your app](../../../build-your-app/index.md) against it, or follow a [tutorial](../../../tutorials/application-server/index.md): it connects with `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` (`ov stack config get livekit-api-key` and `livekit-api-secret` print them).

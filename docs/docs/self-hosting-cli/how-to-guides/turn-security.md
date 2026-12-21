@@ -25,7 +25,7 @@ If it is not, the node announces its **private IP** for TURN and sends the media
     See which address a node chose in the logs:
 
     ```bash
-    ov stack logs 2>&1 | grep "TURN relay address"
+    ov stack logs livekit-server 2>&1 | grep "TURN relay address"
     # INFO  openvidu  service/turn.go  Using first local IP as TURN relay address  {"relayAddress": "192.168.1.10", ...}
     ```
 
@@ -161,7 +161,7 @@ turn:
     If any node is *not* publicly reachable, **this blocks your own media**. Check first that every node chose a **public** address:
 
     ```bash
-    ov stack logs 2>&1 | grep "TURN relay address"
+    ov stack logs livekit-server 2>&1 | grep "TURN relay address"
     ```
     If you see a private IP (`192.168.x.x`, `10.x.x.x`, `172.x.x.x`), do **not** use it.
 
@@ -213,7 +213,7 @@ turn:
 - Check the address the node chose:
 
   ```bash
-  ov stack logs 2>&1 | grep "TURN relay address"
+  ov stack logs livekit-server 2>&1 | grep "TURN relay address"
   ```
 
 ## Related guides

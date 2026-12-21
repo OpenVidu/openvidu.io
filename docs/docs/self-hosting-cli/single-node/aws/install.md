@@ -13,9 +13,7 @@ description: "Create the EC2 machine and deploy OpenVidu Single Node COMMUNITY o
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-One command creates the machine and installs OpenVidu on it, with **your own `aws` CLI**. You then operate the stack from your own machine with `ov`.
-
-The deployed services are the same as in the [On Premises Single Node installation](../on-premises/install.md).
+Deploy OpenVidu on AWS with one command. `ov` creates the machine in your account with your own `aws` CLI, the machine installs OpenVidu, and `ov` waits until it is ready. You get the same services as with the [deployment with scripts](../../../self-hosting/single-node/aws/install.md), and you operate the stack from your own machine.
 
 --8<-- "self-hosting-cli/common/single-node-pro-license-intro.md"
 
@@ -34,82 +32,86 @@ The deployed services are the same as in the [On Premises Single Node installati
 
 --8<-- "self-hosting-cli/common/ov-cloud-modes.md"
 
-=== "Auto"
+--8<-- "self-hosting-cli/common/ov-cloud-auto.md"
 
-    --8<-- "self-hosting-cli/common/ov-cloud-auto.md"
+This deploys OpenVidu on one EC2 instance in `us-east-1`, with an `sslip.io` name and a Let's Encrypt certificate. Run it from the directory where you want to keep the stack: it creates `./my-stack`, from where you operate the stack.
 
-    Each stack lives in its own empty directory. Choose the edition.
+=== "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
 
-    === "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
+    ```console
+    $ ov stack deploy my-stack --cloud aws --aws-region us-east-1 \
+        --certificate-type letsencrypt --mode auto
+    ── PLAN · nothing below has run ───────────────────────────────────────
+    This is what ov does in your AWS account (region us-east-1); --debug shows every command:
+    …
+    ── end of plan ────────────────────────────────────────────────────────
 
-        ```bash
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu --cloud aws --aws-region us-east-1 \
-          --certificate-type letsencrypt --mode auto
-        ```
+    Run these in your account? Only yes or y goes ahead [y/N]: yes
+    …
+    ✔ OpenVidu Community (single node) is up on AWS
+      URL:          https://openvidu-u37yic-18-101-34-223.sslip.io/
+      credentials:  aws secretsmanager get-secret-value --secret-id openvidu-us-east-1-openvidu-my-stack --query SecretString --output text --region us-east-1
+      SSH:          ubuntu@18.101.34.223 (key .openvidu/aws/openvidu-my-stack-key.pem)
+    ```
 
-        This creates one EC2 instance running OpenVidu on Docker Compose. Its size is `c6a.xlarge`; `--aws-instance-type <type>` changes it.
+    OpenVidu runs on Docker Compose.
 
-    === "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
+=== "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
 
-        ```bash
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu --cloud aws --aws-region us-east-1 \
-          --edition pro --openvidu-pro-license <your-license> \
-          --certificate-type letsencrypt --mode auto
-        ```
+    ```console
+    $ ov stack deploy my-stack --cloud aws --aws-region us-east-1 \
+        --edition pro --openvidu-pro-license <your-license> \
+        --certificate-type letsencrypt --mode auto
+    …
+    ✔ OpenVidu Pro (single node) is up on AWS
+      URL:          https://openvidu-geepav-89-60-28-34.sslip.io/
+      credentials:  aws secretsmanager get-secret-value --secret-id openvidu-us-east-1-openvidu-my-stack --query SecretString --output text --region us-east-1
+    ```
 
-        This creates one EC2 instance running OpenVidu PRO on Kubernetes.
+    OpenVidu PRO runs on Kubernetes. Its services keep starting for a few minutes after the deploy. This waits for them:
 
-        | <div style="width:21em">Option</div> | What it does |
-        | --- | --- |
-        | `--aws-instance-type <type>` | Size of the machine. |
-        | `--aws-cluster-api-cidr <cidr>` | Who can reach port 6443, which gives full control of the stack. Open to everyone by default: **restrict it in production**. |
+    ```bash
+    cd my-stack
+    ov stack status --wait --wait-timeout 15m
+    ```
 
-=== "Assisted"
+    `--aws-cluster-api-cidr <cidr>` chooses who can reach port 6443, which gives full control of the stack. It is open to everyone by default: **restrict it in production**.
 
-    **Run the deploy with `--mode assisted`**; every other flag is as in the Auto tab:
-
-    === "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
-
-        ```bash
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu --cloud aws --aws-region us-east-1 \
-          --certificate-type letsencrypt --mode assisted
-        ```
-
-    === "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
-
-        ```bash
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu --cloud aws --aws-region us-east-1 \
-          --edition pro --openvidu-pro-license <your-license> \
-          --certificate-type letsencrypt --mode assisted
-        ```
-
-    --8<-- "self-hosting-cli/aws/ov-assisted.md"
-
-## Use your own domain
+### Use your own domain { #use-your-own-domain }
 
 --8<-- "self-hosting-cli/aws/ov-domain.md"
 
-## What the deploy runs
+### Assisted mode { #assisted-mode }
+
+Run the same command with `--mode assisted` instead of `--mode auto`:
+
+```bash
+ov stack deploy my-stack --cloud aws --aws-region us-east-1 \
+  --certificate-type letsencrypt --mode assisted
+```
+
+--8<-- "self-hosting-cli/aws/ov-assisted.md"
+
+### What the deploy creates { #what-the-deploy-creates }
 
 --8<-- "self-hosting-cli/aws/ov-deploy-plan.md"
 
-## What the deploy creates
-
 --8<-- "self-hosting-cli/aws/ov-resources.md"
 
-## Access OpenVidu { #access-openvidu }
+## Configure your application { #configure-your-application }
 
 --8<-- "self-hosting-cli/aws/ov-access.md"
+
+## Operate the stack { #operate-the-stack }
+
+--8<-- "self-hosting-cli/common/ov-cloud-operate.md"
+
+### Administer the stack
+
+[Administration](admin.md) covers what is particular to AWS: changing the size of the machine, operating the stack from another machine, and destroying it.
+
+Run these commands from the stack's directory. For everything else, see [Operate a stack](../../operations.md).
 
 ## Troubleshooting
 
 --8<-- "self-hosting-cli/aws/troubleshooting.md"
-
-## Next steps
-
-- [Administer the stack](admin.md): change its configuration, back up its data and destroy it.
-- [Build your app](../../../build-your-app/index.md) against it, or follow a [tutorial](../../../tutorials/application-server/index.md): it connects with `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` (`ov stack config get livekit-api-key` and `livekit-api-secret` print them).

@@ -1,9 +1,7 @@
-`ov` shows its plan and asks before creating anything. The deploy:
+A deploy takes about 10 minutes: a few for the machines, and the rest while they install OpenVidu. These are the default sizes of the machines, and the parameters that change them:
 
-1. Renders the Terraform template and its variables into `.openvidu/gcp/`.
-2. Creates the machines with Terraform.
-3. Waits until OpenVidu is up and registers the stack in your directory.
-
-It takes about 2 minutes for the machines, plus the installation of OpenVidu, and ends by printing the URL of the stack and the command that reads its credentials.
-
-A Single Node uses an `e2-standard-4` instance by default. `--param instanceType=<type>` changes it.
+| Machine | Size | Parameter |
+| --- | --- | --- |
+| Single Node | `e2-standard-4` | `--param instanceType=<type>` |
+| Master node | `e2-standard-4` | `--param masterNodeInstanceType=<type>` |
+| Media node | `e2-standard-8` | `--param mediaNodeInstanceType=<type>` |

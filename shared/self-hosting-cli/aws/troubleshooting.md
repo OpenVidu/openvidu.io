@@ -9,10 +9,14 @@ The error comes from your own `aws` CLI: a bad parameter, a missing permission o
 --8<-- "self-hosting-cli/common/ov-cloud-timeout.md"
 
 ```bash
-ov stack deploy <name> --cloud aws --mode auto
+ov stack deploy my-stack --cloud aws --mode auto
 ```
 
-To see what happened in the machine, [log in to it](#access-openvidu) and read `/var/log/cloud-init-output.log`.
+To see what happened in the machine (a master node, on Elastic and High Availability), log in to it from the stack's directory and read `/var/log/cloud-init-output.log`:
+
+```bash
+ssh -i .openvidu/aws/openvidu-my-stack-key.pem ubuntu@<address>
+```
 
 ### The stack name is still in use
 

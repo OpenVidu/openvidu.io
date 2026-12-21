@@ -5,6 +5,10 @@ description: "Every OpenVidu service on one server. Install, upgrade and adminis
 
 # OpenVidu Single Node
 
+!!! tip "Try the OpenVidu CLI"
+
+    You can also deploy OpenVidu Single Node with the [OpenVidu CLI](../../self-hosting-cli/single-node/index.md) **BETA**{ .openvidu-tag .openvidu-beta-tag }, one tool (`ov`) that deploys and operates OpenVidu with the same commands everywhere. It is where self-hosting OpenVidu is heading; while it is in beta, Scripts remain the recommended option for production.
+
 OpenVidu Single Node is a production-ready deployment option that provides all the necessary features for running real-time applications with medium user load. It is available in two editions:
 
 - **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }: the open-source edition, free to use.

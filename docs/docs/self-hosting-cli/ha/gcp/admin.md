@@ -13,14 +13,14 @@ description: "Administer OpenVidu High Availability on Google Cloud from its dir
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-This page covers what is specific to this deployment. For status, logs, start and stop, configuration and modules, see [Operate a stack](../../operations.md).
+This page covers what is particular to a stack on Google Cloud. Run these commands from the stack's directory (`cd my-stack`). For status, logs, modules and everything else, see [Operate a stack](../../operations.md).
 
 ## Change a parameter of the stack { #change-a-parameter-of-the-stack }
 
-Deploy again from the stack's directory with the parameter that changes, for example the size of the master nodes:
+Deploy again with the parameter that changes, for example the size of the master nodes:
 
 ```bash
-ov stack deploy openvidu --cloud gcp --param masterNodeInstanceType=e2-standard-8 --mode auto -y
+ov stack deploy my-stack --cloud gcp --param masterNodeInstanceType=e2-standard-8 --mode auto
 ```
 
 Before asking, `ov` shows what will change.
@@ -43,7 +43,7 @@ The media nodes **autoscale** by default. These parameters control how many ther
 For example, to change the maximum:
 
 ```bash
-ov stack deploy openvidu --cloud gcp --param maxNumberOfMediaNodes=3 --mode auto -y
+ov stack deploy my-stack --cloud gcp --param maxNumberOfMediaNodes=3 --mode auto
 ```
 
 **No live session is cut**: a media node that leaves takes no new rooms, and is removed once its rooms, recordings and ingests have ended. See [Autoscaling](../../operations.md#autoscaling) for how it works.

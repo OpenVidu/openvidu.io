@@ -5,20 +5,30 @@ description: "The four OpenVidu deployment types side by side: local for develop
 
 # Deployment types
 
-You can self-host OpenVidu in your own infrastructure or in any cloud provider, with one of these deployment types. Each of them can be deployed in [two ways](./index.md#choose-how-to-deploy): with scripts or with the OpenVidu CLI.
-
-There are different deployment options available, depending on your needs:
+You can self-host OpenVidu in your own infrastructure or in any cloud provider, with one of these deployment types, depending on your needs. Each of them can be [installed in two ways](#install): with Scripts or with the OpenVidu CLI.
 
 | Type of deployment        | [**OpenVidu**<br>**Local (development)**{ .nowrap }](#openvidu-local-development)         | <div class="w-10em">[**OpenVidu**<br>**Single Node**{ .nowrap }](#openvidu-single-node)</div> | [**OpenVidu**<br>**Elastic**{ .nowrap }](#openvidu-elastic) | [**OpenVidu**<br>**High Availability**{ .nowrap }](#openvidu-high-availability) |
 | ------------------------- | ------------------------------------ | -------------------- | ---------------- | -------------------------- |
 | **OpenVidu Edition**          | **COMMUNITY**{ .openvidu-tag .openvidu-community-tag } **PRO**{ .openvidu-tag .openvidu-pro-tag } | **COMMUNITY**{ .openvidu-tag .openvidu-community-tag } **PRO**{ .openvidu-tag .openvidu-pro-tag } | **PRO**{ .openvidu-tag .openvidu-pro-tag } | **PRO**{ .openvidu-tag .openvidu-pro-tag } |
 | **Suitability**               | For local development in your laptop | For applications with medium user load | For applications with dynamic user load that require scalability | For applications where both scalability and fault tolerance are critical |
-| **Features**                  | Friendly Docker Compose setup with Redis, Egress, Ingress, S3 storage and observability. With automatic certificate management to test across devices in your network | **COMMUNITY**{ .openvidu-tag .openvidu-community-tag } Custom LiveKit distribution with Redis, Egress, Ingress, S3 storage and observability.<br><br>**PRO**{ .openvidu-tag .openvidu-pro-tag } Same features but adding **2x performance** and **advanced observability**. | Same benefits as OpenVidu Single Node plus **2x performance**, **advanced observability** and **scalability** | Same benefits as OpenVidu Elastic plus **fault tolerance** |
+| **Features**                  | Friendly Docker Compose setup with Redis, Egress, Ingress, S3 storage and OpenVidu Dashboard. With automatic certificate management to test across devices in your network | **COMMUNITY**{ .openvidu-tag .openvidu-community-tag } Custom LiveKit distribution with Redis, Egress, Ingress, S3 storage and observability.<br><br>**PRO**{ .openvidu-tag .openvidu-pro-tag } Same features but adding **2x performance** and **advanced observability**. | Same benefits as OpenVidu Single Node plus **2x performance**, **advanced observability** and **scalability** | Same benefits as OpenVidu Elastic plus **fault tolerance** |
 | **Number of servers**         | Your laptop | 1 Node | 1 Master Node +<br><span class="nowrap">N Media Nodes</span> | 4 Master Nodes +<br><span class="nowrap">N Media Nodes</span> |
-| **Install: Scripts** | [Install](./local.md){ .md-button } | [Install](./single-node/index.md){ .md-button } | [Install](./elastic/index.md){ .md-button } | [Install](./ha/index.md){ .md-button } |
-| **Install: OpenVidu CLI** **BETA**{ .openvidu-tag .openvidu-beta-tag } | [Install](../self-hosting-cli/local.md){ .md-button } | [Install](../self-hosting-cli/single-node/index.md){ .md-button } | [Install](../self-hosting-cli/elastic/index.md){ .md-button } | [Install](../self-hosting-cli/ha/index.md){ .md-button } |
 
-<br>
+## Install { #install }
+
+Every deployment type can be installed in two ways, with the same features:
+
+<div class="grid cards" markdown>
+
+-   [:material-script-text: Scripts](index.md#choose-how-to-deploy){ .md-button .md-button--primary }
+
+    Installation scripts for your own servers, and a template for each cloud provider. The stable option, recommended for production.
+
+-   [:material-console: OpenVidu CLI **BETA**{ .openvidu-tag .openvidu-beta-tag }](../self-hosting-cli/index.md){ .md-button }
+
+    One tool, `ov`, that deploys and operates every type with the same commands, on your laptop, your own servers and five clouds.
+
+</div>
 
 ## OpenVidu Local (development)
 
@@ -70,7 +80,7 @@ It is composed of two different types of nodes running on two separate clusters:
 
 ## Node services
 
-OpenVidu is composed of several services that work together to provide a complete videoconferencing solution. Every service runs as a container, coordinated with Docker Compose. The exception is OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag } deployed with the OpenVidu CLI, which runs them on Kubernetes.
+OpenVidu is composed of several services that work together to provide a complete videoconferencing solution. Every service runs as a container, coordinated with Docker Compose. The exception is OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag } deployed on servers or clouds with the OpenVidu CLI, which runs them on Kubernetes.
 
 ### Master Node services
 

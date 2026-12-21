@@ -1,1 +1,1 @@
-`ov` runs every command for you, with your own cloud CLI and credentials. It first shows [its plan](#what-the-deploy-runs) and asks once before creating anything (`-y` answers yes in advance).
+Before it creates anything, `ov` shows its plan and asks once (`-y` answers yes in advance). The deploy ends with the URL of the stack.

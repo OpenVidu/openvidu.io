@@ -66,18 +66,16 @@ OpenVidu includes a [Caddy server :fontawesome-solid-external-link:{.external-li
 
     **3. Deploy OpenVidu Single Node with the `--external-proxy` flag**
 
-    Add `--external-proxy` to the deploy, and OpenVidu serves plain HTTP to your proxy:
+    Add `--external-proxy` to the deploy, and OpenVidu serves plain HTTP to your proxy. This deploys the stack and creates its directory, `./openvidu`:
 
     === "Single Node **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
 
         ```bash
-        mkdir openvidu && cd openvidu
         ov stack deploy openvidu \
             --environment on-premises \
             --ssh ubuntu@<OPENVIDU_SERVER_IP> --ssh-key ~/.ssh/id_ed25519 \
             --domain-name openvidu.example.io \
             --turn-domain-name turn.example.io \
-            --enabled-modules egress,ingress,dashboard,meet,observability \
             --external-proxy \
             --mode auto
         ```
@@ -85,14 +83,12 @@ OpenVidu includes a [Caddy server :fontawesome-solid-external-link:{.external-li
     === "Single Node **PRO**{ .openvidu-tag .openvidu-pro-tag }"
 
         ```bash
-        mkdir openvidu && cd openvidu
         ov stack deploy openvidu \
             --edition pro --environment on-premises \
             --ssh ubuntu@<OPENVIDU_SERVER_IP> --ssh-key ~/.ssh/id_ed25519 \
             --openvidu-pro-license <your-license> \
             --domain-name openvidu.example.io \
             --turn-domain-name turn.example.io \
-            --enabled-modules egress,ingress,dashboard,meet,observability,v2compatibility \
             --rtc-engine mediasoup \
             --external-proxy \
             --mode auto
@@ -104,6 +100,7 @@ OpenVidu includes a [Caddy server :fontawesome-solid-external-link:{.external-li
     - `<OPENVIDU_SERVER_IP>` is the address of the OpenVidu machine.
     - The certificate goes in your proxy, so `--certificate-type` does not apply.
     - On PRO, `--rtc-engine` can be `mediasoup` or `pion`.
+    - The stack starts with the [default modules](enable-disable-modules.md#default-modules), without Ingress. To ingest RTMP or WHIP, run `ov stack module add ingress` from `./openvidu`.
 
     **4. Configure the external proxy**
 
@@ -160,39 +157,28 @@ OpenVidu includes a [Caddy server :fontawesome-solid-external-link:{.external-li
 
     **3. Deploy OpenVidu Elastic with the `--external-proxy` flag**
 
-    Deploy the master with `--external-proxy`, and then join the media nodes from the same directory:
+    Add `--external-proxy` to the deploy. This deploys the master node, joins the media nodes named with `--media-node` and creates the stack's directory, `./openvidu`:
 
-    === "Deploy the Master Node"
+    ```bash
+    ov stack deploy openvidu \
+        --edition pro --environment on-premises --deployment-type elastic \
+        --ssh ubuntu@<MASTER_NODE_IP> --ssh-key ~/.ssh/id_ed25519 \
+        --media-node <MEDIA_NODE_IP> \
+        --openvidu-pro-license <your-license> \
+        --domain-name openvidu.example.io \
+        --turn-domain-name turn.example.io \
+        --rtc-engine mediasoup \
+        --external-proxy \
+        --mode auto
+    ```
 
-        ```bash
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu \
-            --edition pro --environment on-premises --deployment-type elastic \
-            --ssh ubuntu@<MASTER_NODE_IP> --ssh-key ~/.ssh/id_ed25519 \
-            --openvidu-pro-license <your-license> \
-            --domain-name openvidu.example.io \
-            --turn-domain-name turn.example.io \
-            --enabled-modules egress,ingress,dashboard,meet,observability,v2compatibility \
-            --rtc-engine mediasoup \
-            --external-proxy \
-            --mode auto
-        ```
+    Notes:
 
-        Notes:
-
-        - Replace `openvidu.example.io` and `turn.example.io` with your domains.
-        - The certificate goes in your proxy, so `--certificate-type` does not apply.
-        - `--rtc-engine` can be `mediasoup` or `pion`.
-
-    === "Join the Media Nodes"
-
-        Once for each media node:
-
-        ```bash
-        ov stack join --ssh ubuntu@<MEDIA_NODE_IP> --as media
-        ```
-
-        See [Add a media node](../elastic/on-premises/admin.md#add-a-media-node).
+    - Replace `openvidu.example.io` and `turn.example.io` with your domains.
+    - `--media-node` takes a comma-separated list. To add a media node later, see [Add a media node](../elastic/on-premises/admin.md#add-a-media-node).
+    - The certificate goes in your proxy, so `--certificate-type` does not apply.
+    - `--rtc-engine` can be `mediasoup` or `pion`.
+    - The stack starts with the [default modules](enable-disable-modules.md#default-modules), without Ingress. To ingest RTMP or WHIP, run `ov stack module add ingress` from `./openvidu`.
 
     **4. Configure the external proxy**
 

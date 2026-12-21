@@ -16,7 +16,13 @@ OpenVidu Single Node is a production-ready deployment option that provides all t
 
     Scalability and fault tolerance require a multi-node setup. If you need them, consider using [OpenVidu Elastic](../elastic/index.md) or [OpenVidu High Availability](../ha/index.md).
 
-OpenVidu Single Node is deployed and operated with the [OpenVidu CLI](../install-cli.md) (`ov`), on your own servers or on any of these clouds: one command creates it, and the same commands check it, change it, update it and take it down. See [How OpenVidu is deployed](../index.md#how-openvidu-is-deployed).
+With the [OpenVidu CLI](../install-cli.md) (`ov`), one command deploys OpenVidu Single Node on your own server or on five clouds, and the same tool operates it afterwards: it checks the stack, changes its configuration, turns its modules on and off, updates it and takes it down. A new stack runs Egress, the Dashboard, OpenVidu Meet and observability; Ingress is off until you add it.
+
+To deploy it:
+
+1. [Install the OpenVidu CLI](../install-cli.md#install-the-openvidu-cli) on your machine.
+2. Follow the guide of your provider, below: one command deploys the stack.
+3. [Operate the stack](../operations.md) from its directory.
 
 Choose your provider:
 

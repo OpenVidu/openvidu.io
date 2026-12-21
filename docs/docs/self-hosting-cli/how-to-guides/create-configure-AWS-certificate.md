@@ -61,7 +61,7 @@ The certificate is pending until you prove that the domain is yours, with a DNS 
 Copy the **ARN** of the certificate and deploy with it:
 
 ```bash
-ov stack deploy ha --cloud aws --aws-region <region> \
+ov stack deploy my-stack --cloud aws --aws-region <region> \
   --edition pro --openvidu-pro-license <your-license> \
   --deployment-type ha \
   --domain-name yourdesiredname.yourdomain \

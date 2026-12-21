@@ -1,9 +1,7 @@
-`ov` shows its plan and asks before creating anything. The deploy:
+A deploy takes five to ten minutes. These are the default sizes of the Droplets, and the options that change them:
 
-1. Renders the Terraform template and its variables into `.openvidu/digitalocean/`.
-2. Creates the machines with Terraform.
-3. Waits until OpenVidu is up and registers the stack in your directory.
-
-It takes about 1 minute for the machines, plus the installation of OpenVidu, and ends by printing the URL of the stack and the command that reads its credentials.
-
-A Single Node uses an `s-4vcpu-8gb` Droplet by default (4 vCPU, 8 GB, 160 GB of disk). `--param instanceType=<slug>` changes it.
+| Machine | Size | Option |
+| --- | --- | --- |
+| Single Node | `s-4vcpu-8gb` (4 vCPU, 8 GB, 160 GB of disk) | `--param instanceType=<slug>` |
+| Master node | `s-4vcpu-8gb` | `--param masterNodeInstanceType=<slug>` (`masterNodesInstanceType` on High Availability) |
+| Media node | `s-4vcpu-8gb` | `--param mediaNodeInstanceType=<slug>` |

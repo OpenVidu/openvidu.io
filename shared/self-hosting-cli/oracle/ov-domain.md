@@ -1,7 +1,7 @@
-Without a domain, the stack uses an `sslip.io` name with a Let's Encrypt certificate, which is enough to try it out. For anything else, use your own domain:
+Without a domain, the stack uses an `sslip.io` name with a Let's Encrypt certificate, which is enough to try it out. For anything else, add your own domain to the deploy command:
 
 ```bash
-ov stack deploy openvidu --cloud oracle --oci-region eu-madrid-1 \
+ov stack deploy my-stack --cloud oracle … \
   --domain-name openvidu.example.com --certificate-type letsencrypt --mode auto
 ```
 

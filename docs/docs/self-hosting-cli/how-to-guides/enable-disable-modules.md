@@ -1,6 +1,6 @@
 ---
 title: "Enable and disable modules with the OpenVidu CLI"
-description: "Turn OpenVidu modules on or off on a running stack with the CLI, so a deployment runs only the services it needs, and let the data services follow."
+description: "The OpenVidu modules a stack runs by default, and how to list them and turn them on or off on a running stack with the OpenVidu CLI."
 ---
 
 # Enable and disable modules
@@ -23,26 +23,43 @@ The modules are:
 | `observability` | Metrics, logs and the [Grafana stack](../../self-hosting/production-ready/observability/grafana-stack.md) | `grafana`, `loki`, `prometheus` or `mimir`, `alloy` |
 | `v2compatibility` | The OpenVidu 2 REST API (**PRO**{ .openvidu-tag .openvidu-pro-tag } only) | `ov-v2compat` |
 
-See which ones are on:
+## What runs by default { #default-modules }
 
-```bash
-ov stack module ls
+A new stack starts with these modules:
+
+| Deployment | Modules |
+| --- | --- |
+| Single Node, Elastic and High Availability, on your servers or on a cloud | `egress`, `dashboard`, `meet` and `observability` |
+| Local | `egress`, `dashboard` and `meet`, plus `v2compatibility` on PRO |
+
+`ingress` is off, because few applications ingest RTMP or WHIP streams. The defaults only apply to the first deploy: deploying again, updating or converting a deployment keeps the modules it runs.
+
+## List, add and remove modules { #list-add-remove }
+
+This lists the modules and whether each one is on:
+
+```console
+$ ov stack module ls
+MODULE           ENABLED   ROLE
+livekit-server   yes       base
+egress           yes       selected
+…
 ```
 
-`selected` means you turned it on, and `dependency` that another module needs it.
+`base` always runs, `selected` is a module you turned on, `dependency` one that another module needs, and `off` one that does not run. On PRO, the last column lists what each module needs instead.
 
-Turn one on or off. `--dry-run` shows what would change:
+This turns Ingress on, and off again. `--dry-run` shows what would change:
 
 ```bash
-ov stack module add meet
-ov stack module rm meet
+ov stack module add ingress
+ov stack module rm ingress
 ```
 
-If another module is needed, it is turned on too. On PRO, follow the change with `ov stack status`.
+If the module needs another one, that one is turned on too. On PRO, follow the change with `ov stack status`.
 
 ### Data services follow the modules
 
-`redis`, `mongodb` and `minio` start and stop with the modules that need them. **Their data is kept**: only `ov stack destroy --delete-data` deletes it.
+On PRO and on a local stack, `redis`, `mongodb` and `minio` start and stop with the modules that need them. On a COMMUNITY server they always run. **Their data is kept**: only `ov stack destroy --delete-data` deletes it.
 
 ## Agents { #agents }
 
@@ -63,8 +80,8 @@ The first start takes a while, because the image is large.
 
 Each agent has a file with its configuration, `agent-<name>.yaml`:
 
-- On **COMMUNITY**, in `config/` on the server. To add an agent of your own, add its file there.
-- On a **local** stack, in the directory of the deployment.
+- On a **COMMUNITY** server, in `config/` on the server. To add an agent of your own, add its file there.
+- On a **local** stack, in `config/` of the stack's directory.
 - On **PRO**, in the stack: edit it with `ov stack config file edit agent-<name>.yaml`.
 
 ## Troubleshooting

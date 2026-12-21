@@ -13,7 +13,7 @@ description: "Deploy OpenVidu Single Node COMMUNITY or PRO on your own Linux ser
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-Install OpenVidu on your own Linux server with one command, over SSH or on the server itself.
+Install OpenVidu on your own Linux server with one command, from your machine over SSH or on the server itself. `ov` installs everything OpenVidu needs, generates the credentials, starts OpenVidu and waits until it answers. Then you operate the stack with the same tool.
 
 --8<-- "self-hosting-cli/common/single-node-pro-license-intro.md"
 
@@ -27,15 +27,18 @@ Install OpenVidu on your own Linux server with one command, over SSH or on the s
 All services are deployed on a single machine, which includes:
 
 - **OpenVidu Server (LiveKit compatible)**.
-- **Ingress** and **Egress** services.
+- **Egress**, to record and stream rooms.
 - **OpenVidu Dashboard**, a web application interface to visualize your Rooms, Ingress, and Egress services.
 - **MinIO** as an S3 storage service for recordings.
 - **Redis** as a shared database for OpenVidu Server and Ingress/Egress services.
 - **MongoDB** as a database for storing analytics and monitoring data.
 - **Caddy** as a reverse proxy. It can be deployed with self-signed certificates, Let's Encrypt certificates, or custom certificates.
-- **[OpenVidu Meet](../../../../meet/index.md)**, an optional high-quality video calling service.
-- **Grafana, Mimir, Alloy, and Loki (Observability module)** form an optional observability stack for monitoring, allowing you to keep track of logs and deployment statistics for OpenVidu.
+- **[OpenVidu Meet](../../../../meet/index.md)**, a high-quality video calling service.
+- **Grafana, Loki, Alloy and Prometheus, or Mimir on PRO (observability module)**, an observability stack for monitoring, allowing you to keep track of logs and deployment statistics for OpenVidu.
+- **Ingress (ingress module)**, an optional service that brings RTMP and WHIP streams into rooms.
 - **OpenVidu V2 Compatibility (v2compatibility module)** **PRO**{ .openvidu-tag .openvidu-pro-tag } is an optional service that provides an API designed to maintain compatibility for applications developed with OpenVidu version 2.
+
+A new stack runs the modules `egress`, `dashboard`, `meet` and `observability`. Ingress and V2 Compatibility are off until you [add them](#modules).
 
 ## Requirements { #requirements }
 
@@ -93,7 +96,7 @@ With the `ingress` module, also open `1935/tcp` (RTMP) and `7885/udp` (WHIP).
 
 ## Check the ports first { #check-the-ports }
 
-Check the ports before deploying. The most common problem is an OpenVidu that looks healthy but has no audio or video, because UDP does not reach the server:
+The most common problem is an OpenVidu that looks healthy but has no audio or video, because UDP does not reach the server. This checks the ports of the server before deploying anything:
 
 ```console
 $ ov stack check-ports --ssh ubuntu@<server> --ssh-key ~/.ssh/id_ed25519 --domain-name openvidu.example.com
@@ -103,103 +106,165 @@ $ ov stack check-ports --ssh ubuntu@<server> --ssh-key ~/.ssh/id_ed25519 --domai
       fix (on the node): sudo ufw allow 50000:60000/udp
 ```
 
-`ov` prints the command that fixes it, and never changes your firewall. Every deploy runs this check too.
+`ov` prints the command that fixes it, and never changes your firewall.
 
-## Deploy
+Every deploy runs this check too. If a **required** port is closed, the deploy stops before installing anything and prints the rule that opens it; a **recommended** port only warns. `--skip-port-check` skips the check.
 
-Deploy from an empty directory. These examples use Let's Encrypt:
+## Deploy { #deploy }
+
+Run the deploy from the directory where you keep your stacks: `ov stack deploy my-stack` creates `./my-stack`, and the stack's configuration and credentials go there. These examples use a Let's Encrypt certificate.
 
 === "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
 
-    ```bash
-    mkdir ov-ce && cd ov-ce
-    ov stack deploy web --environment on-premises \
-      --ssh ubuntu@<server> --ssh-key ~/.ssh/id_ed25519 \
-      --domain-name openvidu.example.com --certificate-type letsencrypt \
-      --mode auto
-    ```
+    This deploys OpenVidu COMMUNITY on the server, on Docker Compose. `ov` installs Docker if the server has none, writes OpenVidu to `/opt/openvidu`, starts it and waits until it answers:
 
-    The deploy ends when OpenVidu is ready, and prints its URL. The credentials are in `openvidu-stack.yml`: keep it private.
+    ```console
+    $ ov stack deploy my-stack --environment on-premises \
+        --ssh ubuntu@<server> --ssh-key ~/.ssh/id_ed25519 \
+        --domain-name openvidu.example.com --certificate-type letsencrypt \
+        --mode auto
+    …
+    ✓ [<server> single] docker compose --env-file data/runtime/compose.env pull --quiet
+    ✓ [<server> single] systemctl restart openvidu
+    deploy completed successfully
+    …
+    waiting for OpenVidu to be ready on the node (Ctrl-C to stop waiting; the deployment keeps running)…
+    …
+    ✔ OpenVidu is ready at https://openvidu.example.com (caddy, openvidu, dashboard, meet, grafana)
+    ```
 
 === "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
 
-    ```bash
-    mkdir ov-pro && cd ov-pro
-    ov stack deploy prod --environment on-premises \
-      --edition pro --openvidu-pro-license <your-license> \
-      --ssh ubuntu@<server> --ssh-key ~/.ssh/id_ed25519 \
-      --domain-name openvidu.example.com --certificate-type letsencrypt \
-      --mode auto
+    This deploys OpenVidu PRO on the server. `ov` prepares it with the OpenVidu node agent and installs OpenVidu, which runs on Kubernetes:
+
+    ```console
+    $ ov stack deploy my-stack --environment on-premises \
+        --edition pro --openvidu-pro-license <your-license> \
+        --ssh ubuntu@<server> --ssh-key ~/.ssh/id_ed25519 \
+        --domain-name openvidu.example.com --certificate-type letsencrypt \
+        --mode auto
+    ▶ Connect to the VM…
+       · open an SSH session and check root/sudo access
+       ✓ Connect to the VM
+
+    ▶ Check the inbound ports…
+       ✓ Check the inbound ports
+
+    ▶ Install the OpenVidu node agent…
+       · upload the OpenVidu node-agent installer
+       · run the node agent installer
+       ✓ Install the OpenVidu node agent
+
+    ▶ Deploy OpenVidu…
+       …
+       ✓ Deploy OpenVidu
+    …
+    ✔ deploy completed.
     ```
 
-    Then wait until every service is ready:
+    The services go on starting for a few minutes. This waits until every one is ready:
 
     ```bash
+    cd my-stack
     ov stack status --wait --wait-timeout 15m
     ```
 
-### The port preflight { #the-port-preflight }
+The credentials are in `my-stack/openvidu-stack.yml`: keep the directory private.
 
-If a **required** port is closed, the deploy stops before installing anything and prints the command that opens it:
+### Install on the server itself { #install-on-the-server-itself }
 
-```text
-PORT      SCOPE   LEVEL     STATE   TO OPEN
-443/tcp   public  required  closed  sudo ufw allow 443/tcp
-```
-
-Run it on the server and deploy again. With a **recommended** port it only warns. `--skip-port-check` skips the check.
-
-### Deploying again { #deploying-again }
-
-Deploying again keeps the data and the credentials. On COMMUNITY it writes `docker-compose.yaml` and `config/` again, and keeps your `docker-compose.override.yaml`.
-
-If the server runs another OpenVidu stack, destroy that one first. If it was installed with `install.sh`, [convert it](../../upgrade.md#migrate-a-deployment-installed-by-installsh).
-
-## Install on the server itself { #install-on-the-server-itself }
-
-[Install `ov`](../../install-cli.md#install-the-openvidu-cli) on the server and use **`--this-node`** instead of `--ssh`:
+To deploy without SSH, [install `ov`](../../install-cli.md#install-the-openvidu-cli) on the server and use **`--this-node`** instead of `--ssh`. This deploys OpenVidu on the machine you run it on:
 
 ```bash
-sudo ov stack deploy web --environment on-premises --this-node \
+sudo ov stack deploy my-stack --environment on-premises --this-node \
   --domain-name openvidu.example.com --certificate-type letsencrypt --mode auto
 ```
 
-The stack is in `/opt/openvidu/stack`, and `sudo ov stack status` works from any directory of the server.
+The stack is in `/opt/openvidu/stack`, not in `./my-stack`, and `sudo ov stack status` works from any directory of the server.
 
-## Assisted mode: run the commands yourself { #assisted-mode }
+### Assisted mode: run the commands yourself { #assisted-mode }
 
-Add `--mode assisted` to any deploy. `ov` writes the files and prints every command, for you to review and run:
+With `--mode assisted`, `ov` changes nothing on the server: it writes the files and prints every command, for you to review and run. This prints the commands of the COMMUNITY deploy above:
 
 ```bash
-ov stack deploy web --environment on-premises --ssh ubuntu@<server> --ssh-key ~/.ssh/id_ed25519 \
-  --domain-name openvidu.example.com --certificate-type selfsigned --mode assisted
+ov stack deploy my-stack --environment on-premises \
+  --ssh ubuntu@<server> --ssh-key ~/.ssh/id_ed25519 \
+  --domain-name openvidu.example.com --certificate-type letsencrypt \
+  --mode assisted
 ```
+
+Run all of them, in order: the last ones register the stack in `./my-stack`.
 
 === "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
 
-    The first line of each block says where to run it: `# on this machine`, or `# on the node, as root`. Run all of them, because the last ones register the stack in your directory.
+    The first line of each block says where to run it: `# on this machine`, or `# on the node, as root`.
 
 === "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
 
-    Run all of them on your machine. The last two register the stack in your directory.
+    Run all of them on your machine. They need `ssh`, `scp` and `ov`.
 
-## Configure your application to use the deployment
+!!! warning "Assisted mode works when you follow its commands"
 
-Your application needs `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`:
+    `ov` guarantees an assisted deploy only when you run the commands it prints, as it prints them. If you skip one, change one or modify things by hand, the stack may not work.
+
+### Deploying again { #deploying-again }
+
+Run the same command again, from the same place or from inside `my-stack`, to deploy the stack again. It keeps the data and the credentials. On COMMUNITY it writes `docker-compose.yaml` and `config/` again, and keeps your `docker-compose.override.yaml`.
+
+If the server runs another OpenVidu stack, destroy that one first. If it was installed with `install.sh`, [convert it](../../upgrade.md#migrate-a-deployment-installed-by-installsh).
+
+## Configure your application { #configure-your-application }
+
+Your application connects to OpenVidu with `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`. This prints the key and the secret, from the stack's directory:
 
 ```bash
+cd my-stack
 ov stack config get livekit-api-key
 ov stack config get livekit-api-secret
 ```
 
-`LIVEKIT_URL` is your domain, as `wss://yourdomain.example.io/` or `https://yourdomain.example.io/` depending on the client library.
+`LIVEKIT_URL` is your domain, as `wss://openvidu.example.com/` or `https://openvidu.example.com/` depending on the client library.
 
-- For the **OpenVidu Meet** REST API and Embedded, the key is `ov stack config get meet-initial-api-key`. The administrator is `admin`.
-- For the **OpenVidu V2 Compatibility** API, on PRO, the user is `OPENVIDUAPP` and the password `LIVEKIT_API_SECRET`.
+- For the **OpenVidu Meet** REST API and Embedded, the key is `ov stack config get meet-initial-api-key`. The administrator is `admin`, with the password `ov stack config get meet-initial-admin-password`.
+- For the **OpenVidu V2 Compatibility** API, on PRO with the `v2compatibility` module, the user is `OPENVIDUAPP` and the password `LIVEKIT_API_SECRET`.
 
-## Next steps
+To change the configuration of the stack, see [How to change OpenVidu configuration](../../configuration/changing-config.md). To build your application, see [Build your app](../../../build-your-app/index.md) or follow a [tutorial](../../../tutorials/application-server/index.md).
 
-- [Build your app](../../../build-your-app/index.md) against it, or follow a [tutorial](../../../tutorials/application-server/index.md).
-- [Administer the deployment](admin.md): status, logs, the health check, start and stop.
-- [Change the configuration](../../configuration/changing-config.md) or [the modules](../../how-to-guides/enable-disable-modules.md).
-- [Update the deployment](../../upgrade.md).
+## Operate the stack { #operate-the-stack }
+
+### Check the services { #check-the-services }
+
+This shows the state of every service, and checks that OpenVidu works:
+
+```bash
+ov stack status
+ov stack test
+```
+
+### Modules { #modules }
+
+This lists the modules and which ones are on, then turns Ingress on and observability off, while the stack runs. Only the services involved restart:
+
+```bash
+ov stack module ls
+ov stack module add ingress
+ov stack module rm observability
+```
+
+On PRO, `ov stack module add v2compatibility` turns V2 Compatibility on. See [Enable and disable modules](../../how-to-guides/enable-disable-modules.md).
+
+### Read the logs { #read-the-logs }
+
+This follows the logs of one service, named as in `ov stack status` (the `ov-` prefix can go: `livekit-server`, `meet`, `egress`…):
+
+```bash
+ov stack logs <service> -f
+```
+
+Without a service, `ov stack logs -f` follows every service.
+
+### Administration { #administration }
+
+To operate the stack from another machine, destroy it or back it up, see [Administration](admin.md). To update it, see [Upgrade OpenVidu](../../upgrade.md).
+
+Run these commands from the stack's directory. For everything else, see [Operate a stack](../../operations.md).

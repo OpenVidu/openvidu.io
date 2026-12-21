@@ -15,7 +15,7 @@ description: "Deploy OpenVidu High Availability on Google Cloud with one OpenVid
 
 --8<-- "self-hosting-cli/common/ha-license-intro.md"
 
-One command creates the machines and installs OpenVidu on them, with **your own `terraform` and `gcloud` credentials**. You then operate the stack from your own machine with `ov`.
+Deploy OpenVidu High Availability on Google Cloud with one command. `ov` creates the machines and the load balancer in your project with your own `gcloud` credentials and Terraform, the machines install OpenVidu, and `ov` waits until it is ready. You get the same services as with the [deployment with scripts](../../../self-hosting/ha/gcp/install.md), and you operate the stack from your own machine.
 
 !!! info
     Recordings and application data go to Google Cloud Storage, so MinIO and its port `9000` are not used, unless you enable the `v2compatibility` module.
@@ -37,76 +37,86 @@ One command creates the machines and installs OpenVidu on them, with **your own 
 
 --8<-- "self-hosting-cli/gcp/ov-requirements.md"
 
-For production, High Availability also needs **your own domain and its certificate** (see [Deploy](#deploy)).
+For production, High Availability also needs **your own domain and its certificate** (see [Use your own domain and certificate](#use-your-own-domain)).
+
+The four master nodes go in one zone of the region: the stack survives losing a machine, not the zone.
 
 ## Deploy { #deploy }
 
 --8<-- "self-hosting-cli/common/ov-cloud-modes.md"
 
-=== "Auto"
+--8<-- "self-hosting-cli/common/ov-cloud-auto.md"
 
-    --8<-- "self-hosting-cli/common/ov-cloud-auto.md"
+This deploys four master nodes behind a load balancer and media nodes that scale with the load, in the project `my-project`, with an `sslip.io` name and a self-signed certificate to try it out. Run it from the directory where you want to keep the stack: it creates `./my-stack`, from where you operate the stack.
 
-    The stack lives in its own empty directory.
+```console
+$ ov stack deploy my-stack --cloud gcp --gcp-project my-project \
+    --edition pro --openvidu-pro-license <your-license> --deployment-type ha \
+    --certificate-type selfsigned --mode auto
+── PLAN · nothing below has run ───────────────────────────────────────
+This is what ov does in your Google Cloud project my-project (region europe-west2, zone europe-west2-b); --debug shows every command:
+…
+── end of plan ────────────────────────────────────────────────────────
+…
+✔ OpenVidu Pro (high availability) is up on Google Cloud
+```
 
-    ```bash
-    mkdir openvidu && cd openvidu
-    ov stack deploy openvidu --cloud gcp --gcp-project my-project \
-      --edition pro --openvidu-pro-license <your-license> --deployment-type ha \
-      --mode auto
-    ```
+Its services keep starting for a few minutes after the deploy. This waits for every node and service:
 
-    This creates four master nodes behind a load balancer, and media nodes that scale with the load.
+```bash
+cd my-stack
+ov stack status --wait --wait-timeout 20m
+```
 
-    | <div style="width:21em">Option</div> | What it does |
-    | --- | --- |
-    | `--param minNumberOfMediaNodes=<n>` | Fewest media nodes. |
-    | `--param maxNumberOfMediaNodes=<n>` | Most media nodes. |
-    | `--set infrastructure.mediaNodes.fixedCount=<n>` | Exactly that many media nodes, with no autoscaling. |
-    | `--param clusterApiAllowedCidr=<cidr>` | Who can reach port 6443, which gives full control of the stack. Open to everyone by default: **restrict it in production**. |
+These options change the media nodes and the access to the stack:
 
-    To change the count later, see [Scale the media nodes](admin.md#scale-the-media-nodes).
+| <div style="width:21em">Option</div> | What it does |
+| --- | --- |
+| `--param minNumberOfMediaNodes=<n>` | Fewest media nodes. |
+| `--param maxNumberOfMediaNodes=<n>` | Most media nodes. |
+| `--param fixedNumberOfMediaNodes=<n>` | Exactly that many media nodes, with no autoscaling. |
+| `--param clusterApiAllowedCidr=<cidr>` | Who can reach port 6443, which gives full control of the stack. Open to everyone by default: **restrict it in production**. |
 
-    --8<-- "self-hosting-cli/common/ov-ha-certificate.md"
+To change the count later, see [Scale the media nodes](admin.md#scale-the-media-nodes).
 
-    With your own domain, **create the `A` record as soon as the deploy prints it**, while OpenVidu installs. Until it resolves, `ov stack status --wait` reports `URL not answering yet`. Without `--domain-name`, the stack uses an `sslip.io` name and needs no record.
+### Use your own domain and certificate { #use-your-own-domain }
 
-    Then wait until every node and service is ready:
+--8<-- "self-hosting-cli/common/ov-ha-certificate.md"
 
-    ```bash
-    ov stack status --wait --wait-timeout 20m
-    ```
+With your own domain, **create the `A` record as soon as the deploy prints it**, while OpenVidu installs. Until it resolves, `ov stack status --wait` reports `URL not answering yet`. Without `--domain-name`, the stack uses an `sslip.io` name and needs no record.
 
-=== "Assisted"
+### Assisted mode { #assisted-mode }
 
-    **Run the deploy with `--mode assisted`**; every other flag is as in the Auto tab:
+Run the same command with `--mode assisted` instead of `--mode auto`:
 
-    ```bash
-    mkdir openvidu && cd openvidu
-    ov stack deploy openvidu --cloud gcp --gcp-project my-project \
-      --edition pro --openvidu-pro-license <your-license> --deployment-type ha \
-      --mode assisted
-    ```
+```bash
+ov stack deploy my-stack --cloud gcp --gcp-project my-project \
+  --edition pro --openvidu-pro-license <your-license> --deployment-type ha \
+  --certificate-type selfsigned --mode assisted
+```
 
-    --8<-- "self-hosting-cli/gcp/ov-assisted.md"
+--8<-- "self-hosting-cli/gcp/ov-assisted.md"
 
-## What the deploy runs { #what-the-deploy-runs }
+### What the deploy creates { #what-the-deploy-creates }
 
 --8<-- "self-hosting-cli/gcp/ov-deploy-plan.md"
 
-## What the deploy creates { #what-the-deploy-creates }
-
 --8<-- "self-hosting-cli/gcp/ov-resources.md"
 
-## Access OpenVidu { #access-openvidu }
+## Configure your application { #configure-your-application }
 
 --8<-- "self-hosting-cli/gcp/ov-access.md"
+
+## Operate the stack { #operate-the-stack }
+
+--8<-- "self-hosting-cli/common/ov-cloud-operate.md"
+
+### Administer the stack
+
+[Administration](admin.md) covers what is particular to Google Cloud: scaling the media nodes, changing the size of the machines, operating the stack from another machine, and destroying it.
+
+Run these commands from the stack's directory. For everything else, see [Operate a stack](../../operations.md).
 
 ## Troubleshooting { #troubleshooting }
 
 --8<-- "self-hosting-cli/gcp/troubleshooting.md"
-
-## Next steps { #next-steps }
-
-- [Administer the stack](admin.md): change a parameter, scale the media nodes, operate it from another machine and destroy it.
-- [Build your app](../../../build-your-app/index.md) against it, or follow a [tutorial](../../../tutorials/application-server/index.md): it connects with `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` (`ov stack config get livekit-api-key` and `livekit-api-secret` print them).

@@ -1,3 +1,23 @@
+### Log in to a machine { #log-in-to-a-machine }
+
+You need it only to look inside a machine. From the stack's directory:
+
+=== "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
+
+    ```bash
+    ssh -i .openvidu/digitalocean/openvidu-my-stack-key.pem root@<address>
+    ```
+
+=== "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
+
+    Save the key to a file first:
+
+    ```bash
+    terraform -chdir=.openvidu/digitalocean output -raw sshPrivateKey > openvidu-key.pem
+    chmod 600 openvidu-key.pem
+    ssh -i openvidu-key.pem root@<master's public address>
+    ```
+
 ### The account cannot hold the stack
 
 The deploy stops before creating anything and names what is short. Ask DigitalOcean for a higher Droplet limit, delete Droplets you no longer use, or deploy in another region with `--do-region`.
@@ -23,7 +43,7 @@ Not every region offers Spaces. Choose one that does with `--do-spaces-region`.
 --8<-- "self-hosting-cli/common/ov-cloud-timeout.md"
 
 ```bash
-ov stack deploy <name> --cloud digitalocean --mode auto
+ov stack deploy my-stack --cloud digitalocean --mode auto
 ```
 
 ### A create failed partway

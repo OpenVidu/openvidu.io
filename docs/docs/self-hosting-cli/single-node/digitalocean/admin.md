@@ -13,14 +13,14 @@ description: "Operate an OpenVidu Single Node DigitalOcean stack with the CLI: c
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-This page covers what is specific to this deployment. For status, logs, start and stop, configuration and modules, see [Operate a stack](../../operations.md).
+This page covers what is particular to a stack on DigitalOcean. Run these commands from the stack's directory (`cd my-stack`). For status, logs, modules and everything else, see [Operate a stack](../../operations.md).
 
 ## Change a parameter of the stack
 
-Deploy again from the stack's directory with the parameter that changes, for example the size of the machine:
+Deploy again from the stack's directory with the parameter that changes. This moves the stack to a bigger Droplet:
 
 ```bash
-ov stack deploy openvidu --cloud digitalocean --param instanceType=s-8vcpu-16gb --mode auto -y
+ov stack deploy my-stack --cloud digitalocean --param instanceType=s-8vcpu-16gb --mode auto
 ```
 
 Before asking, `ov` shows what will change. With a new size, the Droplet is off for a few minutes. It cannot move to a size with a smaller disk.

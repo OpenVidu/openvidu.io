@@ -7,11 +7,97 @@ description: "Deploy and operate OpenVidu with one command-line tool: on your la
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-The **OpenVidu CLI** (`ov`) deploys OpenVidu and operates it for its whole life: one tool, with the same commands on your laptop, on your own servers and on AWS, Azure, Google Cloud, Oracle Cloud and DigitalOcean.
+The **OpenVidu CLI** (`ov`) is one command-line tool that deploys OpenVidu and operates it for its whole life. One command installs a complete OpenVidu stack on your laptop, on your own Linux servers or on AWS, Azure, Google Cloud, Oracle Cloud and DigitalOcean, from a single server to a fault-tolerant cluster. The same commands then check the stack, change its configuration, turn its features on and off, update it and take it down.
 
-[Install the OpenVidu CLI](install-cli.md#install-the-openvidu-cli){ .md-button .md-button--primary } [Operate a stack](operations.md){ .md-button }
+This page is a high-level overview of how it works. To compare it with the deployment with scripts, see [Choose how to deploy](../self-hosting/index.md#choose-how-to-deploy).
 
-Not sure whether to use it? See [how it compares with deploying with scripts](../self-hosting/index.md#choose-how-to-deploy). To move an existing deployment to it, see [Upgrade OpenVidu](upgrade.md#migrate-a-deployment-installed-by-installsh).
+## Deploy an OpenVidu stack { #how-openvidu-is-deployed }
+
+To deploy an OpenVidu stack, give `ov stack deploy` a name: `ov` creates a directory with that name where you run it, and deploys the stack from there.
+
+This deploys OpenVidu on your machine, for development. With the defaults, it is a local **COMMUNITY**{ .openvidu-tag .openvidu-community-tag } stack on Docker:
+
+```bash
+ov stack deploy my-stack
+```
+
+This deploys OpenVidu for production on your own server, as a Single Node with its own domain:
+
+```bash
+ov stack deploy my-stack --environment on-premises --ssh ubuntu@<server> --domain-name openvidu.example.com
+```
+
+To operate the stack, enter its directory and run the commands from there:
+
+```bash
+cd my-stack
+ov stack status
+```
+
+From anywhere else, add `--dir <path>` to point at it.
+
+## The stack directory { #the-stack-directory }
+
+The directory you deploy describes the stack. It holds:
+
+- **`openvidu-stack.yml`**: the configuration of the deployment and **its credentials**. `ov` writes it for you.
+- **`.openvidu/`**: how `ov` reaches the stack.
+
+Keep both private. The servers of a stack also have their own copy of `ov`, so `sudo ov stack status` works on them too.
+
+## COMMUNITY and PRO { #community-and-pro }
+
+Choose the edition with `--edition community`, the default, or `--edition pro`. The commands are the same for both:
+
+| | OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag } | OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag } |
+| --- | --- | --- |
+| Deployed with | `--edition community` | `--edition pro --openvidu-pro-license <key>` |
+| Deployment types | Single Node | Single Node, Elastic, High Availability |
+
+A [local](local.md) PRO stack needs no license: it runs in evaluation mode. To get a license, [create an OpenVidu account :fontawesome-solid-external-link:{.external-link-icon}](../../account.md){:target="_blank"}; there is a 15-day free trial.
+
+## Auto and assisted modes { #auto-and-assisted-modes }
+
+On a server or a cloud, `--mode` chooses how the deploy runs. Without it, `ov` asks:
+
+- **Auto** (`--mode auto`): `ov` takes care of everything. It installs all the stack needs on the machines, Docker or Kubernetes included, deploys OpenVidu and waits until it answers. On a cloud it creates the machines too, after showing you its plan. One command, and your stack is ready.
+- **Assisted** (`--mode assisted`): you see each step `ov` takes, one by one, and run it yourself. `ov` writes the files and prints every command, so you know exactly what changes on your machines before it happens.
+
+!!! warning "Assisted mode works when you follow its commands"
+
+    `ov` guarantees an assisted deploy only when you run the commands it prints, as it prints them. If you skip one, change one or modify things by hand, the stack may not work.
+
+## Cloud deployments { #cloud-deployments }
+
+`ov` deploys OpenVidu on **AWS**, **Azure**, **Google Cloud**, **Oracle Cloud** and **DigitalOcean** with one command, using your own cloud tools and credentials. `--cloud` creates the machines, the machines install OpenVidu by themselves, and `ov` waits until the stack is up:
+
+```bash
+ov stack deploy my-stack --cloud aws --aws-region us-east-1
+```
+
+You lose nothing compared with the deployment with scripts: the same deployment types on the same five clouds, from Single Node to High Availability. And once it is up, you operate a cloud stack with the same commands as any other.
+
+## Operate the stack { #operate-the-stack }
+
+The same commands operate every stack, local, on your servers or on a cloud, COMMUNITY or PRO. Run them from the stack's directory:
+
+```bash
+ov stack status                                          # the state of each service
+ov stack logs meet -f                                    # follow the logs of one service
+ov stack config set dashboard-admin-password=<password>  # change the configuration, restarting only what it affects
+ov stack module add ingress                              # turn a feature on while the stack runs
+ov stack update                                          # upgrade a server or cloud stack to the version of your ov
+```
+
+For everything else, see [Operate a stack](operations.md).
+
+## Get started { #get-started }
+
+1. [Install the OpenVidu CLI](install-cli.md#install-the-openvidu-cli).
+2. [Choose your deployment](#choose-your-deployment), below, and follow its installation guide.
+3. [Operate the stack](operations.md).
+
+Already running OpenVidu installed with scripts on your own servers? [Convert it into a stack](upgrade.md#migrate-a-deployment-installed-by-installsh).
 
 ## Choose your deployment { #choose-your-deployment }
 
@@ -26,56 +112,3 @@ Not sure whether to use it? See [how it compares with deploying with scripts](..
 | **DigitalOcean** | [Install](single-node/digitalocean/install.md) | [Install](elastic/digitalocean/install.md) | [Install](ha/digitalocean/install.md) |
 
 Local and Single Node run either edition, **COMMUNITY**{ .openvidu-tag .openvidu-community-tag } or **PRO**{ .openvidu-tag .openvidu-pro-tag }. Not sure which type you need? [Compare the deployment types](../self-hosting/deployment-types.md).
-
-## How OpenVidu is deployed { #how-openvidu-is-deployed }
-
-A deployment is a **stack**, and each stack lives in its own directory:
-
-```bash
-mkdir my-stack && cd my-stack
-ov stack deploy --environment local      # OpenVidu on this machine, with Docker
-ov stack status                          # operate it from this directory
-ov stack destroy --delete-data           # and take it down again
-```
-
-On your own servers, `--ssh` names the machine to install. On a cloud, `--cloud` creates the machines first:
-
-```bash
-ov stack deploy my-stack --environment on-premises --ssh ubuntu@<server> --domain-name openvidu.example.com
-ov stack deploy my-stack --cloud aws --aws-region us-east-1
-```
-
-### The stack directory { #the-stack-directory }
-
-The directory you deploy from becomes the stack, and every later command is run there (or from anywhere, with `--dir <path>`). It holds:
-
-- **`openvidu-stack.yml`**: the configuration of the deployment and **its credentials**. `ov` writes it for you.
-- **`.openvidu/`**: how to reach the stack.
-
-Keep both private. If you lose the directory, recreate it with [`ov stack import`](single-node/on-premises/admin.md#operate-from-another-machine). Every node also has its own copy of `ov`, so `sudo ov stack status` works there too.
-
-### COMMUNITY and PRO: the same commands { #community-and-pro }
-
-You choose the edition with `--edition community` (the default) or `--edition pro`. The commands are the same, and this is what changes:
-
-| | OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag } | OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag } |
-| --- | --- | --- |
-| Deployed with | `--edition community` | `--edition pro --openvidu-pro-license <key>` |
-| Runs on the server as | Docker Compose and a systemd unit | Kubernetes, which `ov` installs and manages |
-| Deployment types | Single Node | Single Node, Elastic, High Availability |
-| Where the configuration lives | In the node's files (`/opt/openvidu/config/`) | In the cluster, shared by every administrator |
-
-A local stack runs on Docker Compose with either edition, and PRO needs no license there. To get a license, [create an OpenVidu account :fontawesome-solid-external-link:{.external-link-icon}](../../account.md){:target="_blank"}; there is a 15-day free trial.
-
-### Auto and assisted modes { #auto-and-assisted-modes }
-
-You choose who runs the commands of a deploy:
-
-- **`--mode auto`**: `ov` does. On a cloud it uses **your own tools** (`aws`, `az`, `terraform`…), and shows its plan and asks before creating anything.
-- **`--mode assisted`**: you do. `ov` writes the files and prints the commands, for you to review and run.
-
-### Cloud deployments { #cloud-deployments }
-
-`--cloud aws|azure|gcp|oracle|digitalocean` creates the machines with CloudFormation on AWS, Bicep on Azure and Terraform on the others. The machines then install OpenVidu by themselves, and `ov` waits until it is up and registers the stack in your directory.
-
-Recordings and OpenVidu Meet data go to the cloud's object storage. To be able to operate the stack from another machine, deploy it with `--remote-state`: see, for example, [AWS](single-node/aws/admin.md#operate-from-another-machine).

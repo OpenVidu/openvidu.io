@@ -5,6 +5,10 @@ description: "Run a full OpenVidu deployment on your own machine with Docker Com
 
 # OpenVidu Local installation (Development)
 
+!!! tip "Try the OpenVidu CLI"
+
+    On Linux, you can also deploy OpenVidu Local with the [OpenVidu CLI](../self-hosting-cli/local.md) **BETA**{ .openvidu-tag .openvidu-beta-tag }, one tool (`ov`) that deploys and operates OpenVidu with the same commands everywhere. It is where self-hosting OpenVidu is heading; while it is in beta, Scripts remain the stable option.
+
 For development purposes, we provide an [easy-to-install local deployment :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/OpenVidu/openvidu-local-deployment){:target="_blank"} based on Docker Compose that automatically configures all the necessary services for OpenVidu, allowing you to develop and test your applications seamlessly.
 
 ## Installation instructions

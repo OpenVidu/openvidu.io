@@ -15,7 +15,7 @@ description: "Deploy OpenVidu High Availability on your own servers with one com
 
 --8<-- "self-hosting-cli/common/ha-license-intro.md"
 
-Install OpenVidu High Availability on your own Linux servers with **one command**: **four master nodes** and one or more media nodes. It keeps working if you lose any one of the masters.
+Install OpenVidu High Availability on your own Linux servers with **one command**: **four Master Nodes** and one or more Media Nodes. From your machine, `ov` checks every server over SSH, installs the first master and joins the rest to it. The stack keeps working if you lose any one of the masters.
 
 There are two ways to expose the four masters:
 
@@ -32,9 +32,9 @@ There are two ways to expose the four masters:
     - A Network Load Balancer (TCP/UDP) distributes traffic across all Master Nodes.
     - WebRTC traffic (SRTP/SCTP/STUN/TURN) is routed directly to the Media Nodes.
 
-Each Master Node runs the clustered data tier (MinIO, the MongoDB replica set, Redis behind Sentinel), Caddy, the Dashboard and the optional Meet, observability and v2compatibility services, with one replica of each clustered service per master. Each Media Node runs OpenVidu Server PRO, Ingress and Egress, and the observability agents.
+Each Master Node runs the clustered data tier (MinIO, the MongoDB replica set, Redis behind Sentinel), Caddy, the Dashboard, OpenVidu Meet, the observability services and, when you add it, V2 Compatibility, with one replica of each clustered service per master. Each Media Node runs OpenVidu Server PRO, Egress, Ingress when you add it, and the observability agents. A new stack runs the modules `egress`, `dashboard`, `meet` and `observability`; Ingress and V2 Compatibility are off until you [add them](#modules).
 
-## Requirements
+## Requirements { #requirements }
 
 | Node | CPU | RAM | Disk |
 | --- | --- | --- | --- |
@@ -43,9 +43,9 @@ Each Master Node runs the clustered data tier (MinIO, the MongoDB replica set, R
 
 - Linux on every machine (Ubuntu recommended). With [live captions](../../../ai/live-captions.md) from a local provider (`vosk` or `sherpa`), the nodes that run them need 8 to 16 GB.
 - The nodes must reach each other on their private addresses, and accept the same SSH user, key and port. The Media Nodes also need a public IP.
-- A domain, a certificate and your license, as on a [Single Node](../../single-node/on-premises/install.md#requirements).
+- A domain, a certificate and your license, as on a [Single Node](../../single-node/on-premises/install.md#requirements). Let's Encrypt does not work here: see [Expose the masters](#expose-the-masters) for the certificate.
 
-## Port rules
+## Port rules { #port-rules }
 
 Open these inbound ports before deploying. `ov` [checks them](../../single-node/on-premises/install.md#check-the-ports) and prints the command that opens the closed ones.
 
@@ -80,33 +80,9 @@ With the `ingress` module, also open `1935/tcp` (RTMP) on the masters and `7885/
 
     Media Nodes also use the WebRTC ports between them, on their private IPs. If you restrict who can reach those ports, allow them.
 
-## Deploy { #deploy }
-
-From an empty directory, with the address of one master in `--ssh`, the other **three** in `--master-node` and the media nodes in `--media-node`:
-
-```bash
-mkdir ov-ha && cd ov-ha
-ov stack deploy ha --edition pro --environment on-premises --deployment-type ha \
-  --ssh ubuntu@10.5.2.3 --ssh-key ~/.ssh/id_ed25519 \
-  --master-node 10.5.2.4,10.5.2.5,10.5.2.6 \
-  --media-node 10.5.2.7 \
-  --openvidu-pro-license <your-license> \
-  --domain-name openvidu.example.com \
-  --certificate-type owncert --owncert-public-key ~/certs/fullchain.pem --owncert-private-key ~/certs/privkey.pem \
-  --mode auto
-```
-
-`ov` checks every node first, and stops before installing anything if a required port is closed. Then it installs the first master and joins the rest one by one. Wait until everything is ready:
-
-```bash
-ov stack status --wait --wait-timeout 20m
-```
-
-### If a node fails to join { #if-a-node-fails-to-join }
-
-Fix the cause and run `ov stack deploy` again from the directory. It joins only the nodes that are missing.
-
 ## Expose the masters { #expose-the-masters }
+
+Choose how users reach the four masters before you deploy, because the domain points there.
 
 ### With a DNS record per master { #deploy-with-a-dns-record-per-master }
 
@@ -128,17 +104,107 @@ Point the domain at the load balancer, and forward these ports to the four maste
 
 To send all the traffic through the load balancer, WebRTC included, see [Force media traffic through port 443](../../how-to-guides/force-single-port.md).
 
-## Configure your application to use the deployment
+## Deploy { #deploy }
 
-Your application needs `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`:
+Run the deploy from the directory where you keep your stacks: `ov stack deploy my-stack` creates `./my-stack`. Name one master in `--ssh`, the other **three** in `--master-node` and the Media Nodes in `--media-node`, by their addresses; `ov` reaches all of them with the user, key and port of `--ssh`.
+
+This deploys a High Availability stack with four masters (`10.0.0.3` to `10.0.0.6`) and one Media Node, with your own certificate:
+
+```console
+$ ov stack deploy my-stack --edition pro --environment on-premises --deployment-type ha \
+    --ssh ubuntu@10.0.0.3 --ssh-key ~/.ssh/id_ed25519 \
+    --master-node 10.0.0.4,10.0.0.5,10.0.0.6 \
+    --media-node 10.0.0.7 \
+    --openvidu-pro-license <your-license> \
+    --domain-name openvidu.example.com \
+    --certificate-type owncert --owncert-public-key ~/certs/fullchain.pem --owncert-private-key ~/certs/privkey.pem \
+    --mode auto
+
+▶ Check the other nodes…
+   · reach 10.0.0.4 (master), 10.0.0.5 (master), 10.0.0.6 (master), 10.0.0.7 (media) over SSH, with the login of --ssh
+   …
+   ✓ Check the other nodes
+…
+✔ deploy completed.
+…
+→ joining 10.0.0.4 as a master node (1 of 4)
+…
+✔ 10.0.0.4 joined the stack as a master node.
+…
+✔ every node is in the stack: 10.0.0.3 (master), and 10.0.0.4 (master), 10.0.0.5 (master), 10.0.0.6 (master), 10.0.0.7 (media)
+```
+
+`ov` checks every node first, and stops before installing anything if a node does not answer or a required port is closed. Then it installs the first master and joins the rest one by one, the masters first.
+
+The services go on starting for a few minutes. This waits until the four masters, the Media Nodes and every service are ready:
+
+```bash
+cd my-stack
+ov stack status --wait --wait-timeout 20m
+```
+
+The credentials are in `my-stack/openvidu-stack.yml`: keep the directory private.
+
+### If a node fails to join { #if-a-node-fails-to-join }
+
+The deploy stops at that node, and what joined stays. Fix the cause and run the same command again, from the same place or from inside `my-stack`: it joins only the nodes that are missing.
+
+### Review the commands first { #other-ways-to-deploy }
+
+To review every command before running it, use [`--mode assisted`](../../single-node/on-premises/install.md#assisted-mode). `ov` guarantees it only when you run its commands as it prints them.
+
+## Configure your application { #configure-your-application }
+
+Your application connects to OpenVidu with `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`. This prints the key and the secret, from the stack's directory:
 
 ```bash
 ov stack config get livekit-api-key
 ov stack config get livekit-api-secret
 ```
 
-`LIVEKIT_URL` is your domain, as `wss://yourdomain.example.io/` or `https://yourdomain.example.io/` depending on the client library.
+`LIVEKIT_URL` is your domain, as `wss://openvidu.example.com/` or `https://openvidu.example.com/` depending on the client library. For OpenVidu Meet and the V2 Compatibility API, see the credentials of a [Single Node](../../single-node/on-premises/install.md#configure-your-application).
 
-## Configuration and administration
+## Operate the stack { #operate-the-stack }
 
-See [Administration](admin.md) to add and remove media nodes, change the configuration and back up.
+### Check the services { #check-the-services }
+
+This shows every node and service, and checks that OpenVidu works:
+
+```bash
+ov stack status
+ov stack test
+```
+
+### Modules { #modules }
+
+This lists the modules and which ones are on, then turns Ingress and V2 Compatibility on while the stack runs:
+
+```bash
+ov stack module ls
+ov stack module add ingress
+ov stack module add v2compatibility
+```
+
+`ov stack module rm <module>` turns one off. See [Enable and disable modules](../../how-to-guides/enable-disable-modules.md).
+
+### Read the logs { #read-the-logs }
+
+This follows the logs of one service, named as in `ov stack status` (the `ov-` prefix can go: `livekit-server`, `meet`, `egress`…):
+
+```bash
+ov stack logs <service> -f
+```
+
+Without a service, `ov stack logs -f` follows every service.
+
+### Media Nodes and administration { #administration }
+
+This adds one more Media Node:
+
+```bash
+ov stack join --ssh ubuntu@10.0.0.8 --as media
+```
+
+To take a Media Node out, destroy the stack or back it up, see [Administration](admin.md). To update it, see [Upgrade OpenVidu](../../upgrade.md).
+
+Run these commands from the stack's directory. For everything else, see [Operate a stack](../../operations.md).

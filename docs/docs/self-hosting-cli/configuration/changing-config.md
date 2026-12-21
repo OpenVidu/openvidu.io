@@ -7,7 +7,7 @@ description: "View, get, set and unset an OpenVidu stack's configuration with th
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-`ov stack config` reads and changes the configuration of a **running** stack. Run it from [the stack's directory](../index.md#the-stack-directory). It restarts only the services a change affects.
+`ov stack config` reads and changes the configuration of a **running** stack. Run it from [the stack's directory](../index.md#the-stack-directory), the `./<name>` that `ov stack deploy <name>` created, or from anywhere with `--dir <path>`. It restarts only the services a change affects.
 
 The configuration is the file **`openvidu.yaml`**, plus one file for each service that needs it (`livekit.yaml`, `caddy.yaml`…). It is the same on every deployment; only [where it is stored](#where-the-configuration-lives) changes.
 
@@ -88,7 +88,7 @@ In a pipeline, `--detailed-exitcode` exits with `5` if there are changes.
 
 === "Local"
 
-    In `config/`, inside the directory of the deployment. If you edit a file by hand, apply it with `ov stack deploy`.
+    In `config/` of the stack's directory: `config/openvidu.yaml` and the service files. If you edit a file by hand, apply it with `ov stack deploy` from that directory.
 
 See also the [settings only one edition has](in-depth.md#settings-only-one-edition-has).
 

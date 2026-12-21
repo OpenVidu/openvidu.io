@@ -15,7 +15,7 @@ description: "Deploy OpenVidu Elastic on your own servers with the OpenVidu CLI:
 
 --8<-- "self-hosting-cli/common/elastic-license-intro.md"
 
-Install OpenVidu Elastic on your own Linux servers with **one command**, and add or remove media nodes later.
+Install OpenVidu Elastic on your own Linux servers with **one command**. From your machine, `ov` checks every server over SSH, installs the Master Node and joins the Media Nodes to it. You add or remove Media Nodes later with the same tool.
 
 === "Architecture overview"
 
@@ -28,9 +28,9 @@ Install OpenVidu Elastic on your own Linux servers with **one command**, and add
     - The Master Node runs Caddy as a Layer 4 (TURN with TLS and RTMPS) and Layer 7 (Dashboard, Meet, APIs) reverse proxy.
     - WebRTC traffic (SRTP/SCTP/STUN/TURN) is routed directly to the Media Nodes.
 
-The Master Node runs the data tier (MinIO, Redis, MongoDB), Caddy, the Dashboard and the optional Meet, observability and v2compatibility services. Each Media Node runs OpenVidu Server PRO, Ingress and Egress, and the observability agents.
+The Master Node runs the data tier (MinIO, Redis, MongoDB), Caddy, the Dashboard, OpenVidu Meet, the observability services and, when you add it, V2 Compatibility. Each Media Node runs OpenVidu Server PRO, Egress, Ingress when you add it, and the observability agents. A new stack runs the modules `egress`, `dashboard`, `meet` and `observability`; Ingress and V2 Compatibility are off until you [add them](#modules).
 
-## Requirements
+## Requirements { #requirements }
 
 | Node | CPU | RAM | Disk |
 | --- | --- | --- | --- |
@@ -39,9 +39,9 @@ The Master Node runs the data tier (MinIO, Redis, MongoDB), Caddy, the Dashboard
 
 - Linux on every machine (Ubuntu recommended). With [live captions](../../../ai/live-captions.md) from a local provider (`vosk` or `sherpa`), the nodes that run them need 8 to 16 GB.
 - The nodes must reach each other on their private addresses, and accept the same SSH user, key and port.
-- A domain, a certificate and your license, as on a [Single Node](../../single-node/on-premises/install.md#requirements).
+- A domain pointing at the Master Node, a certificate and your license, as on a [Single Node](../../single-node/on-premises/install.md#requirements).
 
-## Port rules
+## Port rules { #port-rules }
 
 Open these inbound ports before deploying. `ov` [checks them](../../single-node/on-premises/install.md#check-the-ports) and prints the command that opens the closed ones.
 
@@ -75,46 +75,107 @@ With the `ingress` module, also open `1935/tcp` (RTMP) on the master and `7885/u
 
 ## Deploy { #deploy }
 
-From an empty directory, with the address of the master in `--ssh` and those of the media nodes in `--media-node`:
+Run the deploy from the directory where you keep your stacks: `ov stack deploy my-stack` creates `./my-stack`. Name the Master Node in `--ssh` and the Media Nodes in `--media-node`, by their addresses; `ov` reaches all of them with the user, key and port of `--ssh`.
 
-```bash
-mkdir ov-elastic && cd ov-elastic
-ov stack deploy el --edition pro --environment on-premises --deployment-type elastic \
-  --ssh ubuntu@10.5.2.3 --ssh-key ~/.ssh/id_ed25519 \
-  --media-node 10.5.2.7,10.5.2.8 \
-  --openvidu-pro-license <your-license> \
-  --domain-name openvidu.example.com --certificate-type letsencrypt \
-  --mode auto
+This deploys an Elastic stack with one Master Node (`10.0.0.3`) and two Media Nodes, with a Let's Encrypt certificate:
+
+```console
+$ ov stack deploy my-stack --edition pro --environment on-premises --deployment-type elastic \
+    --ssh ubuntu@10.0.0.3 --ssh-key ~/.ssh/id_ed25519 \
+    --media-node 10.0.0.7,10.0.0.8 \
+    --openvidu-pro-license <your-license> \
+    --domain-name openvidu.example.com --certificate-type letsencrypt \
+    --mode auto
+
+▶ Check the other nodes…
+   · reach 10.0.0.7 (media), 10.0.0.8 (media) over SSH, with the login of --ssh
+   …
+   ✓ Check the other nodes
+…
+✔ deploy completed.
+…
+→ joining 10.0.0.7 as a media node (1 of 2)
+…
+✔ 10.0.0.7 joined the stack as a media node.
+…
+✔ every node is in the stack: 10.0.0.3 (master), and 10.0.0.7 (media), 10.0.0.8 (media)
 ```
 
-The domain must point at the master node.
+`ov` checks every node first, and stops before installing anything if a node does not answer or a required port is closed. Then it installs the Master Node and joins the Media Nodes one by one.
 
-`ov` checks every node first, and stops before installing anything if a required port is closed. Then it installs the master and joins the rest one by one. Wait until everything is ready:
+The services go on starting for a few minutes. This waits until every node and service is ready:
 
-```bash
-ov stack status --wait --wait-timeout 15m
+```console
+$ cd my-stack
+$ ov stack status --wait --wait-timeout 20m
+waiting for https://openvidu.example.com to be ready (Ctrl-C to stop)…
+…
+✔ my-stack is ready (https://openvidu.example.com)
 ```
+
+The credentials are in `my-stack/openvidu-stack.yml`: keep the directory private.
 
 ### If a node fails to join { #if-a-node-fails-to-join }
 
-Fix the cause and run `ov stack deploy` again from the directory. It joins only the nodes that are missing.
+The deploy stops at that node, and what joined stays. Fix the cause and run the same command again, from the same place or from inside `my-stack`: it joins only the nodes that are missing.
 
-## Install on the servers themselves, or review the commands first
+### Install on the servers themselves, or review the commands first { #other-ways-to-deploy }
 
-- To review every command before running it, use [`--mode assisted`](../../single-node/on-premises/install.md#assisted-mode).
+- To review every command before running it, use [`--mode assisted`](../../single-node/on-premises/install.md#assisted-mode). `ov` guarantees it only when you run its commands as it prints them.
 - To install without SSH, use [`--this-node`](../../single-node/on-premises/install.md#install-on-the-server-itself) on the master and then [join each media node](admin.md#add-a-media-node) from the machine itself.
 
-## Configure your application to use the deployment
+## Configure your application { #configure-your-application }
 
-Your application needs `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`:
+Your application connects to OpenVidu with `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`. This prints the key and the secret, from the stack's directory:
 
 ```bash
 ov stack config get livekit-api-key
 ov stack config get livekit-api-secret
 ```
 
-`LIVEKIT_URL` is your domain, as `wss://yourdomain.example.io/` or `https://yourdomain.example.io/` depending on the client library.
+`LIVEKIT_URL` is your domain, as `wss://openvidu.example.com/` or `https://openvidu.example.com/` depending on the client library. For OpenVidu Meet and the V2 Compatibility API, see the credentials of a [Single Node](../../single-node/on-premises/install.md#configure-your-application).
 
-## Configuration and administration
+## Operate the stack { #operate-the-stack }
 
-See [Administration](admin.md) to add and remove media nodes, change the configuration and back up.
+### Check the services { #check-the-services }
+
+This shows every node and service, and checks that OpenVidu works:
+
+```bash
+ov stack status
+ov stack test
+```
+
+### Modules { #modules }
+
+This lists the modules and which ones are on, then turns Ingress and V2 Compatibility on while the stack runs:
+
+```bash
+ov stack module ls
+ov stack module add ingress
+ov stack module add v2compatibility
+```
+
+`ov stack module rm <module>` turns one off. See [Enable and disable modules](../../how-to-guides/enable-disable-modules.md).
+
+### Read the logs { #read-the-logs }
+
+This follows the logs of one service, named as in `ov stack status` (the `ov-` prefix can go: `livekit-server`, `meet`, `egress`…):
+
+```bash
+ov stack logs <service> -f
+```
+
+Without a service, `ov stack logs -f` follows every service.
+
+### Media Nodes and administration { #administration }
+
+This adds one more Media Node:
+
+```bash
+ov stack join --ssh ubuntu@10.0.0.9 --as media
+```
+
+To take a Media Node out, destroy the stack or back it up, see [Administration](admin.md). To update it, see [Upgrade OpenVidu](../../upgrade.md).
+
+Run these commands from the stack's directory. For everything else, see [Operate a stack](../../operations.md).

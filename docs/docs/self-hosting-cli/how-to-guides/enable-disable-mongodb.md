@@ -15,7 +15,7 @@ These features use MongoDB:
 
 ## MongoDB follows the modules
 
-MongoDB starts and stops with the modules that need it, `dashboard` and `meet`. To stop it, [disable both](enable-disable-modules.md):
+On PRO and on a local stack, MongoDB starts and stops with the modules that need it, `dashboard` and `meet`. To stop it, [disable both](enable-disable-modules.md):
 
 ```bash
 ov stack module rm dashboard
@@ -28,7 +28,7 @@ You lose the features of those modules.
 
 === "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
 
-    Community has a setting for it:
+    On a COMMUNITY server MongoDB always runs, whatever the modules. A setting turns it off:
 
     ```bash
     # Disable the bundled MongoDB service (and the services that depend on it)

@@ -13,7 +13,7 @@ description: "Deploy OpenVidu Single Node COMMUNITY or PRO on DigitalOcean with 
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-One command creates the machine and installs OpenVidu on it, with **your own `terraform` and API token**. You then operate the stack from your own machine with `ov`.
+Deploy OpenVidu on DigitalOcean with one command. `ov` creates the Droplet in your account with your own cloud tools and credentials, the Droplet installs OpenVidu, and `ov` waits until it is ready. You get everything the [deployment with scripts](../../../self-hosting/single-node/digitalocean/install.md) gives you, and you operate the stack from your own machine.
 
 --8<-- "self-hosting-cli/common/single-node-pro-license-intro.md"
 
@@ -32,82 +32,94 @@ One command creates the machine and installs OpenVidu on it, with **your own `te
 
 --8<-- "self-hosting-cli/common/ov-cloud-modes.md"
 
-=== "Auto"
+--8<-- "self-hosting-cli/common/ov-cloud-auto.md"
 
-    --8<-- "self-hosting-cli/common/ov-cloud-auto.md"
+Give `ov` your API token and Spaces keys:
 
-    Each stack lives in its own empty directory. Choose the edition.
+```bash
+export DIGITALOCEAN_TOKEN=<token>
+export SPACES_ACCESS_KEY_ID=<key> SPACES_SECRET_ACCESS_KEY=<secret>
+```
 
-    === "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
+This deploys OpenVidu on one Droplet in `ams3`, with an `sslip.io` name and a Let's Encrypt certificate. Run it from the directory where you want to keep the stack: it creates `./my-stack`, from where you operate the stack.
 
-        ```bash
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu --cloud digitalocean \
-          --certificate-type letsencrypt --mode auto
-        ```
+=== "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
 
-        This creates one Droplet running OpenVidu on Docker Compose. Its size is `s-4vcpu-8gb`; `--param instanceType=<type>` changes it.
+    ```console
+    $ ov stack deploy my-stack --cloud digitalocean \
+        --certificate-type letsencrypt --mode auto
+    …
+       ✓ Create the machines on DigitalOcean
+    …
+       ✓ Wait for the machines to deploy OpenVidu
+    …
+       ✓ Register the stack
 
-    === "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
+    ✔ OpenVidu Community (single node) is up on DigitalOcean
+      URL:          https://openvidu-324jl8-203-0-113-10.sslip.io/
+    ```
 
-        ```bash
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu --cloud digitalocean \
-          --edition pro --openvidu-pro-license <your-license> \
-          --certificate-type letsencrypt --mode auto
-        ```
+=== "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
 
-        This creates one Droplet running OpenVidu PRO on Kubernetes.
+    ```console
+    $ ov stack deploy my-stack --cloud digitalocean \
+        --edition pro --openvidu-pro-license <your-license> \
+        --certificate-type letsencrypt --mode auto
+    …
+       ✓ Create the machines on DigitalOcean
+    …
+       ✓ Wait for the machines to deploy OpenVidu
+    …
+       ✓ Register the stack
 
-        | <div style="width:21em">Option</div> | What it does |
-        | --- | --- |
-        | `--param instanceType=<type>` | Size of the machine. |
-        | `--param clusterApiAllowedCidr=<cidr>` | Who can reach port 6443, which gives full control of the stack. Open to everyone by default: **restrict it in production**. |
+    ✔ OpenVidu Pro (single node) is up on DigitalOcean
+      URL:          https://openvidu-wakvlb-203-0-113-20.sslip.io/
+    ```
 
-=== "Assisted"
+    Its services keep starting for a few minutes after the deploy. This waits for them:
 
-    **Run the deploy with `--mode assisted`**; every other flag is as in the Auto tab:
+    ```bash
+    cd my-stack
+    ov stack status --wait --wait-timeout 10m
+    ```
 
-    === "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
+    `--param clusterApiAllowedCidr=<cidr>` chooses who can reach port 6443, which gives full control of the stack. It is open to everyone by default: **restrict it in production**.
 
-        ```bash
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu --cloud digitalocean \
-          --certificate-type letsencrypt --mode assisted
-        ```
-
-    === "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
-
-        ```bash
-        mkdir openvidu && cd openvidu
-        ov stack deploy openvidu --cloud digitalocean \
-          --edition pro --openvidu-pro-license <your-license> \
-          --certificate-type letsencrypt --mode assisted
-        ```
-
-    --8<-- "self-hosting-cli/digitalocean/ov-assisted.md"
-
-## Use your own domain
+### Use your own domain { #use-your-own-domain }
 
 --8<-- "self-hosting-cli/digitalocean/ov-domain.md"
 
-## What the deploy runs
+### Assisted mode { #assisted-mode }
+
+Run the same command with `--mode assisted` instead of `--mode auto`:
+
+```bash
+ov stack deploy my-stack --cloud digitalocean \
+  --certificate-type letsencrypt --mode assisted
+```
+
+--8<-- "self-hosting-cli/digitalocean/ov-assisted.md"
+
+### What the deploy creates { #what-the-deploy-creates }
 
 --8<-- "self-hosting-cli/digitalocean/ov-deploy-plan.md"
 
-## What the deploy creates
-
 --8<-- "self-hosting-cli/digitalocean/ov-resources.md"
 
-## Access OpenVidu
+## Configure your application { #configure-your-application }
 
 --8<-- "self-hosting-cli/digitalocean/ov-access.md"
+
+## Operate the stack { #operate-the-stack }
+
+--8<-- "self-hosting-cli/common/ov-cloud-operate.md"
+
+### Administer the stack
+
+[Administration](admin.md) covers what is particular to DigitalOcean: changing the size of the Droplet, operating the stack from another machine, and destroying it.
+
+Run these commands from the stack's directory. For everything else, see [Operate a stack](../../operations.md).
 
 ## Troubleshooting
 
 --8<-- "self-hosting-cli/digitalocean/troubleshooting.md"
-
-## Next steps
-
-- [Administer the stack](admin.md): change a parameter, operate it from another machine, destroy it.
-- [Build your app](../../../build-your-app/index.md) against it, or follow a [tutorial](../../../tutorials/application-server/index.md): it connects with `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` (`ov stack config get livekit-api-key` and `livekit-api-secret` print them).

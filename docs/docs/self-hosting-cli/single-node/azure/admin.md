@@ -13,15 +13,17 @@ description: "Administer an OpenVidu Single Node stack on Azure with the CLI: ch
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-This page covers what is specific to this deployment. For status, logs, start and stop, configuration and modules, see [Operate a stack](../../operations.md).
+This page covers what is particular to a stack on Azure. Run these commands from the stack's directory (`cd my-stack`). For status, logs, modules and everything else, see [Operate a stack](../../operations.md).
 
 ## Change a parameter of the stack
 
-Deploy again from the stack's directory with the parameter that changes, for example the size of the machine:
+Deploy again with the parameter that changes, for example the size of the machine:
 
 ```bash
-ov stack deploy openvidu --cloud azure --param instanceType=Standard_D8s_v3 --mode auto -y
+ov stack deploy my-stack --cloud azure --param instanceType=Standard_D8s_v3 --mode auto
 ```
+
+`ov` shows what changes and asks before applying it.
 
 OpenVidu's own settings, such as the domain, the certificate and the license, change in the running stack without touching the machine: see [Changing configuration](../../configuration/changing-config.md).
 

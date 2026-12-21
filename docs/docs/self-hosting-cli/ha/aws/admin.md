@@ -13,15 +13,17 @@ description: "Administer an OpenVidu High Availability AWS stack with the OpenVi
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-This page covers what is specific to this deployment. For status, logs, start and stop, configuration and modules, see [Operate a stack](../../operations.md).
+This page covers what is particular to a stack on AWS. Run these commands from the stack's directory (`cd my-stack`). For status, logs, modules and everything else, see [Operate a stack](../../operations.md).
 
 ## Change a parameter of the stack
 
-Deploy again from the stack's directory with the parameter that changes, for example the size of the media nodes:
+Deploy again with the parameter that changes. This one changes the size of the media nodes:
 
 ```bash
-ov stack deploy openvidu --cloud aws --param MediaNodeInstanceType=c6a.2xlarge --mode auto -y
+ov stack deploy my-stack --cloud aws --param MediaNodeInstanceType=c6a.4xlarge --mode auto
 ```
+
+`ov` shows what changes and asks before applying it.
 
 OpenVidu's own settings, such as the license, change in the running stack without touching the machines: see [Changing configuration](../../configuration/changing-config.md).
 
@@ -38,17 +40,17 @@ The media nodes **autoscale** by default. These parameters control how many ther
 | `MinNumberOfMediaNodes`, `MaxNumberOfMediaNodes` | The autoscaling range |
 | `FixedNumberOfMediaNodes` | A fixed number of media nodes (`0` = autoscaling, the default) |
 
-For example, to allow up to three:
+This allows up to three:
 
 ```bash
-ov stack deploy openvidu --cloud aws --param MaxNumberOfMediaNodes=3 --mode auto -y
+ov stack deploy my-stack --cloud aws --param MaxNumberOfMediaNodes=3 --mode auto
 ```
 
 **No live session is cut**: a media node that leaves takes no new rooms, and is removed once its rooms, recordings and ingests have ended. See [Autoscaling](../../operations.md#autoscaling) for how it works.
 
 The command returns before the new media nodes have joined. `ov stack status --wait` waits for them.
 
-## Operate from another machine
+## Operate from another machine { #operate-from-another-machine }
 
 --8<-- "self-hosting-cli/aws/ov-remote.md"
 

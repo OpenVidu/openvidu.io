@@ -1,4 +1,4 @@
-This deletes the machines too. Choose what happens to the recordings and OpenVidu Meet data: `--keep-data` leaves the Cloud Storage bucket, and `--delete-data` deletes it.
+`ov stack destroy`, from the stack's directory, deletes OpenVidu and the machines. Choose what happens to the recordings and OpenVidu Meet data: `--keep-data` leaves the Cloud Storage bucket, and `--delete-data` deletes it.
 
 ```bash
 ov stack destroy --keep-data      # keeps the recordings

@@ -9,7 +9,7 @@ description: "Operate an OpenVidu High Availability stack on Oracle Cloud with t
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-This page covers what is specific to this deployment. For status, logs, start and stop, configuration and modules, see [Operate a stack](../../operations.md).
+This page covers what is particular to a stack on Oracle Cloud. Run these commands from the stack's directory (`cd my-stack`). For status, logs, modules and everything else, see [Operate a stack](../../operations.md).
 
 ## Change a parameter of the stack { #change-a-parameter-of-the-stack }
 
@@ -17,7 +17,7 @@ Deploy again from the stack's directory with the parameter that changes. Before 
 
 !!! warning
 
-    If the plan says `REPLACES master-1`, that machine is created again, **loses its disk**. It happens when you change what it boots with: `--param domainName`, `--param certificateType`, or a newer version of `ov`. Answer `n` to cancel.
+    If the plan says `REPLACES master-1`, that machine is created again and **loses its disk**. It happens when you change what it boots with: `--param domainName`, `--param certificateType`, or a newer version of `ov`. Answer `n` to cancel.
 
 OpenVidu's own settings, such as the certificate and the license, change in the running stack without touching the machines: see [Changing configuration](../../configuration/changing-config.md).
 
@@ -25,16 +25,16 @@ OpenVidu's own settings, such as the certificate and the license, change in the 
 
 The media nodes **autoscale** by default, between `minNumberOfMediaNodes` and `maxNumberOfMediaNodes`. See [Autoscaling](../../operations.md#autoscaling) for how it works.
 
-Run exactly N media nodes, with no autoscaling and no scale-in Function:
+This runs exactly two media nodes, with no autoscaling and no scale-in function:
 
 ```bash
-ov stack deploy openvidu --cloud oracle --param fixedNumberOfMediaNodes=2 --mode auto
+ov stack deploy my-stack --cloud oracle --param fixedNumberOfMediaNodes=2 --mode auto
 ```
 
-To go back to autoscaling, with another maximum (outside `eu-madrid-1` it also needs `--param scale_in_function_image=<image>`: see the [requirements](install.md#requirements)):
+This goes back to autoscaling, with up to six media nodes (outside `eu-madrid-1` it also needs `--param scale_in_function_image=<image>`: see the [requirements](install.md#requirements)):
 
 ```bash
-ov stack deploy openvidu --cloud oracle --param fixedNumberOfMediaNodes=0 \
+ov stack deploy my-stack --cloud oracle --param fixedNumberOfMediaNodes=0 \
   --param maxNumberOfMediaNodes=6 --mode auto
 ```
 
