@@ -105,7 +105,7 @@ After that point the old deployment stays stopped, and `ov` prints the commands 
 
 ## A deployment created from the cloud templates { #a-deployment-from-the-cloud-templates }
 
-**They cannot be moved to the OpenVidu CLI yet.** Keep operating them with the guides of the [standard deployment](../self-hosting/index.md#choose-how-to-deploy).
+**They cannot be moved to the OpenVidu CLI yet.** Keep operating them with the guides of the [deployment with scripts](../self-hosting/index.md#choose-how-to-deploy).
 
 `ov stack update` refuses them and changes nothing. If you ran `install.sh` by hand on a cloud machine, `--skip-cloud-check` converts it, with no guarantee.
 

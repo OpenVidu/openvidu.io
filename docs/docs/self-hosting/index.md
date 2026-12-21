@@ -1,6 +1,6 @@
 ---
 title: "Self-host OpenVidu"
-description: "Run OpenVidu on infrastructure you control, on your own servers or on any major cloud, and choose how to deploy it: standard deployment or OpenVidu CLI."
+description: "Run OpenVidu on infrastructure you control, on your own servers or on any major cloud, and choose how to deploy it: with scripts or the OpenVidu CLI."
 ---
 
 # Self-hosting
@@ -13,7 +13,7 @@ There are two ways to deploy OpenVidu, with the same deployment types.
 
 <div class="grid cards" markdown>
 
--   :material-script-text:{ .lg .middle } **Standard**
+-   :material-script-text:{ .lg .middle } **Scripts**
 
     ---
 
@@ -36,7 +36,7 @@ There are two ways to deploy OpenVidu, with the same deployment types.
 
 </div>
 
-| | Standard | OpenVidu CLI **BETA**{ .openvidu-tag .openvidu-beta-tag } |
+| | Scripts | OpenVidu CLI **BETA**{ .openvidu-tag .openvidu-beta-tag } |
 | --- | --- | --- |
 | **Deploy on your servers** | An installation script on each server | One command from your machine, over SSH |
 | **Deploy on a cloud** | The provider's console, with our template | One command from your machine, with your own cloud tools |
@@ -44,8 +44,6 @@ There are two ways to deploy OpenVidu, with the same deployment types.
 | **COMMUNITY**{ .openvidu-tag .openvidu-community-tag } **runs on** | Docker Compose | Docker Compose |
 | **PRO**{ .openvidu-tag .openvidu-pro-tag } **runs on** | Docker Compose | Kubernetes, which `ov` installs and manages |
 | **You need** | A terminal and a browser | A Linux machine to run `ov` |
-
-You can convert a standard deployment on your own servers to the OpenVidu CLI later. One created from a cloud template cannot be converted yet. See [Upgrade OpenVidu](../self-hosting-cli/upgrade.md#migrate-a-deployment-installed-by-installsh).
 
 ## What both have in common { #what-both-have-in-common }
 
@@ -58,13 +56,3 @@ These pages apply to your deployment however you made it:
 - [**Observability**](production-ready/observability/index.md): OpenVidu Dashboard and the Grafana stack.
 
 Installation, administration, configuration and how-to guides are different in each one: follow the ones of the section you deployed with.
-
-## Which one do I have? { #which-one-do-i-have }
-
-Run this on a node of your deployment:
-
-```bash
-command -v ov
-```
-
-If it prints a path, such as `/usr/local/bin/ov`, the deployment was made with the **OpenVidu CLI**. If it prints nothing, it is a **standard** deployment.

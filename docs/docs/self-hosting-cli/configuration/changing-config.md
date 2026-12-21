@@ -13,7 +13,7 @@ The configuration is the file **`openvidu.yaml`**, plus one file for each servic
 
 !!! info "There is no `openvidu.env` here"
 
-    Use `ov stack config set` instead of editing it on each node. The names you know, such as `DOMAIN_NAME`, still work. For a standard deployment, see [its own guide](../../self-hosting/configuration/changing-config.md).
+    Use `ov stack config set` instead of editing it on each node. The names you know, such as `DOMAIN_NAME`, still work. For a deployment made with scripts, see [its own guide](../../self-hosting/configuration/changing-config.md).
 
 ## View, get, set, unset { #view-get-set-unset }
 

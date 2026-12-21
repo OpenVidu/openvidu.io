@@ -151,7 +151,7 @@ nav:
                   - docs/self-hosting/production-ready/observability/index.md
                   - OpenVidu Dashboard: docs/self-hosting/production-ready/observability/openvidu-dashboard.md
                   - Grafana Stack: docs/self-hosting/production-ready/observability/grafana-stack.md
-          - Standard:
+          - Scripts:
               - Local (Development): docs/self-hosting/local.md
               - <span class="openvidu-tag-nav openvidu-community-tag">CE</span><span class="openvidu-tag-nav openvidu-pro-tag">PRO</span> Single Node:
                   - docs/self-hosting/single-node/index.md

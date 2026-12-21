@@ -11,7 +11,7 @@ The **OpenVidu CLI** (`ov`) deploys OpenVidu and operates it for its whole life:
 
 [Install the OpenVidu CLI](install-cli.md#install-the-openvidu-cli){ .md-button .md-button--primary } [Operate a stack](operations.md){ .md-button }
 
-Not sure whether to use it? See [how it compares with the standard deployment](../self-hosting/index.md#choose-how-to-deploy). To move an existing deployment to it, see [Upgrade OpenVidu](upgrade.md#migrate-a-deployment-installed-by-installsh).
+Not sure whether to use it? See [how it compares with deploying with scripts](../self-hosting/index.md#choose-how-to-deploy). To move an existing deployment to it, see [Upgrade OpenVidu](upgrade.md#migrate-a-deployment-installed-by-installsh).
 
 ## Choose your deployment { #choose-your-deployment }
 

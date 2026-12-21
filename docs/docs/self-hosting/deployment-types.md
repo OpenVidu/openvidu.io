@@ -5,7 +5,7 @@ description: "The four OpenVidu deployment types side by side: local for develop
 
 # Deployment types
 
-You can self-host OpenVidu in your own infrastructure or in any cloud provider, with one of these deployment types. Each of them can be deployed in [two ways](./index.md#choose-how-to-deploy): the standard deployment and the OpenVidu CLI.
+You can self-host OpenVidu in your own infrastructure or in any cloud provider, with one of these deployment types. Each of them can be deployed in [two ways](./index.md#choose-how-to-deploy): with scripts or with the OpenVidu CLI.
 
 There are different deployment options available, depending on your needs:
 
@@ -15,7 +15,7 @@ There are different deployment options available, depending on your needs:
 | **Suitability**               | For local development in your laptop | For applications with medium user load | For applications with dynamic user load that require scalability | For applications where both scalability and fault tolerance are critical |
 | **Features**                  | Friendly Docker Compose setup with Redis, Egress, Ingress, S3 storage and observability. With automatic certificate management to test across devices in your network | **COMMUNITY**{ .openvidu-tag .openvidu-community-tag } Custom LiveKit distribution with Redis, Egress, Ingress, S3 storage and observability.<br><br>**PRO**{ .openvidu-tag .openvidu-pro-tag } Same features but adding **2x performance** and **advanced observability**. | Same benefits as OpenVidu Single Node plus **2x performance**, **advanced observability** and **scalability** | Same benefits as OpenVidu Elastic plus **fault tolerance** |
 | **Number of servers**         | Your laptop | 1 Node | 1 Master Node +<br><span class="nowrap">N Media Nodes</span> | 4 Master Nodes +<br><span class="nowrap">N Media Nodes</span> |
-| **Install: Standard** | [Install](./local.md){ .md-button } | [Install](./single-node/index.md){ .md-button } | [Install](./elastic/index.md){ .md-button } | [Install](./ha/index.md){ .md-button } |
+| **Install: Scripts** | [Install](./local.md){ .md-button } | [Install](./single-node/index.md){ .md-button } | [Install](./elastic/index.md){ .md-button } | [Install](./ha/index.md){ .md-button } |
 | **Install: OpenVidu CLI** **BETA**{ .openvidu-tag .openvidu-beta-tag } | [Install](../self-hosting-cli/local.md){ .md-button } | [Install](../self-hosting-cli/single-node/index.md){ .md-button } | [Install](../self-hosting-cli/elastic/index.md){ .md-button } | [Install](../self-hosting-cli/ha/index.md){ .md-button } |
 
 <br>
@@ -78,7 +78,7 @@ OpenVidu is composed of several services that work together to provide a complet
 | :--------------------- | :---------- |
 | **[OpenVidu Meet](../../meet/index.md)**      | A high-quality video calling service based on OpenVidu. |
 | **OpenVidu Dashboard** | Web application interface for managing your cluster and visualizing your Rooms. |
-| **OpenVidu Operator**  | Module that supervises the high availability services and updates the loadbalancing configuration dynamically. Only in the standard deployment. |
+| **OpenVidu Operator**  | Module that supervises the high availability services and updates the loadbalancing configuration dynamically. Only in deployments made with scripts. |
 | **Redis**              | Database used to share transient information between Media Nodes and coordinate them. In [OpenVidu High Availability](#openvidu-high-availability) this is an instance of a [Redis Cluster :fontawesome-solid-external-link:{.external-link-icon}](https://redis.io/docs/latest/operate/oss_and_stack/management/scaling/){:target="_blank"}. |
 | **MongoDB**            | Database used to store analytics and monitoring persistent data. In [OpenVidu High Availability](#openvidu-high-availability) this is an instance of a [MongoDB Replica Set :fontawesome-solid-external-link:{.external-link-icon}](https://www.mongodb.com/docs/manual/replication/){:target="_blank"}. |
 | **Minio**              | S3 bucket used to store recordings and common node configurations. In [OpenVidu High Availability](#openvidu-high-availability) this is an instance of a [Minio Multi-Node :fontawesome-solid-external-link:{.external-link-icon}](https://docs.min.io/aistor/installation/linux/){:target="_blank"}. |

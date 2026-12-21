@@ -56,7 +56,7 @@ Fault tolerance of Media Nodes in OpenVidu High Availability behaves the same as
 
 ## Fault tolerance in cloud providers
 
-When OpenVidu Elastic or OpenVidu High Availability is deployed in a cloud provider, with the standard templates or with the OpenVidu CLI, all of their Media Nodes are replaced automatically when they become unhealthy, keeping the same number of Media Nodes. This applies whether the number of Media Nodes is fixed or managed by autoscaling.
+When OpenVidu Elastic or OpenVidu High Availability is deployed in a cloud provider, with the official templates or with the OpenVidu CLI, all of their Media Nodes are replaced automatically when they become unhealthy, keeping the same number of Media Nodes. This applies whether the number of Media Nodes is fixed or managed by autoscaling.
 
 ### Detecting an unhealthy Media Node
 
@@ -123,7 +123,7 @@ sudo rm /etc/openvidu/media-health.disabled
 
 [Egress](../../reference/egress.md) processes can be affected by the crash of a Master Node or a Media Node.
 
-!!! warning "The paths below are those of the standard deployment"
+!!! warning "The paths below are those of a deployment made with scripts"
 
     In a deployment made with the OpenVidu CLI, these files are in `/var/lib/openvidu/egress` instead of `/opt/openvidu/egress_data/home/egress`, on the node that made the recording. Its `backup_storage` directory has the recordings that could not be uploaded and, in a directory named `EG_…`, what a crash interrupted. They are never uploaded later: copy them from the node.
 
