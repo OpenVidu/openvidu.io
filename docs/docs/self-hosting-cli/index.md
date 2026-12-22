@@ -11,9 +11,9 @@ The **OpenVidu CLI** (`ov`) is one command-line tool that deploys OpenVidu and o
 
 This page is a high-level overview of how it works. To compare it with the deployment with scripts, see [Choose how to deploy](../self-hosting/index.md#choose-how-to-deploy).
 
-## Deploy an OpenVidu stack { #how-openvidu-is-deployed }
+## To deploy an OpenVidu Stack { #how-openvidu-is-deployed }
 
-To deploy an OpenVidu stack, give `ov stack deploy` a name: `ov` creates a directory with that name where you run it, and deploys the stack from there.
+Give `ov stack deploy` a name: `ov` creates a directory with that name where you run it, and deploys the stack from there.
 
 This deploys OpenVidu on your machine, for development. With the defaults, it is a local **COMMUNITY**{ .openvidu-tag .openvidu-community-tag } stack on Docker:
 

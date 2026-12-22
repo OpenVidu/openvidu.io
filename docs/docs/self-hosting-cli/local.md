@@ -129,7 +129,7 @@ Or edit the files and run `ov stack deploy` again. For example, to receive [webh
 
 ## Modules { #modules }
 
-A local stack starts with the modules `egress`, `dashboard` and `meet`, plus `v2compatibility` on **PRO**{ .openvidu-tag .openvidu-pro-tag }. `ingress` (RTMP and WHIP input) is off. This lists them:
+A local stack starts with the modules `egress`, `dashboard` and `meet`, plus `v2compatibility` on **PRO**{ .openvidu-tag .openvidu-pro-tag }. This lists them, with those that are off:
 
 ```console
 $ ov stack module ls
@@ -141,11 +141,11 @@ dashboard        yes       selected
 meet             yes       selected
 ```
 
-These add and remove modules on the running stack: only the services of that module start or stop.
+These remove and add modules on the running stack: only the services of that module stop or start.
 
 ```bash
-ov stack module add ingress
 ov stack module rm meet
+ov stack module add meet
 ```
 
 What each module downloads, and the memory it takes while idle:
