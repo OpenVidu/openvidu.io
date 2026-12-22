@@ -119,6 +119,7 @@ $ ov stack deploy my-stack --edition pro --environment on-premises --deployment-
     --domain-name openvidu.example.com \
     --certificate-type owncert --owncert-public-key ~/certs/fullchain.pem --owncert-private-key ~/certs/privkey.pem \
     --mode auto
+the stack's directory: /home/ubuntu/my-stack
 
 ▶ Check the other nodes…
    · reach 10.0.0.4 (master), 10.0.0.5 (master), 10.0.0.6 (master), 10.0.0.7 (media) over SSH, with the login of --ssh

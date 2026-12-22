@@ -35,7 +35,7 @@ materializing the deployment into /home/ubuntu/my-stack and starting it (the fir
 wrote spec to openvidu-stack.yml
 ✓ docker compose up -d --remove-orphans
 ✔ OpenVidu compose deployment started in /home/ubuntu/my-stack
-✔ stack "my-stack" recorded in this directory
+✔ stack "my-stack" recorded in /home/ubuntu/my-stack
   OpenVidu Meet API: https://192-168-0-27.openvidu-local.dev:9443
 waiting for OpenVidu to be ready (Ctrl-C to stop waiting; the deployment keeps running)…
 

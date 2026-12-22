@@ -143,6 +143,7 @@ Run the deploy from the directory where you keep your stacks: `ov stack deploy m
         --ssh ubuntu@<server> --ssh-key ~/.ssh/id_ed25519 \
         --domain-name openvidu.example.com --certificate-type letsencrypt \
         --mode auto
+    the stack's directory: /home/ubuntu/my-stack
     ▶ Connect to the VM…
        · open an SSH session and check root/sudo access
        ✓ Connect to the VM
