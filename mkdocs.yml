@@ -309,7 +309,9 @@ nav:
                   - Oracle:
                       - Install: docs/self-hosting-cli/ha/oracle/install.md
                       - Administration: docs/self-hosting-cli/ha/oracle/admin.md
+              - First steps: docs/self-hosting-cli/first-steps.md
               - Operate a stack: docs/self-hosting-cli/operations.md
+              - Troubleshooting: docs/self-hosting-cli/troubleshooting.md
               - Upgrade: docs/self-hosting-cli/upgrade.md
               - Configuration:
                   - Changing config: docs/self-hosting-cli/configuration/changing-config.md

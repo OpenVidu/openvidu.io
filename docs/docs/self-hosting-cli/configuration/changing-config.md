@@ -232,6 +232,8 @@ To share the configuration, use `ov stack export`, which hides the secrets: see 
 
 ## Troubleshooting configuration
 
+This is about a change you have just made. For any other problem, see [Something does not work](../troubleshooting.md).
+
 If a change does not take effect or a service fails to start:
 
 1. Check the state of the services. One that stays `restarting` or `failed` usually has a wrong value:

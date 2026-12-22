@@ -95,7 +95,8 @@ For everything else, see [Operate a stack](operations.md).
 
 1. [Install the OpenVidu CLI](install-cli.md#install-the-openvidu-cli).
 2. [Choose your deployment](#choose-your-deployment), below, and follow its installation guide.
-3. [Operate the stack](operations.md).
+3. Follow the [first steps](first-steps.md): check that it works, make a test call and connect your application.
+4. [Operate the stack](operations.md) from then on, and see [what to do when something does not work](troubleshooting.md).
 
 Already running OpenVidu installed with scripts on your own servers? [Convert it into a stack](upgrade.md#migrate-a-deployment-installed-by-installsh).
 

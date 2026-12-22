@@ -7,23 +7,36 @@ description: "The operations every OpenVidu stack shares with the OpenVidu CLI: 
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-`ov stack deploy <name>` creates the stack's directory, `./<name>`. Run these commands from it (`cd <name>`), or from anywhere with `--dir <path>`. They are the same on every deployment. You can also run them on a node, with `sudo`.
+The commands on this page are the same on every deployment. Run them from [the stack's directory](index.md#the-stack-directory), the one `ov stack deploy` created:
 
-| To do this | Use |
+```bash
+cd my-stack
+```
+
+From anywhere else, add `--dir <path>`. On a server of the stack, use `sudo`. If you have just installed OpenVidu, begin with [First steps](first-steps.md).
+
+**Every day**
+
+| I want to… | Use |
 | --- | --- |
-| Check the state of the services and the nodes | [`ov stack status`](#status), [`describe`](#describe), [`test`](#health-test) |
-| Read the logs | [`ov stack logs`](#logs) |
-| Check that the ports reach the nodes | [`ov stack check-ports`](#ports) |
-| Start, stop or restart OpenVidu, or one service | [`ov stack start`, `stop`, `restart`](#start-stop-and-restart) |
-| Power the machines off and on | [`ov stack stop`, then your provider's console](#power-off-the-machines) |
-| Change the size of the machines | `ov stack deploy <name> --cloud <cloud> --param …`, in each cloud's administration guide |
-| Change the number of media nodes | [Autoscaling or a fixed number](#autoscaling) on a cloud, [`ov stack join` and `leave`](#media-nodes-on-premises) on your own servers |
-| Change the configuration | [`ov stack config`](#configuration) |
-| Turn features on and off | [`ov stack module`, `ov stack agent`](#modules-and-agents) |
-| Upgrade to a newer version | [`ov stack update`](upgrade.md) |
-| Back up and restore the data | [Backup and restore](how-to-guides/backup-and-restore.md) |
-| Operate the stack from another machine | [`ov stack import`](single-node/on-premises/admin.md#operate-from-another-machine) |
-| Remove the deployment | [`ov stack destroy`](single-node/on-premises/admin.md#destroy) |
+| See if everything works | [`ov stack status`](#status) and [`ov stack test`](#health-test) |
+| Know what a service is doing | [`ov stack logs`](#logs) |
+| Restart a service | [`ov stack restart`](#start-stop-and-restart) |
+| Change the configuration | [`ov stack config`](configuration/changing-config.md) |
+| Turn a feature on or off | [`ov stack module`](#modules-and-agents) |
+
+**From time to time**
+
+| I want to… | Use |
+| --- | --- |
+| Install a new version | [`ov stack update`](upgrade.md) |
+| Back up the data, or restore it | [Backup and restore](how-to-guides/backup-and-restore.md) |
+| Support more users | [Scale the media nodes](#autoscaling), or a bigger machine: `ov stack deploy <name> --cloud <cloud> --param …`, in the administration guide of your cloud |
+| Turn the machines off for some days | [Power off the machines](#power-off-the-machines) |
+| Use the stack from another computer | [`ov stack import`](single-node/on-premises/admin.md#operate-from-another-machine) |
+| Remove everything | [`ov stack destroy`](single-node/on-premises/admin.md#destroy) |
+
+**When something fails**, go to [Something does not work](troubleshooting.md).
 
 ## Status { #status }
 
@@ -40,7 +53,7 @@ HOST       ROLE     STATE    DATA DISK USED
 10.5.0.3   single   active   33% (588.6 GiB free)
 ```
 
-It warns when a disk is 85% used, and `-v` shows more detail. `--wait` blocks until the stack is ready:
+If every service says `running`, with all its instances ready (`1/1`), they are fine. See [what each state means](troubleshooting.md#find-the-problem). It warns when a disk is 85% used, and `-v` shows more detail. `--wait` blocks until the stack is ready:
 
 ```bash
 ov stack status --wait
@@ -54,7 +67,16 @@ It waits 5 minutes by default. After a first PRO deploy, raise it with `--wait-t
 
 ## Health test { #health-test }
 
-`ov stack test` checks that OpenVidu works. If not, it names the services that fail and exits with `8`, so you can use it in CI.
+`ov stack test` checks that the stack answers and that every service is ready:
+
+```console
+$ ov stack test
+✓ openvidu-active    10.0.0.3   active
+✓ 12/12 services ready
+all 2 check(s) passed
+```
+
+If something fails it names the service, and exits with `8`, so you can use it in a script. It does not check the certificate, the domain or the ports from outside: for that, see [The web page does not open](troubleshooting.md#the-web-page-does-not-open).
 
 ## Logs { #logs }
 
