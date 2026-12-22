@@ -60,7 +60,7 @@ Until now, the chat messages were only stored in the browser's memory and not pe
 
 All three rely on LiveKit for live delivery. What sets them apart is how each server receives its copy of a message, persists it, and acknowledges it back to the sender.
 
-<a class="glightbox" href="/media/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategies.mp4" data-type="video"><video class="round-corners lazy-video" src="/media/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategies.mp4" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/assets/videos/blog/2026/12/scalable-chat-livekit-websocket/chat-strategies.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/2026/12/scalable-chat-livekit-websocket/chat-strategies.mp4" preload="none" muted playsinline loop></video></a>
 
 Before measuring anything, this is what we expected from each one on paper:
 
@@ -87,7 +87,7 @@ Up to 50 messages per second the API barely notices. At 200, most endpoints are 
 
 This strategy turns the backend into another participant in the meeting. For each meeting that saves its chat, one Meet replica joins the LiveKit room with LiveKit's Node SDK ([`@livekit/rtc-node` :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/livekit/node-sdks){:target="_blank"}) as a participant nobody sees, which only listens for chat messages.
 
-<a class="glightbox" href="/media/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-hidden-participant.mp4" data-type="video"><video class="round-corners lazy-video" src="/media/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-hidden-participant.mp4" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/assets/videos/blog/2026/12/scalable-chat-livekit-websocket/chat-strategy-hidden-participant.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/2026/12/scalable-chat-livekit-websocket/chat-strategy-hidden-participant.mp4" preload="none" muted playsinline loop></video></a>
 
 Browsers add it to the recipients of their chat messages, so LiveKit's data channels forward it a copy of each one, with LiveKit's permissions applied. The replica stores the message in MongoDB and confirms it to the sender.
 
@@ -124,7 +124,7 @@ Even with the patch, three things kept counting against it. The numbers are in [
 
 Live delivery stays as it was: each browser also sends a copy of every message it writes, `{ messageId, text }`, over Meet's realtime WebSocket to one replica, which stores it and answers with the message id on the same socket. Nothing else happens per message:
 
-<a class="glightbox" href="/media/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-websocket.mp4" data-type="video"><video class="round-corners lazy-video" src="/media/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-strategy-websocket.mp4" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/assets/videos/blog/2026/12/scalable-chat-livekit-websocket/chat-strategy-websocket.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/2026/12/scalable-chat-livekit-websocket/chat-strategy-websocket.mp4" preload="none" muted playsinline loop></video></a>
 
 
 - **Checked on connection.** The replica validates the participant's token, permissions, LiveKit presence and meeting settings once when the socket opens. Messages only require a database write.
@@ -142,7 +142,7 @@ It has limits too:
 - **A dead replica is replaced by the next reconnection.** Its sockets close, the browsers reconnect through the load balancer to another replica and resend what was not confirmed; there is nothing to take over.
 - **It asks more of the edge.** Every participant who writes holds one more connection to Meet and the load balancer has to carry WebSockets. Many participants behind one address reconnecting at once may hit its API rate limit and retry with backoff.
 
-<a class="glightbox" href="/media/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-failover.mp4" data-type="video"><video class="round-corners lazy-video" src="/media/blog/YYYY/MM/scalable-chat-livekit-websocket/chat-failover.mp4" preload="none" muted playsinline loop></video></a>
+<a class="glightbox" href="/assets/videos/blog/2026/12/scalable-chat-livekit-websocket/chat-failover.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/2026/12/scalable-chat-livekit-websocket/chat-failover.mp4" preload="none" muted playsinline loop></video></a>
 
 ## Comparing both
 
