@@ -31,7 +31,7 @@ This deploys OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag } on 
 $ ov stack deploy my-stack
 the stack's directory: /home/ubuntu/my-stack
 discovered private IP 192.168.0.27 for LAN access
-materializing the deployment into /home/ubuntu/my-stack and starting it (the first run downloads images)…
+materializing the deployment into /home/ubuntu/my-stack and starting it (it downloads 9 images first)…
 wrote spec to openvidu-stack.yml
 ✓ docker compose up -d --remove-orphans
 ✔ OpenVidu compose deployment started in /home/ubuntu/my-stack
@@ -185,6 +185,6 @@ Choose what happens to the data:
 ov stack destroy --keep-data      # or --delete-data
 ```
 
-With `--keep-data`, the next `ov stack deploy` brings everything back: recordings, rooms and configuration. `--delete-data` deletes the data and the deployment's files; `openvidu-stack.yml` stays in the directory.
+With `--keep-data`, the next `ov stack deploy` brings everything back: recordings, rooms and configuration. While that data is kept, a new stack with the same name in another directory is refused. `--delete-data` deletes the data and the deployment's files; `openvidu-stack.yml` stays in the directory.
 
 Run these commands from the stack's directory (`cd my-stack`). For everything else, see [Operate a stack](operations.md).

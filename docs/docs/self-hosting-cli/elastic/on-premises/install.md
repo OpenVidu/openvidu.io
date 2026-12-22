@@ -86,12 +86,11 @@ $ ov stack deploy my-stack --edition pro --environment on-premises --deployment-
     --openvidu-pro-license <your-license> \
     --domain-name openvidu.example.com --certificate-type letsencrypt \
     --mode auto
-the stack's directory: /home/ubuntu/my-stack
-
 ▶ Check the other nodes…
    · reach 10.0.0.7 (media), 10.0.0.8 (media) over SSH, with the login of --ssh
    …
    ✓ Check the other nodes
+the stack's directory: /home/ubuntu/my-stack
 …
 ✔ deploy completed.
 …
