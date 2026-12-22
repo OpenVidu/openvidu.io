@@ -82,18 +82,43 @@ It never changes your firewall: it prints the command that fixes it. To check a 
 
 ## Start, stop and restart { #start-stop-and-restart }
 
-They act on the whole stack, or on one service:
+You do not need this to change the configuration: [`ov stack config`](configuration/changing-config.md) restarts what it has to. Restart a service when it is not working well, or stop one you do not want running for a while.
+
+**1. Find the name of the service**, in the column `SERVICE`. You can leave out `ov-`, so `ov-meet` is also `meet`:
 
 ```bash
-ov stack restart            # the whole stack
-ov stack restart meet       # one service
-ov stack stop egress
-ov stack start egress
+ov stack status
 ```
+
+**2. See what would happen**, without doing it:
+
+```bash
+ov stack restart meet --dry-run
+```
+
+**3. Restart it.** `ov` waits until the service is ready again:
+
+```console
+$ ov stack restart egress
+restarting ov-egress: 1 instance, all at once
+✓ restart ov-egress@my-server
+✓ ov-egress is ready: 1/1 instances, in 5s
+```
+
+The same commands stop and start one service, or the whole stack:
+
+| To do this | One service | The whole stack |
+| --- | --- | --- |
+| Restart | `ov stack restart meet` | `ov stack restart` |
+| Stop | `ov stack stop meet` | `ov stack stop` |
+| Start | `ov stack start meet` | `ov stack start` |
+
+!!! warning "What stops working meanwhile"
+
+    A service does not answer while it restarts. Restarting `livekit-server`, or the whole stack, cuts the rooms in progress. On PRO, add **`--rolling`** to restart the instances one at a time while the stack serves users.
 
 - A service you stop stays stopped until you start it. On COMMUNITY, restarting the whole stack or changing its configuration starts it too.
 - On PRO, restarting the whole stack returns before it is ready. Follow it with `ov stack status --wait`.
-- On PRO, **`--rolling`** restarts the instances one at a time. Use it while the stack is serving users.
 
 ## Power off the machines { #power-off-the-machines }
 

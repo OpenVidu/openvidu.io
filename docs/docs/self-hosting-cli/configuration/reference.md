@@ -7,13 +7,29 @@ description: "Every parameter of openvidu.yaml and of the service files of an Op
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-!!! info "How these settings are changed"
+This page lists the settings you can change, grouped by file. To use one:
 
-    The parameters of `openvidu.env` are now in `openvidu.yaml`, with the name shown in the table. [`ov stack config`](changing-config.md) accepts both: `ov stack config set DOMAIN_NAME=video.example.com` is the same as `ov stack config set domain.name=video.example.com`.
+1. **Find the setting** in the tables below. The search of your browser (`Ctrl+F`) is the fastest way.
+2. **Look at which file it is in**, and change it:
+
+    - In the first table, with `ov stack config set`. Both names in the table work, so these two do the same:
+
+        ```bash
+        ov stack config set DOMAIN_NAME=video.example.com
+        ov stack config set domain.name=video.example.com
+        ```
+
+    - In the others, by editing the file they name. For example:
+
+        ```bash
+        ov stack config file edit meet.env
+        ```
+
+If it is your first time, follow [How to change OpenVidu configuration](changing-config.md) step by step.
 
 ## `openvidu.env`
 
-Global parameters, used by several services.
+Global parameters, used by several services. They are in the file `openvidu.yaml`; `openvidu.env` is the name they have in a deployment made with scripts.
 
 <div class="nowrap-first-column" markdown>
 

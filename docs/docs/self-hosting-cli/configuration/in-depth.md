@@ -7,13 +7,19 @@ description: "How OpenVidu configuration works: the global document, the service
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
-This page explains how the configuration works inside. To change it you only need [`ov stack config`](changing-config.md).
+This page explains how the configuration works inside. **You do not need it to change a setting**: for that, follow [How to change OpenVidu configuration](changing-config.md). Read it if you edit the files of the services and want to understand what you see in them.
 
-The settings are in one file, **`openvidu.yaml`**, and the files of the services read them from there with placeholders.
+The idea is that each value is written only once:
+
+1. You write it in **`openvidu.yaml`**, the file with the general settings.
+2. The files of the services do not repeat it. They have a **placeholder** in its place, such as `${openvidu.domain.name}`.
+3. Before a service starts, OpenVidu replaces each placeholder with the real value.
+
+So if you change the domain in `openvidu.yaml`, every service that uses it gets the new one. When you edit a service file, leave its placeholders as they are.
 
 ## How variable interpolation works
 
-Each node fills in the placeholders of its service files:
+A placeholder can read from three places:
 
 - **`${openvidu.<path>}`** reads `openvidu.yaml`, by path (`${openvidu.domain.name}`) or by its `openvidu.env` name (`${openvidu.DOMAIN_NAME}`).
 - **`${node.<key>}`** reads `config/node.yaml`, with the values of that machine, such as its private IP.
