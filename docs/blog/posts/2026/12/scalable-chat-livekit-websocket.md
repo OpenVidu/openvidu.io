@@ -28,8 +28,8 @@ page_features:
 
 # Scaling chat in OpenVidu Meet: evaluating three transport strategies with LiveKit
 
-![The three strategies for saving the chat of an OpenVidu Meet meeting: a REST call per message, a Hidden Participant that Meet joins to each meeting, and a copy over a WebSocket](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/poster-light.png#only-light "Three strategies for saving the chat"){ .round-corners }
-![The three strategies for saving the chat of an OpenVidu Meet meeting: a REST call per message, a Hidden Participant that Meet joins to each meeting, and a copy over a WebSocket](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/poster-dark.png#only-dark "Three strategies for saving the chat"){ .round-corners }
+![The three strategies for saving the chat of an OpenVidu Meet meeting: a REST call per message, a Hidden Participant that Meet joins to each meeting, and a copy over a WebSocket](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/poster-light.png#only-light "Three strategies for saving the chat"){ .round-corners }
+![The three strategies for saving the chat of an OpenVidu Meet meeting: a REST call per message, a Hidden Participant that Meet joins to each meeting, and a copy over a WebSocket](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/poster-dark.png#only-dark "Three strategies for saving the chat"){ .round-corners }
 
 Implementing a chat looks simple until it has to scale and survive failures in a high-availability deployment. In this post we explain the three strategies we considered to save the chat of every meeting in <a href="/meet/">OpenVidu Meet</a> 3.11, problems and solutions we found along the way, the results of our benchmarks and the one we implemented.
 
@@ -41,8 +41,8 @@ OpenVidu Meet is a finished videoconferencing application built on [LiveKit :fon
 
 
 
-![OpenVidu Meet on LiveKit: participants exchange audio, video and chat with LiveKit over WebRTC, joining with a token Meet signs for them, and use Meet's REST API; the Meet backend manages rooms, participants and recordings through LiveKit's server API, receives its webhooks, and stores rooms, users and recordings in MongoDB, Redis and storage](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/meet-on-livekit-light.png#only-light){ .round-corners loading=lazy }
-![OpenVidu Meet on LiveKit: participants exchange audio, video and chat with LiveKit over WebRTC, joining with a token Meet signs for them, and use Meet's REST API; the Meet backend manages rooms, participants and recordings through LiveKit's server API, receives its webhooks, and stores rooms, users and recordings in MongoDB, Redis and storage](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/meet-on-livekit-dark.png#only-dark){ .round-corners loading=lazy }
+![OpenVidu Meet on LiveKit: participants exchange audio, video and chat with LiveKit over WebRTC, joining with a token Meet signs for them, and use Meet's REST API; the Meet backend manages rooms, participants and recordings through LiveKit's server API, receives its webhooks, and stores rooms, users and recordings in MongoDB, Redis and storage](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/meet-on-livekit-light.png#only-light){ .round-corners loading=lazy }
+![OpenVidu Meet on LiveKit: participants exchange audio, video and chat with LiveKit over WebRTC, joining with a token Meet signs for them, and use Meet's REST API; the Meet backend manages rooms, participants and recordings through LiveKit's server API, receives its webhooks, and stores rooms, users and recordings in MongoDB, Redis and storage](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/meet-on-livekit-dark.png#only-dark){ .round-corners loading=lazy }
 
 Meet handles everything around the media: rooms, roles and permissions, recordings, and a REST API and webhooks for integrators who embed it. Its backend is stateless, so it can run many replicas behind a load balancer, with its state in MongoDB and Redis.
 
@@ -78,8 +78,8 @@ Before measuring anything, this is what we expected from each one on paper:
 
 **We discarded the REST call before building it.** Every message anyone types would become a request to Meet's REST API, the same API integrators and the web app depend on, and each one would wait for a full HTTP request before being confirmed. To check it, we measured a minimal prototype, with 40 meetings of 5 people saving their chat through it while we called four endpoints of the same API:
 
-![Time within which 99% of the calls to four Meet REST API endpoints are answered while the same API saves the chat: about 10 to 30 ms with no chat, 70 to 120 ms at 200 messages per second and 13 to 16 seconds at 500](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/rest-api-p99-light.svg#only-light){ loading=lazy }
-![Time within which 99% of the calls to four Meet REST API endpoints are answered while the same API saves the chat: about 10 to 30 ms with no chat, 70 to 120 ms at 200 messages per second and 13 to 16 seconds at 500](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/rest-api-p99-dark.svg#only-dark){ loading=lazy }
+![Time within which 99% of the calls to four Meet REST API endpoints are answered while the same API saves the chat: about 10 to 30 ms with no chat, 70 to 120 ms at 200 messages per second and 13 to 16 seconds at 500](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/rest-api-p99-light.svg#only-light){ loading=lazy }
+![Time within which 99% of the calls to four Meet REST API endpoints are answered while the same API saves the chat: about 10 to 30 ms with no chat, 70 to 120 ms at 200 messages per second and 13 to 16 seconds at 500](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/rest-api-p99-dark.svg#only-dark){ loading=lazy }
 
 Up to 50 messages per second the API barely notices. At 200, most endpoints are already about 10 times slower. At 500, a call that took 8 ms takes 14 seconds, and confirming a chat message takes 30. The cost is not the write but the check: a request carries no state, so each one verifies the token and asks LiveKit for the room and the participant again before storing the message.
 
@@ -107,8 +107,8 @@ We contributed the improvements upstream to help the LiveKit community:
 - [livekit/node-sdks#792 :fontawesome-solid-external-link:{.external-link-icon}](https://github.com/livekit/node-sdks/pull/792){:target="_blank"} — improves performance when joining and leaving thousands of rooms.
 
 
-![Backend CPU while saving the chat of 10, 50, 100 and 200 meetings: with rtc-node as published it reaches 1.3 cores at 100 meetings; with the log capture off it stays at 0.4 cores for 100 meetings and 0.95 for 200](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/e1-cpu-light.svg#only-light){ loading=lazy }
-![Backend CPU while saving the chat of 10, 50, 100 and 200 meetings: with rtc-node as published it reaches 1.3 cores at 100 meetings; with the log capture off it stays at 0.4 cores for 100 meetings and 0.95 for 200](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/e1-cpu-dark.svg#only-dark){ loading=lazy }
+![Backend CPU while saving the chat of 10, 50, 100 and 200 meetings: with rtc-node as published it reaches 1.3 cores at 100 meetings; with the log capture off it stays at 0.4 cores for 100 meetings and 0.95 for 200](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/e1-cpu-light.svg#only-light){ loading=lazy }
+![Backend CPU while saving the chat of 10, 50, 100 and 200 meetings: with rtc-node as published it reaches 1.3 cores at 100 meetings; with the log capture off it stays at 0.4 cores for 100 meetings and 0.95 for 200](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/e1-cpu-dark.svg#only-dark){ loading=lazy }
 
 ### Where it hit its limits
 
@@ -160,23 +160,23 @@ Under load, a replica writes together the messages that arrive while its previou
 
 One replica can save chat from around 300 meetings using the Hidden Participant approach, compared with about 1,000 using the WebSocket approach, before more than 1 in 100 messages takes over a second to save.
 
-![Meetings of two that one replica can save before 1 in 100 messages takes over a second to be saved: 300 with the Hidden Participant, 1,000 with the WebSocket](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/capacity-light.svg#only-light){ loading=lazy }
-![Meetings of two that one replica can save before 1 in 100 messages takes over a second to be saved: 300 with the Hidden Participant, 1,000 with the WebSocket](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/capacity-dark.svg#only-dark){ loading=lazy }
+![Meetings of two that one replica can save before 1 in 100 messages takes over a second to be saved: 300 with the Hidden Participant, 1,000 with the WebSocket](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/capacity-light.svg#only-light){ loading=lazy }
+![Meetings of two that one replica can save before 1 in 100 messages takes over a second to be saved: 300 with the Hidden Participant, 1,000 with the WebSocket](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/capacity-dark.svg#only-dark){ loading=lazy }
 
 The Hidden Participant was consistent across three runs: at 400 meetings its event loop saturated and only 28% of messages were saved within the run. The WebSocket figure ranges from about 800 to 1,000: two runs kept 99% of messages within a second at 1,000 meetings and the third crossed the threshold there. At 1,500, the laptop generating the load was the bottleneck.
 
 **The Hidden Participant pays for every meeting it joins, the WebSocket only for the messages it writes**: at 300 meetings the Hidden Participant used 1 CPU core and 900 MB, at 1,000 meetings the WebSocket 0.45 cores and 370 MB.
 
-![CPU, memory and the time within which 99% of messages are saved of one replica saving the chat of 10 to 1,000 meetings of two: the Hidden Participant reaches 1.4 cores, 1.1 GB and over a minute at 400 meetings; the WebSocket 0.45 cores, 370 MB and 0.8 seconds at 1,000](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/saturation-light.svg#only-light){ loading=lazy }
-![CPU, memory and the time within which 99% of messages are saved of one replica saving the chat of 10 to 1,000 meetings of two: the Hidden Participant reaches 1.4 cores, 1.1 GB and over a minute at 400 meetings; the WebSocket 0.45 cores, 370 MB and 0.8 seconds at 1,000](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/saturation-dark.svg#only-dark){ loading=lazy }
+![CPU, memory and the time within which 99% of messages are saved of one replica saving the chat of 10 to 1,000 meetings of two: the Hidden Participant reaches 1.4 cores, 1.1 GB and over a minute at 400 meetings; the WebSocket 0.45 cores, 370 MB and 0.8 seconds at 1,000](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/saturation-light.svg#only-light){ loading=lazy }
+![CPU, memory and the time within which 99% of messages are saved of one replica saving the chat of 10 to 1,000 meetings of two: the Hidden Participant reaches 1.4 cores, 1.1 GB and over a minute at 400 meetings; the WebSocket 0.45 cores, 370 MB and 0.8 seconds at 1,000](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/saturation-dark.svg#only-dark){ loading=lazy }
 
 ### Throughput: half the CPU at every rate
 
-![Meet replica CPU while saving the chat of 40 meetings of 5: the WebSocket uses 0.21, 0.55 and 0.83 cores at 50, 200 and 500 messages per second; the Hidden Participant 0.42, 1.15 and 1.73, with its event loop 99% busy at 500](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/cpu-transports-light.svg#only-light){ loading=lazy }
-![Meet replica CPU while saving the chat of 40 meetings of 5: the WebSocket uses 0.21, 0.55 and 0.83 cores at 50, 200 and 500 messages per second; the Hidden Participant 0.42, 1.15 and 1.73, with its event loop 99% busy at 500](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/cpu-transports-dark.svg#only-dark){ loading=lazy }
+![Meet replica CPU while saving the chat of 40 meetings of 5: the WebSocket uses 0.21, 0.55 and 0.83 cores at 50, 200 and 500 messages per second; the Hidden Participant 0.42, 1.15 and 1.73, with its event loop 99% busy at 500](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/cpu-transports-light.svg#only-light){ loading=lazy }
+![Meet replica CPU while saving the chat of 40 meetings of 5: the WebSocket uses 0.21, 0.55 and 0.83 cores at 50, 200 and 500 messages per second; the Hidden Participant 0.42, 1.15 and 1.73, with its event loop 99% busy at 500](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/cpu-transports-dark.svg#only-dark){ loading=lazy }
 
-![Time within which 99% of messages are confirmed as saved: the WebSocket takes 10, 16 and 30 ms at 50, 200 and 500 messages per second; the Hidden Participant 18 ms, 46 ms and 1.2 seconds](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/confirm-p99-light.svg#only-light){ loading=lazy }
-![Time within which 99% of messages are confirmed as saved: the WebSocket takes 10, 16 and 30 ms at 50, 200 and 500 messages per second; the Hidden Participant 18 ms, 46 ms and 1.2 seconds](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/confirm-p99-dark.svg#only-dark){ loading=lazy }
+![Time within which 99% of messages are confirmed as saved: the WebSocket takes 10, 16 and 30 ms at 50, 200 and 500 messages per second; the Hidden Participant 18 ms, 46 ms and 1.2 seconds](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/confirm-p99-light.svg#only-light){ loading=lazy }
+![Time within which 99% of messages are confirmed as saved: the WebSocket takes 10, 16 and 30 ms at 50, 200 and 500 messages per second; the Hidden Participant 18 ms, 46 ms and 1.2 seconds](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/confirm-p99-dark.svg#only-dark){ loading=lazy }
 
 | Messages/s | Hidden Participant CPU | Half / 99% saved within | WebSocket CPU | Half / 99% saved within |
 |---|---|---|---|---|
@@ -190,15 +190,15 @@ Both confirmed every message. At 500 messages per second, the Hidden Participant
 
 Neither of the two strategies sends chat messages through Meet's REST API, but both save them in the same Node.js process that serves it. We called the same four endpoints as in the REST prototype while each strategy saved the chat of 40 meetings of 5. With the WebSocket, every endpoint answered within 18 ms at every rate, independent of the chat traffic. With the Hidden Participant, they took 0.3 to 0.86 seconds at 500 messages per second, once its replica was saturated.
 
-![Time within which 99% of GET /rooms/{roomId} calls are answered while the same replica saves 0 to 500 chat messages per second: with the Hidden Participant it goes from 8 ms to 30 ms at 200 and 0.77 seconds at 500; with the WebSocket it stays between 8 and 12 ms](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/api-impact-light.svg#only-light){ loading=lazy }
-![Time within which 99% of GET /rooms/{roomId} calls are answered while the same replica saves 0 to 500 chat messages per second: with the Hidden Participant it goes from 8 ms to 30 ms at 200 and 0.77 seconds at 500; with the WebSocket it stays between 8 and 12 ms](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/api-impact-dark.svg#only-dark){ loading=lazy }
+![Time within which 99% of GET /rooms/{roomId} calls are answered while the same replica saves 0 to 500 chat messages per second: with the Hidden Participant it goes from 8 ms to 30 ms at 200 and 0.77 seconds at 500; with the WebSocket it stays between 8 and 12 ms](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/api-impact-light.svg#only-light){ loading=lazy }
+![Time within which 99% of GET /rooms/{roomId} calls are answered while the same replica saves 0 to 500 chat messages per second: with the Hidden Participant it goes from 8 ms to 30 ms at 200 and 0.77 seconds at 500; with the WebSocket it stays between 8 and 12 ms](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/api-impact-dark.svg#only-dark){ loading=lazy }
 
 ### What the whole system pays
 
 The Hidden Participant also loads LiveKit: with two replicas saving 40 messages per second, LiveKit's CPU doubled, while MongoDB's stayed the same because both strategies write the same messages.
 
-![CPU of the whole system with two Meet replicas saving 40 messages per second: with the Hidden Participant the Meet replicas use 0.32 cores, LiveKit 0.25, MongoDB 0.09 and Redis 0.02; with the WebSocket the replicas use 0.13, LiveKit 0.12, MongoDB 0.09 and Redis 0.01](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/system-cpu-light.svg#only-light){ loading=lazy }
-![CPU of the whole system with two Meet replicas saving 40 messages per second: with the Hidden Participant the Meet replicas use 0.32 cores, LiveKit 0.25, MongoDB 0.09 and Redis 0.02; with the WebSocket the replicas use 0.13, LiveKit 0.12, MongoDB 0.09 and Redis 0.01](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/system-cpu-dark.svg#only-dark){ loading=lazy }
+![CPU of the whole system with two Meet replicas saving 40 messages per second: with the Hidden Participant the Meet replicas use 0.32 cores, LiveKit 0.25, MongoDB 0.09 and Redis 0.02; with the WebSocket the replicas use 0.13, LiveKit 0.12, MongoDB 0.09 and Redis 0.01](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/system-cpu-light.svg#only-light){ loading=lazy }
+![CPU of the whole system with two Meet replicas saving 40 messages per second: with the Hidden Participant the Meet replicas use 0.32 cores, LiveKit 0.25, MongoDB 0.09 and Redis 0.02; with the WebSocket the replicas use 0.13, LiveKit 0.12, MongoDB 0.09 and Redis 0.01](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/system-cpu-dark.svg#only-dark){ loading=lazy }
 
 ### Idle meetings and floods
 
@@ -206,8 +206,8 @@ The Hidden Participant also loads LiveKit: with two replicas saving 40 messages 
 
 - **A flood mostly affects the client sending it.** A client sending 1,000 messages per second got about 300 of them stored with either strategy, and every other message was confirmed. Rejecting the excess cost 0.07 CPU cores with the WebSocket and 1.41 with the Hidden Participant, which must receive and read every message LiveKit forwards to it.
 
-![Meet replica CPU with 200 idle meetings of two (Hidden Participant 0.12 cores, WebSocket 0.01) and while refusing one client that sends 1,000 messages per second (Hidden Participant 1.41 cores, WebSocket 0.07)](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/extremes-light.svg#only-light){ loading=lazy }
-![Meet replica CPU with 200 idle meetings of two (Hidden Participant 0.12 cores, WebSocket 0.01) and while refusing one client that sends 1,000 messages per second (Hidden Participant 1.41 cores, WebSocket 0.07)](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/extremes-dark.svg#only-dark){ loading=lazy }
+![Meet replica CPU with 200 idle meetings of two (Hidden Participant 0.12 cores, WebSocket 0.01) and while refusing one client that sends 1,000 messages per second (Hidden Participant 1.41 cores, WebSocket 0.07)](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/extremes-light.svg#only-light){ loading=lazy }
+![Meet replica CPU with 200 idle meetings of two (Hidden Participant 0.12 cores, WebSocket 0.01) and while refusing one client that sends 1,000 messages per second (Hidden Participant 1.41 cores, WebSocket 0.07)](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/extremes-dark.svg#only-dark){ loading=lazy }
 
 ### When a replica dies
 
@@ -217,14 +217,14 @@ Both strategies also recovered from LiveKit restarts, but differently. The WebSo
 
 The biggest difference appeared when a replica crashed. We tracked this scenario second by second in the final test: 40 participants across 20 meetings, each sending one message per second. One of the two replicas was killed 30 seconds into the test, affecting 20 of the 40 senders shown in the charts.
 
-![Unconfirmed messages of the senders served by the killed replica, on a log scale: with the WebSocket at most 17 messages wait and all are saved 1.3 seconds after the failure; with the Hidden Participant the backlog grows to about 400 messages in 20 seconds and is saved in steps until 31 seconds after the failure](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/failover-backlog-light.svg#only-light){ loading=lazy }
-![Unconfirmed messages of the senders served by the killed replica, on a log scale: with the WebSocket at most 17 messages wait and all are saved 1.3 seconds after the failure; with the Hidden Participant the backlog grows to about 400 messages in 20 seconds and is saved in steps until 31 seconds after the failure](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/failover-backlog-dark.svg#only-dark){ loading=lazy }
+![Unconfirmed messages of the senders served by the killed replica, on a log scale: with the WebSocket at most 17 messages wait and all are saved 1.3 seconds after the failure; with the Hidden Participant the backlog grows to about 400 messages in 20 seconds and is saved in steps until 31 seconds after the failure](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/failover-backlog-light.svg#only-light){ loading=lazy }
+![Unconfirmed messages of the senders served by the killed replica, on a log scale: with the WebSocket at most 17 messages wait and all are saved 1.3 seconds after the failure; with the Hidden Participant the backlog grows to about 400 messages in 20 seconds and is saved in steps until 31 seconds after the failure](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/failover-backlog-dark.svg#only-dark){ loading=lazy }
 
-![CPU of the surviving replica, 2-second mean: with the WebSocket it stays near 0.1 cores, with a brief rise to 0.2 as the sockets reconnect; with the Hidden Participant it peaks at 0.4 to 0.6 cores three times, 5 seconds apart, while it saves the backlog and settles at 0.23 cores](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/failover-cpu-light.svg#only-light){ loading=lazy }
-![CPU of the surviving replica, 2-second mean: with the WebSocket it stays near 0.1 cores, with a brief rise to 0.2 as the sockets reconnect; with the Hidden Participant it peaks at 0.4 to 0.6 cores three times, 5 seconds apart, while it saves the backlog and settles at 0.23 cores](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/failover-cpu-dark.svg#only-dark){ loading=lazy }
+![CPU of the surviving replica, 2-second mean: with the WebSocket it stays near 0.1 cores, with a brief rise to 0.2 as the sockets reconnect; with the Hidden Participant it peaks at 0.4 to 0.6 cores three times, 5 seconds apart, while it saves the backlog and settles at 0.23 cores](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/failover-cpu-light.svg#only-light){ loading=lazy }
+![CPU of the surviving replica, 2-second mean: with the WebSocket it stays near 0.1 cores, with a brief rise to 0.2 as the sockets reconnect; with the Hidden Participant it peaks at 0.4 to 0.6 cores three times, 5 seconds apart, while it saves the backlog and settles at 0.23 cores](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/failover-cpu-dark.svg#only-dark){ loading=lazy }
 
-![Memory of the surviving replica: with the WebSocket it goes from about 180 MB to 195 MB; with the Hidden Participant from about 305 MB to 425 MB as it joins the meetings of the dead replica](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/failover-memory-light.svg#only-light){ loading=lazy }
-![Memory of the surviving replica: with the WebSocket it goes from about 180 MB to 195 MB; with the Hidden Participant from about 305 MB to 425 MB as it joins the meetings of the dead replica](/assets/images/blog/YYYY/MM/scalable-chat-livekit-websocket/failover-memory-dark.svg#only-dark){ loading=lazy }
+![Memory of the surviving replica: with the WebSocket it goes from about 180 MB to 195 MB; with the Hidden Participant from about 305 MB to 425 MB as it joins the meetings of the dead replica](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/failover-memory-light.svg#only-light){ loading=lazy }
+![Memory of the surviving replica: with the WebSocket it goes from about 180 MB to 195 MB; with the Hidden Participant from about 305 MB to 425 MB as it joins the meetings of the dead replica](/assets/images/blog/2026/12/scalable-chat-livekit-websocket/failover-memory-dark.svg#only-dark){ loading=lazy }
 
 | Median of 3 runs | Hidden Participant | WebSocket |
 |---|---|---|
