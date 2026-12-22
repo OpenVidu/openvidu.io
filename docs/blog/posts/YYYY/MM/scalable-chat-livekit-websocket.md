@@ -1,8 +1,8 @@
 ---
-title: "Scaling chat in OpenVidu Meet: three transport strategies with LiveKit"
+title: 'Scaling chat in OpenVidu Meet: three transport strategies with LiveKit'
 draft: false
 date:
-  created: 2026-12-03
+  created: 2026-12-22
 slug: scalable-chat-livekit-websocket
 description: >-
   How OpenVidu Meet saves every chat message of a LiveKit meeting across
