@@ -1,0 +1,2339 @@
+<!DOCTYPE html><html lang="en" class="no-js"><head>
+    
+
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="How OpenVidu Meet saves every chat message of a LiveKit meeting across replicas, the three designs we measured and why a WebSocket copy won.">
+      
+      
+      
+        <link rel="canonical" href="https://openvidu.io/blog/2026/12/22/scalable-chat-livekit-websocket/">
+      
+      
+        <link rel="prev" href="../../15/ai-in-video-calls-on-your-own-hardware/">
+      
+      
+      
+        
+      
+      
+        <link rel="alternate" type="application/rss+xml" title="RSS feed" href="../../../../../feed_rss_created.xml">
+        <link rel="alternate" type="application/rss+xml" title="RSS feed of updated content" href="../../../../../feed_rss_updated.xml">
+      
+      <link rel="icon" href="../../../../../assets/images/logos/logo.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+
+
+<style id="antiClickjack">html:not([data-unframed]) body{display:none !important;}</style>
+<script>
+  if (self === top) {
+    document.documentElement.setAttribute("data-unframed", "");
+  } else {
+    top.location = self.location;
+  }
+</script>
+<noscript><style>body{display:block !important;}</style></noscript>
+
+
+    
+      
+        <title>Scaling chat in OpenVidu Meet: three transport strategies with LiveKit - OpenVidu</title>
+      
+    
+    
+
+
+
+
+      <link rel="stylesheet" href="../../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+
+
+
+
+<style>
+  div.md-version {
+    display: none;
+  }
+</style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../../../stylesheets/colors.css">
+    
+      <link rel="stylesheet" href="../../../../../stylesheets/extra.css">
+    
+      <link rel="stylesheet" href="../../../../../stylesheets/unsemantic-grid.css">
+    
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+  
+
+
+  
+  
+
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-VPX0VSKK58"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-VPX0VSKK58",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-VPX0VSKK58",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+  
+    <script>if("undefined"!=typeof __md_analytics){var consent=__md_get("__consent");consent&&consent.analytics&&__md_analytics()}</script>
+  
+
+    
+    
+
+
+
+<link rel="preload" href="../../../../../assets/external/fonts.gstatic.com/s/lexend/v26/wlpwgwvFAVdoq2_v-6QU.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="preload" href="../../../../../assets/external/fonts.gstatic.com/s/instrumentsans/v4/pxiTypc9vsFDm051Uf6KVwgkfoSxQ0GsQv8ToedPibnr0SZe1Q.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="preload" href="../../../../../assets/external/fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwg.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="stylesheet" href="../../../../../assets/external/fonts.googleapis.com/css2.a6c283b5.css">
+
+
+<meta property="og:site_name" content="OpenVidu">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Scaling chat in OpenVidu Meet: three transport strategies with LiveKit">
+<meta property="og:description" content="How OpenVidu Meet saves every chat message of a LiveKit meeting across replicas, the three designs we measured and why a WebSocket copy won.">
+<meta property="og:url" content="https://openvidu.io/blog/2026/12/22/scalable-chat-livekit-websocket/">
+<meta property="og:image" content="https://openvidu.io/assets/images/blog/2026/12/scalable-chat-livekit-websocket/poster-light.png">
+<meta property="og:image:alt" content="Scaling chat in OpenVidu Meet: three transport strategies with LiveKit">
+<meta property="article:published_time" content="2026-12-22">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@openvidu">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+{
+      "@type": "Organization",
+      "@id": "https://openvidu.io/#organization",
+      "name": "OpenVidu",
+      "url": "https://openvidu.io/",
+      "description": "Self-hosted videoconferencing and custom WebRTC solutions: OpenVidu Meet, a ready-to-use video calling solution, and OpenVidu Platform, SDKs to build custom real-time applications. Self-hosted, performant, scalable and fault tolerant.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://openvidu.io/assets/images/logos/openvidu_vert_white_bg_trans_cropped2.png"
+      },
+      "sameAs": [
+        "https://github.com/OpenVidu",
+        "https://hub.docker.com/u/openvidu",
+        "https://www.npmjs.com/~openvidu",
+        "https://x.com/openvidu",
+        "https://openvidu.medium.com/",
+        "https://www.youtube.com/@openvidu",
+        "https://www.linkedin.com/company/openvidu-webrtc/",
+        "https://openvidu.discourse.group/"
+      ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "url": "https://openvidu.io/support/"
+      }
+    },
+    {
+      "@type": "BlogPosting",
+      "@id": "https://openvidu.io/blog/2026/12/22/scalable-chat-livekit-websocket/",
+      "mainEntityOfPage": "https://openvidu.io/blog/2026/12/22/scalable-chat-livekit-websocket/",
+      "url": "https://openvidu.io/blog/2026/12/22/scalable-chat-livekit-websocket/",
+      "headline": "Scaling chat in OpenVidu Meet: three transport strategies with LiveKit",
+      "description": "How OpenVidu Meet saves every chat message of a LiveKit meeting across replicas, the three designs we measured and why a WebSocket copy won.",
+      "image": "https://openvidu.io/assets/images/blog/2026/12/scalable-chat-livekit-websocket/poster-light.png",
+      "datePublished": "2026-12-22",
+      "dateModified": "2026-12-22",
+      "inLanguage": "en",
+      "author": [
+        {
+          "@type": "Person",
+          "name": "Carlos Santos"
+        }
+      ],
+      "publisher": { "@id": "https://openvidu.io/#organization" }
+    }
+  ]
+}
+</script>
+
+<meta name="referrer" content="strict-origin-when-cross-origin">
+
+
+  <link href="../../../../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: none; }
+            .glightbox-clean .gslide-media { -webkit-box-shadow: none; box-shadow: none; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#scaling-chat-in-openvidu-meet-evaluating-three-transport-strategies-with-livekit" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden="">
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+<span class="outdated-warning-text" id="outdated-warning-text"><strong>Warning:</strong> You are reading docs for an old version<br></span>
+<a href="#" id="latest-version-link">
+  <strong>GO TO LATEST VERSION</strong>
+</a>
+<script>
+  (function () {
+    const currentPath = window.location.pathname;
+    const version = currentPath.split('/')[1];
+
+    // Point the "go to latest" link at the same page under /latest/
+    const link = document.getElementById('latest-version-link');
+    if (link) {
+      link.href = currentPath.replace(/^\/[^\/]+\//, '/latest/');
+    }
+
+    // Split "/3.4/docs/foo/" into its version segment ("3.4") and the rest ("docs/foo/")
+    const splitVersion = (path) => {
+      const segments = path.replace(/^\//, '').split('/');
+      return { version: segments[0], rest: segments.slice(1).join('/') };
+    };
+
+    // Replace the generic warning only when the visitor got here by following a link that
+    // lives inside ANOTHER version's release notes: that version jump is the one thing that
+    // needs explaining. Everything else keeps the generic "old version" warning, and the two
+    // conditions below are what tell them apart:
+    //
+    //   - A DIFFERENT version segment. The navigation menu, tabs, footer and search links
+    //     never leave the version being browsed, so any click on them lands on the same
+    //     version and is ruled out here — including clicks made from a releases page, and
+    //     links inside the release notes that point at their own version.
+    //   - A DIFFERENT path after the version segment. The version selector DOES change the
+    //     version, but it lands on the same page of another version
+    //     (/latest/docs/releases/ -> /3.4/docs/releases/), so it is ruled out here. Release
+    //     notes never link to the same page of another version: their cross-links between
+    //     the two products always change the product too (docs/releases -> meet/releases).
+    let fromOtherVersionReleaseNotes = false;
+    try {
+      if (document.referrer) {
+        const referrer = new URL(document.referrer);
+        const from = splitVersion(referrer.pathname);
+        const here = splitVersion(currentPath);
+        fromOtherVersionReleaseNotes =
+          referrer.origin === window.location.origin &&
+          /^(meet|docs)\/releases\/?$/.test(from.rest) &&
+          from.version !== here.version &&
+          from.rest !== here.rest;
+      }
+    } catch (e) {}
+
+    const warning = document.getElementById('outdated-warning-text');
+    if (warning && fromOtherVersionReleaseNotes && version && version !== 'latest') {
+      warning.innerHTML =
+        `<strong>Warning:</strong> You are viewing the <strong>${version}</strong> version of the docs<br />` +
+        `because you followed a link from the ${version}.x release notes<br />`;
+    }
+  })();
+</script>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL("../../../../.."),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+
+
+
+
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+
+    
+    <a href="../../../../.." title="OpenVidu" class="md-header__button md-logo" aria-label="OpenVidu" data-md-component="logo">
+      
+      
+      
+        <img src="../../../../../assets/images/logos/openvidu_vert_grey_bg_transp_cropped.png" alt="OpenVidu" class="ov-logo--light">
+        <img src="../../../../../assets/images/logos/openvidu_vert_white_bg_trans_cropped2.png" alt="OpenVidu" class="ov-logo--dark">
+      
+    </a>
+
+    
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+
+    
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Scaling chat in OpenVidu Meet: three transport strategies with LiveKit
+            
+          </span>
+        </div>
+      </div>
+    </div>
+
+    
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to system preference" type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+
+    
+    
+
+    
+    
+
+    
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/OpenVidu/openvidu" title="Go to repository" class="md-source" target="_blank" rel="noopener">
+          <div class="md-source__icon md-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+          </div>
+          <div class="md-source__repository md-source__repository--active">
+            openvidu/openvidu
+            
+              <ul class="md-source__facts">
+                <li class="md-source__fact md-source__fact--version">v3.10.0</li>
+                <li class="md-source__fact md-source__fact--stars">2.2k</li>
+                <li class="md-source__fact md-source__fact--forks">484</li>
+              </ul>
+            
+          </div>
+        </a>
+      </div>
+    
+
+    
+    <div class="md-typeset log-in-div">
+      <a href="/account/" class="md-button sign-btn-out-styles" id="sign-in-button">OpenVidu Pro account</a>
+    </div>
+
+  </nav>
+
+  
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+
+
+
+
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+      
+        
+        
+
+        
+      
+        
+        
+
+        
+      
+        
+        
+
+        
+      
+        
+        
+
+        
+      
+        
+        
+
+        
+      
+        
+        
+
+        
+      
+        
+        
+            
+        
+
+        
+            
+        
+      
+        
+        
+            
+        
+
+        
+            
+        
+      
+
+      
+        
+            
+  
+
+  
+  
+  
+
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../.." class="md-tabs__link">
+        
+  
+
+  
+  
+    
+  
+
+  
+  Home
+
+      </a>
+    </li>
+  
+
+        
+      
+        
+            
+  
+
+  
+  
+  
+
+  
+  
+    
+
+    
+    
+      <li class="md-tabs__item">
+        <a href="/latest/meet/" class="md-tabs__link">
+          
+  
+
+  
+  
+    
+  
+
+  
+  OpenVidu Meet
+
+        </a>
+      </li>
+    
+
+  
+  
+
+        
+      
+        
+            
+  
+
+  
+  
+  
+
+  
+  
+    
+
+    
+    
+      <li class="md-tabs__item">
+        <a href="/latest/docs/" class="md-tabs__link">
+          
+  
+
+  
+  
+    
+  
+
+  
+  OpenVidu Platform
+
+        </a>
+      </li>
+    
+
+  
+  
+
+        
+      
+        
+            
+  
+
+  
+  
+  
+    
+  
+
+  
+  
+    
+
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../../../" class="md-tabs__link">
+          
+  
+
+  
+  
+    
+  
+
+  
+  Blog
+
+        </a>
+      </li>
+    
+
+  
+  
+
+        
+      
+        
+            
+  
+
+  
+  
+  
+
+  
+  
+    
+
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../../support/" class="md-tabs__link">
+          
+  
+
+  
+  
+    
+  
+
+  
+  Support
+
+        </a>
+      </li>
+    
+
+  
+  
+
+        
+      
+        
+            
+  
+
+  
+  
+  
+
+  
+  
+    
+
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../../pricing/" class="md-tabs__link">
+          
+  
+
+  
+  
+    
+  
+
+  
+  Pricing
+
+        </a>
+      </li>
+    
+
+  
+  
+
+        
+      
+        
+            
+                
+                
+                    
+                
+                    
+                
+                
+                
+                
+                
+                <li class="md-tabs__item md-tabs__item--dropdown">
+                    <button type="button" class="md-tabs__link md-tabs__dropdown-toggle">
+                        Team
+                        <span class="dropdown-caret"></span>
+                    </button>
+                    <div class="md-tabs__dropdown">
+                        
+                            
+  
+  
+    
+  
+  <a href="../../../../../about-us/" class="md-tabs__dropdown-link">
+    
+  
+
+  
+  
+    
+  
+
+  
+  About Us
+
+  </a>
+
+                        
+                            
+  
+  
+    
+  
+  <a href="../../../../../research/" class="md-tabs__dropdown-link">
+    
+  
+
+  
+  
+    
+  
+
+  
+  Research
+
+  </a>
+
+                        
+                    </div>
+                </li>
+            
+        
+      
+        
+            
+        
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+                
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" hidden="">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../../.." title="OpenVidu" class="md-nav__button md-logo" aria-label="OpenVidu" data-md-component="logo">
+      
+  <img src="../../../../../assets/images/logos/openvidu_vert_white_bg_trans_cropped2.png" alt="logo">
+
+    </a>
+    OpenVidu
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="/latest/meet/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenVidu Meet
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="/latest/docs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenVidu Platform
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blog
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Blog
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../archive/2026/12/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Archive
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../category/ai/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Categories
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../../support/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Support
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../../pricing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pricing
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../../about-us/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    About Us
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../../research/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Research
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+                
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#how-openvidu-meet-builds-on-livekit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How OpenVidu Meet builds on LiveKit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-we-set-out-to-achieve" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What we set out to achieve
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#three-strategies-we-considered" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Three strategies we considered
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#strategy-1-rest-call-per-message" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Strategy 1: REST call per message
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#strategy-2-hidden-participant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Strategy 2: Hidden Participant
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Strategy 2: Hidden Participant">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-many-meetings-one-replica-can-save" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How many meetings one replica can save
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#where-it-hit-its-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where it hit its limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#strategy-3-websocket" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Strategy 3: WebSocket
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Strategy 3: WebSocket">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-it-hit-its-limits_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where it hit its limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#comparing-both" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparing both
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Comparing both">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-many-meetings-can-one-replica-save" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How many meetings can one replica save?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#throughput-half-the-cpu-at-every-rate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Throughput: half the CPU at every rate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#impact-on-the-rest-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Impact on the REST API
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-the-whole-system-pays" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the whole system pays
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#idle-meetings-and-floods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Idle meetings and floods
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#when-a-replica-dies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When a replica dies
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conclusion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conclusion
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+  <div class="md-content md-content--post" data-md-component="content">
+    <div class="md-sidebar md-sidebar--post" data-md-component="sidebar" data-md-type="navigation">
+      <div class="md-sidebar__scrollwrap">
+        <div class="md-sidebar__inner md-post">
+          <nav class="md-nav md-nav--primary">
+            <div class="md-post__back">
+              <div class="md-nav__title md-nav__container">
+                <a href="../../../../" class="md-nav__link">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+                  <span class="md-ellipsis">
+                    Back to index
+                  </span>
+                </a>
+              </div>
+            </div>
+            
+              <div class="md-post__authors md-typeset">
+                
+                  <div class="md-profile md-post__profile">
+                    <span class="md-author md-author--long">
+                      <img src="https://openvidu.io/assets/images/about-us/authorCS.jpg" alt="Carlos Santos">
+                    </span>
+                    <span class="md-profile__description">
+                      <strong>
+                        
+                          <a href="../../../../../../about-us/#carlos-santos">Carlos Santos</a>
+                        
+                      </strong>
+                      <br>
+                      
+                    </span>
+                  </div>
+                
+              </div>
+            
+            <ul class="md-post__meta md-nav__list">
+              <li class="md-nav__item md-nav__item--section">
+                <div class="md-post__title">
+                  <span class="md-ellipsis">
+                    Metadata
+                  </span>
+                </div>
+                <nav class="md-nav">
+                  <ul class="md-nav__list">
+                    <li class="md-nav__item">
+                      <div class="md-nav__link">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 19H5V8h14m-3-7v2H8V1H6v2H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-1V1m-1 11h-5v5h5z"></path></svg>
+                        <time datetime="2026-12-22 00:00:00+00:00" class="md-ellipsis">December 22, 2026</time>
+                      </div>
+                    </li>
+                    
+                    
+                      <li class="md-nav__item">
+                        <div class="md-nav__link">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 3v15h3V3zm3 2 4 13 3-1-4-13zM5 5v13h3V5zM3 19v2h18v-2z"></path></svg>
+                          <span class="md-ellipsis">
+                            in
+                            
+                              <a href="../../../../category/openvidu-meet/">OpenVidu Meet</a>, 
+                              <a href="../../../../category/research/">Research</a></span>
+                        </div>
+                      </li>
+                    
+                    
+                      
+                      <li class="md-nav__item">
+                        <div class="md-nav__link">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 0 8-8 8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8m0-18a10 10 0 0 1 10 10 10 10 0 0 1-10 10C6.47 22 2 17.5 2 12A10 10 0 0 1 12 2m.5 5v5.25l4.5 2.67-.75 1.23L11 13V7z"></path></svg>
+                          <span class="md-ellipsis">
+                            
+                              11 min read
+                            
+                          </span>
+                        </div>
+                      </li>
+                    
+                  </ul>
+                </nav>
+              </li>
+            </ul>
+            
+          </nav>
+          
+        </div>
+      </div>
+    </div>
+    <article class="md-content__inner md-typeset">
+      
+        
+  
+
+
+
+  
+  
+
+
+<h1 id="scaling-chat-in-openvidu-meet-evaluating-three-transport-strategies-with-livekit">Scaling chat in OpenVidu Meet: evaluating three transport strategies with LiveKit<a class="headerlink" href="#scaling-chat-in-openvidu-meet-evaluating-three-transport-strategies-with-livekit" title="Anchor link to this section for reference">#</a></h1>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="light"><img alt="The three strategies for saving the chat of an OpenVidu Meet meeting: a REST call per message, a Hidden Participant that Meet joins to each meeting, and a copy over a WebSocket" class="round-corners" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/poster-light.png#only-light" title="Three strategies for saving the chat"></a>
+<a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="dark"><img alt="The three strategies for saving the chat of an OpenVidu Meet meeting: a REST call per message, a Hidden Participant that Meet joins to each meeting, and a copy over a WebSocket" class="round-corners" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/poster-dark.png#only-dark" title="Three strategies for saving the chat"></a></p>
+<p>Implementing a chat looks simple until it has to scale and survive failures in a high-availability deployment. In this post we explain the three strategies we considered to save the chat of every meeting in <a href="/latest/meet/">OpenVidu Meet</a> 3.11, problems and solutions we found along the way, the results of our benchmarks and the one we implemented.</p>
+<!-- more -->
+
+<h2 id="how-openvidu-meet-builds-on-livekit">How OpenVidu Meet builds on LiveKit<a class="headerlink" href="#how-openvidu-meet-builds-on-livekit" title="Anchor link to this section for reference">#</a></h2>
+<p>OpenVidu Meet is a finished videoconferencing application built on <a href="https://livekit.io" target="_blank" rel="noopener">LiveKit <span class="twemoji external-link-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M320 0c-17.7 0-32 14.3-32 32s14.3 32 32 32h82.7L201.3 265.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L448 109.3V192c0 17.7 14.3 32 32 32s32-14.3 32-32V32c0-17.7-14.3-32-32-32zM80 96c-44.2 0-80 35.8-80 80v256c0 44.2 35.8 80 80 80h256c44.2 0 80-35.8 80-80v-80c0-17.7-14.3-32-32-32s-32 14.3-32 32v80c0 8.8-7.2 16-16 16H80c-8.8 0-16-7.2-16-16V176c0-8.8 7.2-16 16-16h80c17.7 0 32-14.3 32-32s-14.3-32-32-32z"></path></svg></span></a>, the open source WebRTC framework. LiveKit carries everything live: audio, video and the chat, which travels between browsers through its data channels.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="light"><img alt="OpenVidu Meet on LiveKit: participants exchange audio, video and chat with LiveKit over WebRTC, joining with a token Meet signs for them, and use Meet's REST API; the Meet backend manages rooms, participants and recordings through LiveKit's server API, receives its webhooks, and stores rooms, users and recordings in MongoDB, Redis and storage" class="round-corners" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/meet-on-livekit-light.png#only-light"></a>
+<a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="dark"><img alt="OpenVidu Meet on LiveKit: participants exchange audio, video and chat with LiveKit over WebRTC, joining with a token Meet signs for them, and use Meet's REST API; the Meet backend manages rooms, participants and recordings through LiveKit's server API, receives its webhooks, and stores rooms, users and recordings in MongoDB, Redis and storage" class="round-corners" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/meet-on-livekit-dark.png#only-dark"></a></p>
+<p>Meet handles everything around the media: rooms, roles and permissions, recordings, and a REST API and webhooks for integrators who embed it. Its backend is stateless, so it can run many replicas behind a load balancer, with its state in MongoDB and Redis.</p>
+<p>Until now, the chat messages were only stored in the browser's memory and not persisted. Saving the chat means getting every message from that live path into the backend's database.</p>
+<h2 id="what-we-set-out-to-achieve">What we set out to achieve<a class="headerlink" href="#what-we-set-out-to-achieve" title="Anchor link to this section for reference">#</a></h2>
+<ul>
+<li><strong>History for latecomers.</strong> Whoever joins a meeting sees the conversation so far.</li>
+<li><strong>No lost messages.</strong> Not on a page reload, not when a server dies.</li>
+<li><strong>Horizontal scale.</strong> It works with any number of Meet replicas.</li>
+<li><strong>Instant live chat.</strong> Saving never slows down delivery between participants.</li>
+<li><strong>Same security.</strong> Chat permissions and end-to-end encryption still hold.</li>
+</ul>
+<h2 id="three-strategies-we-considered">Three strategies we considered<a class="headerlink" href="#three-strategies-we-considered" title="Anchor link to this section for reference">#</a></h2>
+<p>All three rely on LiveKit for live delivery. What sets them apart is how each server receives its copy of a message, persists it, and acknowledges it back to the sender.</p>
+<p><a class="glightbox" href="/assets/videos/blog/2026/12/scalable-chat-livekit-websocket/chat-strategies.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/2026/12/scalable-chat-livekit-websocket/chat-strategies.mp4" preload="none" muted="" playsinline="" loop=""></video></a></p>
+<p>Before measuring anything, this is what we expected from each one on paper:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>REST call per message</th>
+<th>Hidden Participant</th>
+<th>WebSocket</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What we expected to be good</td>
+<td>the simplest to build; any replica answers any request</td>
+<td>the backend receives the chat over the same data channel the participants use; LiveKit enforces the permissions; the server stores exactly what was delivered</td>
+<td>one small message on a socket that is already open; any replica stores any message; nothing to hold per meeting</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition info">
+<p class="admonition-title">How we measured</p>
+<ul>
+<li><strong>One laptop for everything</strong>: an AMD Ryzen 7 5700U (8 cores, 16 threads) running the <a href="/latest/docs/self-hosting/local/">OpenVidu local deployment</a> (LiveKit 1.13.7), MongoDB, Redis and Meet 3.11 on Node.js 24.</li>
+<li><strong>Simulated participants</strong>: Node.js processes with <code>@livekit/rtc-node</code> sending chat exactly as the Meet web app does, without audio or video.</li>
+<li><strong>What we read</strong>: the backend's CPU, memory and event loop delay, and how long each message took to be confirmed as saved.</li>
+<li><strong>Read the shape, not the absolute values</strong>: everything shared the same 8 cores.</li>
+</ul>
+</div>
+<h2 id="strategy-1-rest-call-per-message">Strategy 1: REST call per message<a class="headerlink" href="#strategy-1-rest-call-per-message" title="Anchor link to this section for reference">#</a></h2>
+<p><strong>We discarded the REST call before building it.</strong> Every message anyone types would become a request to Meet's REST API, the same API integrators and the web app depend on, and each one would wait for a full HTTP request before being confirmed. To check it, we measured a minimal prototype, with 40 meetings of 5 people saving their chat through it while we called four endpoints of the same API:</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="light"><img alt="Time within which 99% of the calls to four Meet REST API endpoints are answered while the same API saves the chat: about 10 to 30 ms with no chat, 70 to 120 ms at 200 messages per second and 13 to 16 seconds at 500" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/rest-api-p99-light.svg#only-light"></a>
+<a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="dark"><img alt="Time within which 99% of the calls to four Meet REST API endpoints are answered while the same API saves the chat: about 10 to 30 ms with no chat, 70 to 120 ms at 200 messages per second and 13 to 16 seconds at 500" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/rest-api-p99-dark.svg#only-dark"></a></p>
+<p>Up to 50 messages per second the API barely notices. At 200, most endpoints are already about 10 times slower. At 500, a call that took 8 ms takes 14 seconds, and confirming a chat message takes 30. The cost is not the write but the check: a request carries no state, so each one verifies the token and asks LiveKit for the room and the participant again before storing the message.</p>
+<h2 id="strategy-2-hidden-participant">Strategy 2: Hidden Participant<a class="headerlink" href="#strategy-2-hidden-participant" title="Anchor link to this section for reference">#</a></h2>
+<p>This strategy turns the backend into another participant in the meeting. For each meeting that saves its chat, one Meet replica joins the LiveKit room with LiveKit's Node SDK (<a href="https://github.com/livekit/node-sdks" target="_blank" rel="noopener"><code>@livekit/rtc-node</code> <span class="twemoji external-link-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M320 0c-17.7 0-32 14.3-32 32s14.3 32 32 32h82.7L201.3 265.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L448 109.3V192c0 17.7 14.3 32 32 32s32-14.3 32-32V32c0-17.7-14.3-32-32-32zM80 96c-44.2 0-80 35.8-80 80v256c0 44.2 35.8 80 80 80h256c44.2 0 80-35.8 80-80v-80c0-17.7-14.3-32-32-32s-32 14.3-32 32v80c0 8.8-7.2 16-16 16H80c-8.8 0-16-7.2-16-16V176c0-8.8 7.2-16 16-16h80c17.7 0 32-14.3 32-32s-14.3-32-32-32z"></path></svg></span></a>) as a participant nobody sees, which only listens for chat messages.</p>
+<p><a class="glightbox" href="/assets/videos/blog/2026/12/scalable-chat-livekit-websocket/chat-strategy-hidden-participant.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/2026/12/scalable-chat-livekit-websocket/chat-strategy-hidden-participant.mp4" preload="none" muted="" playsinline="" loop=""></video></a></p>
+<p>Browsers add it to the recipients of their chat messages, so LiveKit's data channels forward it a copy of each one, with LiveKit's permissions applied. The replica stores the message in MongoDB and confirms it to the sender.</p>
+<div class="admonition info">
+<p class="admonition-title">How is the replica selected?</p>
+<p>The Hidden Participant is created by the replica that receives LiveKit's webhook for the meeting. Selection is based on webhook delivery, not on how busy each replica is.</p>
+</div>
+<h3 id="how-many-meetings-one-replica-can-save">How many meetings one replica can save<a class="headerlink" href="#how-many-meetings-one-replica-can-save" title="Anchor link to this section for reference">#</a></h3>
+<p>Each saved meeting costs the backend one WebRTC connection, whatever its chat traffic. In our tests, with 10 to 200 meetings of two people, each sending one message every 5 seconds, we identified a performance bottleneck in <code>@livekit/rtc-node</code> 1.2.3, which became noticeable between 50 and 100 meetings: at 100, 67 of the 100 Hidden Participants could not even finish joining.</p>
+<p>Digging deeper, we traced much of the overhead to internal logs being forwarded to JavaScript for every room, even when they weren't needed. Disabling this forwarding significantly reduced CPU usage in our tests.</p>
+<p>We contributed the improvements upstream to help the LiveKit community:</p>
+<ul>
+<li><a href="https://github.com/livekit/node-sdks/pull/793" target="_blank" rel="noopener">livekit/node-sdks#793 <span class="twemoji external-link-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M320 0c-17.7 0-32 14.3-32 32s14.3 32 32 32h82.7L201.3 265.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L448 109.3V192c0 17.7 14.3 32 32 32s32-14.3 32-32V32c0-17.7-14.3-32-32-32zM80 96c-44.2 0-80 35.8-80 80v256c0 44.2 35.8 80 80 80h256c44.2 0 80-35.8 80-80v-80c0-17.7-14.3-32-32-32s-32 14.3-32 32v80c0 8.8-7.2 16-16 16H80c-8.8 0-16-7.2-16-16V176c0-8.8 7.2-16 16-16h80c17.7 0 32-14.3 32-32s-14.3-32-32-32z"></path></svg></span></a> — avoids unnecessary log forwarding.</li>
+<li><a href="https://github.com/livekit/node-sdks/pull/792" target="_blank" rel="noopener">livekit/node-sdks#792 <span class="twemoji external-link-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M320 0c-17.7 0-32 14.3-32 32s14.3 32 32 32h82.7L201.3 265.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L448 109.3V192c0 17.7 14.3 32 32 32s32-14.3 32-32V32c0-17.7-14.3-32-32-32zM80 96c-44.2 0-80 35.8-80 80v256c0 44.2 35.8 80 80 80h256c44.2 0 80-35.8 80-80v-80c0-17.7-14.3-32-32-32s-32 14.3-32 32v80c0 8.8-7.2 16-16 16H80c-8.8 0-16-7.2-16-16V176c0-8.8 7.2-16 16-16h80c17.7 0 32-14.3 32-32s-14.3-32-32-32z"></path></svg></span></a> — improves performance when joining and leaving thousands of rooms.</li>
+</ul>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="light"><img alt="Backend CPU while saving the chat of 10, 50, 100 and 200 meetings: with rtc-node as published it reaches 1.3 cores at 100 meetings; with the log capture off it stays at 0.4 cores for 100 meetings and 0.95 for 200" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/e1-cpu-light.svg#only-light"></a>
+<a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="dark"><img alt="Backend CPU while saving the chat of 10, 50, 100 and 200 meetings: with rtc-node as published it reaches 1.3 cores at 100 meetings; with the log capture off it stays at 0.4 cores for 100 meetings and 0.95 for 200" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/e1-cpu-dark.svg#only-dark"></a></p>
+<h3 id="where-it-hit-its-limits">Where it hit its limits<a class="headerlink" href="#where-it-hit-its-limits" title="Anchor link to this section for reference">#</a></h3>
+<p>Even with the patch, three things kept counting against it. The numbers are in <a href="#comparing-both">Comparing both</a>.</p>
+<ul>
+<li>
+<p><strong>Every meeting costs a connection.</strong> Each saved meeting holds a WebRTC connection on one replica's single event loop, whether anyone writes or not, and needs a network path from Meet to the media server.</p>
+</li>
+<li>
+<p><strong>A media server restart could interrupt chat persistence.</strong> The Hidden Participant could reconnect before the other participants, causing LiveKit to rebuild the room without Meet's settings. Handling this required additional lifecycle logic.</p>
+</li>
+<li>
+<p><strong>A crashed replica cannot be replaced immediately.</strong> Its Hidden Participants disappear without notice, so another replica must wait for LiveKit to detect their departure before taking over.</p>
+</li>
+</ul>
+<h2 id="strategy-3-websocket">Strategy 3: WebSocket<a class="headerlink" href="#strategy-3-websocket" title="Anchor link to this section for reference">#</a></h2>
+<p>Live delivery stays as it was: each browser also sends a copy of every message it writes, <code>{ messageId, text }</code>, over Meet's realtime WebSocket to one replica, which stores it and answers with the message id on the same socket. Nothing else happens per message:</p>
+<p><a class="glightbox" href="/assets/videos/blog/2026/12/scalable-chat-livekit-websocket/chat-strategy-websocket.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/2026/12/scalable-chat-livekit-websocket/chat-strategy-websocket.mp4" preload="none" muted="" playsinline="" loop=""></video></a></p>
+<ul>
+<li><strong>Checked on connection.</strong> The replica validates the participant's token, permissions, LiveKit presence and meeting settings once when the socket opens. Messages only require a database write.</li>
+<li><strong>Revoked when needed.</strong> Kicks, permission changes, departures and meeting endings close affected sockets.</li>
+<li><strong>Opened on demand.</strong> Read-only participants use no server resources. Unresponsive sockets are reopened after 5 seconds.</li>
+<li><strong>Rate-limited per sender.</strong> Each replica allows 5 messages per second, with bursts of up to 20. Excess messages aren't acknowledged, so the browser retries them later.</li>
+</ul>
+<p>There is no Redis on the path of a message and no room affinity: any replica stores any message, and MongoDB is the only state they share for it. Encrypted rooms send no copy.</p>
+<h3 id="where-it-hit-its-limits_1">Where it hit its limits<a class="headerlink" href="#where-it-hit-its-limits_1" title="Anchor link to this section for reference">#</a></h3>
+<p>It has limits too:</p>
+<ul>
+<li><strong>The write is the limit, not the meeting.</strong> An open meeting costs nothing until someone writes, so what saturates a replica is the messages it stores in MongoDB.</li>
+<li><strong>A dead replica is replaced by the next reconnection.</strong> Its sockets close, the browsers reconnect through the load balancer to another replica and resend what was not confirmed; there is nothing to take over.</li>
+<li><strong>It asks more of the edge.</strong> Every participant who writes holds one more connection to Meet and the load balancer has to carry WebSockets. Many participants behind one address reconnecting at once may hit its API rate limit and retry with backoff.</li>
+</ul>
+<p><a class="glightbox" href="/assets/videos/blog/2026/12/scalable-chat-livekit-websocket/chat-failover.mp4" data-type="video"><video class="round-corners lazy-video" src="/assets/videos/blog/2026/12/scalable-chat-livekit-websocket/chat-failover.mp4" preload="none" muted="" playsinline="" loop=""></video></a></p>
+<h2 id="comparing-both">Comparing both<a class="headerlink" href="#comparing-both" title="Anchor link to this section for reference">#</a></h2>
+<p>We built the Hidden Participant and the WebSocket, hardened and optimized both the same way, and measured them side by side: under load, with many meetings and when a replica dies.</p>
+<p>Both rely on the same three pieces to lose nothing, with no message queue:</p>
+<ol>
+<li><strong>An id per message.</strong> The browser gives each message a UUID. MongoDB has a unique index on room, sender and message id and the server stores with an upsert, so a message stored twice is stored once and the integrator's <code>chatMessageReceived</code> webhook is sent at most once.</li>
+<li><strong>A confirmation.</strong> Once the message is in MongoDB, the server confirms its id to the sender. A failed write confirms nothing.</li>
+<li><strong>A resend buffer in the browser.</strong> Each browser keeps its unconfirmed messages in order, one on its way at a time, and sends it again every 5 seconds until it is confirmed.</li>
+</ol>
+<p>Under load, a replica writes together the messages that arrive while its previous write is in flight, without waiting to form a group.</p>
+<h3 id="how-many-meetings-can-one-replica-save">How many meetings can one replica save?<a class="headerlink" href="#how-many-meetings-can-one-replica-save" title="Anchor link to this section for reference">#</a></h3>
+<p>One replica can save chat from around 300 meetings using the Hidden Participant approach, compared with about 1,000 using the WebSocket approach, before more than 1 in 100 messages takes over a second to save.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="light"><img alt="Meetings of two that one replica can save before 1 in 100 messages takes over a second to be saved: 300 with the Hidden Participant, 1,000 with the WebSocket" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/capacity-light.svg#only-light"></a>
+<a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="dark"><img alt="Meetings of two that one replica can save before 1 in 100 messages takes over a second to be saved: 300 with the Hidden Participant, 1,000 with the WebSocket" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/capacity-dark.svg#only-dark"></a></p>
+<p>The Hidden Participant was consistent across three runs: at 400 meetings its event loop saturated and only 28% of messages were saved within the run. The WebSocket figure ranges from about 800 to 1,000: two runs kept 99% of messages within a second at 1,000 meetings and the third crossed the threshold there. At 1,500, the laptop generating the load was the bottleneck.</p>
+<p><strong>The Hidden Participant pays for every meeting it joins, the WebSocket only for the messages it writes</strong>: at 300 meetings the Hidden Participant used 1 CPU core and 900 MB, at 1,000 meetings the WebSocket 0.45 cores and 370 MB.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="light"><img alt="CPU, memory and the time within which 99% of messages are saved of one replica saving the chat of 10 to 1,000 meetings of two: the Hidden Participant reaches 1.4 cores, 1.1 GB and over a minute at 400 meetings; the WebSocket 0.45 cores, 370 MB and 0.8 seconds at 1,000" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/saturation-light.svg#only-light"></a>
+<a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="dark"><img alt="CPU, memory and the time within which 99% of messages are saved of one replica saving the chat of 10 to 1,000 meetings of two: the Hidden Participant reaches 1.4 cores, 1.1 GB and over a minute at 400 meetings; the WebSocket 0.45 cores, 370 MB and 0.8 seconds at 1,000" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/saturation-dark.svg#only-dark"></a></p>
+<h3 id="throughput-half-the-cpu-at-every-rate">Throughput: half the CPU at every rate<a class="headerlink" href="#throughput-half-the-cpu-at-every-rate" title="Anchor link to this section for reference">#</a></h3>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="light"><img alt="Meet replica CPU while saving the chat of 40 meetings of 5: the WebSocket uses 0.21, 0.55 and 0.83 cores at 50, 200 and 500 messages per second; the Hidden Participant 0.42, 1.15 and 1.73, with its event loop 99% busy at 500" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/cpu-transports-light.svg#only-light"></a>
+<a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="dark"><img alt="Meet replica CPU while saving the chat of 40 meetings of 5: the WebSocket uses 0.21, 0.55 and 0.83 cores at 50, 200 and 500 messages per second; the Hidden Participant 0.42, 1.15 and 1.73, with its event loop 99% busy at 500" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/cpu-transports-dark.svg#only-dark"></a></p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="light"><img alt="Time within which 99% of messages are confirmed as saved: the WebSocket takes 10, 16 and 30 ms at 50, 200 and 500 messages per second; the Hidden Participant 18 ms, 46 ms and 1.2 seconds" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/confirm-p99-light.svg#only-light"></a>
+<a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="dark"><img alt="Time within which 99% of messages are confirmed as saved: the WebSocket takes 10, 16 and 30 ms at 50, 200 and 500 messages per second; the Hidden Participant 18 ms, 46 ms and 1.2 seconds" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/confirm-p99-dark.svg#only-dark"></a></p>
+<table>
+<thead>
+<tr>
+<th>Messages/s</th>
+<th>Hidden Participant CPU</th>
+<th>Half / 99% saved within</th>
+<th>WebSocket CPU</th>
+<th>Half / 99% saved within</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>50</td>
+<td>0.42 cores</td>
+<td>7 ms / 18 ms</td>
+<td>0.21 cores</td>
+<td>4 ms / 10 ms</td>
+</tr>
+<tr>
+<td>200</td>
+<td>1.15 cores</td>
+<td>14 ms / 46 ms</td>
+<td>0.55 cores</td>
+<td>5 ms / 16 ms</td>
+</tr>
+<tr>
+<td>500</td>
+<td>1.73 cores, loop 99% busy</td>
+<td>0.2 s / 1.2 s</td>
+<td>0.83 cores</td>
+<td>12 ms / 30 ms</td>
+</tr>
+</tbody>
+</table>
+<p>Both confirmed every message. At 500 messages per second, the Hidden Participant's saturated replica varied between runs, with a median confirmation time of 0.2 to 2.9 seconds.</p>
+<h3 id="impact-on-the-rest-api">Impact on the REST API<a class="headerlink" href="#impact-on-the-rest-api" title="Anchor link to this section for reference">#</a></h3>
+<p>Neither of the two strategies sends chat messages through Meet's REST API, but both save them in the same Node.js process that serves it. We called the same four endpoints as in the REST prototype while each strategy saved the chat of 40 meetings of 5. With the WebSocket, every endpoint answered within 18 ms at every rate, independent of the chat traffic. With the Hidden Participant, they took 0.3 to 0.86 seconds at 500 messages per second, once its replica was saturated.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="light"><img alt="Time within which 99% of GET /rooms/{roomId} calls are answered while the same replica saves 0 to 500 chat messages per second: with the Hidden Participant it goes from 8 ms to 30 ms at 200 and 0.77 seconds at 500; with the WebSocket it stays between 8 and 12 ms" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/api-impact-light.svg#only-light"></a>
+<a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="dark"><img alt="Time within which 99% of GET /rooms/{roomId} calls are answered while the same replica saves 0 to 500 chat messages per second: with the Hidden Participant it goes from 8 ms to 30 ms at 200 and 0.77 seconds at 500; with the WebSocket it stays between 8 and 12 ms" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/api-impact-dark.svg#only-dark"></a></p>
+<h3 id="what-the-whole-system-pays">What the whole system pays<a class="headerlink" href="#what-the-whole-system-pays" title="Anchor link to this section for reference">#</a></h3>
+<p>The Hidden Participant also loads LiveKit: with two replicas saving 40 messages per second, LiveKit's CPU doubled, while MongoDB's stayed the same because both strategies write the same messages.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="light"><img alt="CPU of the whole system with two Meet replicas saving 40 messages per second: with the Hidden Participant the Meet replicas use 0.32 cores, LiveKit 0.25, MongoDB 0.09 and Redis 0.02; with the WebSocket the replicas use 0.13, LiveKit 0.12, MongoDB 0.09 and Redis 0.01" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/system-cpu-light.svg#only-light"></a>
+<a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="dark"><img alt="CPU of the whole system with two Meet replicas saving 40 messages per second: with the Hidden Participant the Meet replicas use 0.32 cores, LiveKit 0.25, MongoDB 0.09 and Redis 0.02; with the WebSocket the replicas use 0.13, LiveKit 0.12, MongoDB 0.09 and Redis 0.01" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/system-cpu-dark.svg#only-dark"></a></p>
+<h3 id="idle-meetings-and-floods">Idle meetings and floods<a class="headerlink" href="#idle-meetings-and-floods" title="Anchor link to this section for reference">#</a></h3>
+<ul>
+<li>
+<p><strong>Idle meetings cost the WebSocket almost nothing.</strong> It opens a connection only when the first message arrives. As a result, 200 idle meetings with two participants use just 0.01 CPU cores and 200 MB of memory. The Hidden Participant maintains a LiveKit connection from the start of each meeting, using 0.12 cores and 520 MB for the same 200 idle meetings.</p>
+</li>
+<li>
+<p><strong>A flood mostly affects the client sending it.</strong> A client sending 1,000 messages per second got about 300 of them stored with either strategy, and every other message was confirmed. Rejecting the excess cost 0.07 CPU cores with the WebSocket and 1.41 with the Hidden Participant, which must receive and read every message LiveKit forwards to it.</p>
+</li>
+</ul>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="light"><img alt="Meet replica CPU with 200 idle meetings of two (Hidden Participant 0.12 cores, WebSocket 0.01) and while refusing one client that sends 1,000 messages per second (Hidden Participant 1.41 cores, WebSocket 0.07)" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/extremes-light.svg#only-light"></a>
+<a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="dark"><img alt="Meet replica CPU with 200 idle meetings of two (Hidden Participant 0.12 cores, WebSocket 0.01) and while refusing one client that sends 1,000 messages per second (Hidden Participant 1.41 cores, WebSocket 0.07)" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/extremes-dark.svg#only-dark"></a></p>
+<h3 id="when-a-replica-dies">When a replica dies<a class="headerlink" href="#when-a-replica-dies" title="Anchor link to this section for reference">#</a></h3>
+<p>The chaos tests showed no message loss or duplication with either strategy when a replica was killed, stopped or frozen, the network was interrupted or reset, or Redis or MongoDB were paused or restarted.</p>
+<p>Both strategies also recovered from LiveKit restarts, but differently. The WebSocket passed every test without joining the meeting. With the Hidden Participant, after the lifecycle fix, chat persistence resumed about 23 seconds after LiveKit came back.</p>
+<p>The biggest difference appeared when a replica crashed. We tracked this scenario second by second in the final test: 40 participants across 20 meetings, each sending one message per second. One of the two replicas was killed 30 seconds into the test, affecting 20 of the 40 senders shown in the charts.</p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="light"><img alt="Unconfirmed messages of the senders served by the killed replica, on a log scale: with the WebSocket at most 17 messages wait and all are saved 1.3 seconds after the failure; with the Hidden Participant the backlog grows to about 400 messages in 20 seconds and is saved in steps until 31 seconds after the failure" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/failover-backlog-light.svg#only-light"></a>
+<a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="dark"><img alt="Unconfirmed messages of the senders served by the killed replica, on a log scale: with the WebSocket at most 17 messages wait and all are saved 1.3 seconds after the failure; with the Hidden Participant the backlog grows to about 400 messages in 20 seconds and is saved in steps until 31 seconds after the failure" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/failover-backlog-dark.svg#only-dark"></a></p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="light"><img alt="CPU of the surviving replica, 2-second mean: with the WebSocket it stays near 0.1 cores, with a brief rise to 0.2 as the sockets reconnect; with the Hidden Participant it peaks at 0.4 to 0.6 cores three times, 5 seconds apart, while it saves the backlog and settles at 0.23 cores" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/failover-cpu-light.svg#only-light"></a>
+<a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="dark"><img alt="CPU of the surviving replica, 2-second mean: with the WebSocket it stays near 0.1 cores, with a brief rise to 0.2 as the sockets reconnect; with the Hidden Participant it peaks at 0.4 to 0.6 cores three times, 5 seconds apart, while it saves the backlog and settles at 0.23 cores" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/failover-cpu-dark.svg#only-dark"></a></p>
+<p><a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="light"><img alt="Memory of the surviving replica: with the WebSocket it goes from about 180 MB to 195 MB; with the Hidden Participant from about 305 MB to 425 MB as it joins the meetings of the dead replica" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/failover-memory-light.svg#only-light"></a>
+<a class="glightbox" data-type="image" data-width="100%" data-height="auto" data-desc-position="bottom" data-gallery="dark"><img alt="Memory of the surviving replica: with the WebSocket it goes from about 180 MB to 195 MB; with the Hidden Participant from about 305 MB to 425 MB as it joins the meetings of the dead replica" loading="lazy" src="../../../../../assets/images/blog/2026/12/scalable-chat-livekit-websocket/failover-memory-dark.svg#only-dark"></a></p>
+<table>
+<thead>
+<tr>
+<th>Median of 3 runs</th>
+<th>Hidden Participant</th>
+<th>WebSocket</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First message saved after the failure</td>
+<td>20.4 s</td>
+<td>0.8 s</td>
+</tr>
+<tr>
+<td>Backlog saved</td>
+<td>31.3 s</td>
+<td>1.3 s</td>
+</tr>
+<tr>
+<td>Longest wait of a message</td>
+<td>25.0 s</td>
+<td>1.3 s</td>
+</tr>
+<tr>
+<td>Surviving replica CPU, before and after</td>
+<td>0.16 and 0.23 cores</td>
+<td>0.07 and 0.08 cores</td>
+</tr>
+<tr>
+<td>Extra CPU in the first minute</td>
+<td>4.0 CPU-seconds</td>
+<td>1.4 CPU-seconds</td>
+</tr>
+<tr>
+<td>Surviving replica memory, before and after</td>
+<td>294 and 421 MB</td>
+<td>177 and 194 MB</td>
+</tr>
+<tr>
+<td>LiveKit CPU before the failure</td>
+<td>0.25 cores</td>
+<td>0.13 cores</td>
+</tr>
+<tr>
+<td>Messages lost or duplicated</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<h2 id="conclusion">Conclusion<a class="headerlink" href="#conclusion" title="Anchor link to this section for reference">#</a></h2>
+<p>We chose the WebSocket. Under the same conditions and on the same laptop, it consistently outperformed the Hidden Participant:</p>
+<ul>
+<li><strong>Capacity.</strong> One replica saves about 1,000 meetings, compared with 300 for the Hidden Participant, using roughly half the CPU at every message rate.</li>
+<li><strong>The REST API.</strong> Chat traffic does not affect its response times. With the Hidden Participant, the API slowed down once the replica became saturated. The REST-per-message approach made it unusable.</li>
+<li><strong>A dead replica.</strong> Chat persistence resumes in about one second, rather than around 30.</li>
+<li><strong>The extremes.</strong> Idle meetings and flooding clients add very little overhead.</li>
+</ul>
+<p>For related configuration and deployment details, see:</p>
+<ul>
+<li><a href="/latest/meet/">OpenVidu Meet</a>, the self-hosted videoconferencing application this chat belongs to.</li>
+<li><a href="/latest/docs/self-hosting/deployment-types/">OpenVidu High Availability</a>, for running multiple Meet replicas.</li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+  
+
+
+  
+    
+  
+
+
+
+      
+    </article>
+  </div>
+
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        
+
+
+<footer class="md-footer">
+
+  
+  
+    
+      
+        
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer">
+
+        
+        
+          
+          <a href="../../15/ai-in-video-calls-on-your-own-hardware/" class="md-footer__link md-footer__link--prev" aria-label="Previous: AI in video calls on your own hardware: what runs in 2026">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                AI in video calls on your own hardware: what runs in 2026
+              </div>
+            </div>
+          </a>
+        
+
+        
+        
+      </nav>
+    
+  
+
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+
+      <div class="grid-container footer-grid">
+
+        <div class="footer-column grid-20 tablet-grid-50 mobile-grid-100">
+          <h4>SOCIAL</h4>
+          
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/OpenVidu" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://x.com/openvidu" target="_blank" rel="noopener" title="x.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"></path></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://openvidu.medium.com/" target="_blank" rel="noopener" title="openvidu.medium.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4.21 0A4.2 4.2 0 0 0 0 4.21v15.58A4.2 4.2 0 0 0 4.21 24h15.58A4.2 4.2 0 0 0 24 19.79v-1.093a5 5 0 0 1-.422.02c-2.577 0-4.027-2.146-4.09-4.832a8 8 0 0 1 .022-.708c.093-1.186.475-2.241 1.105-3.022a3.9 3.9 0 0 1 1.395-1.1c.468-.237 1.127-.367 1.664-.367h.023q.151 0 .303.01V4.211A4.2 4.2 0 0 0 19.79 0Zm.198 5.583h4.165l3.588 8.435 3.59-8.435h3.864v.146l-.019.004c-.705.16-1.063.397-1.063 1.254h-.003l.003 10.274c.06.676.424.885 1.063 1.03l.02.004v.145h-4.923v-.145l.019-.005c.639-.144.994-.353 1.054-1.03V7.267l-4.745 11.15h-.261L6.15 7.569v9.445c0 .857.358 1.094 1.063 1.253l.02.004v.147H4.405v-.147l.019-.004c.705-.16 1.065-.397 1.065-1.253V6.987c0-.857-.358-1.094-1.064-1.254l-.018-.004zm19.25 3.668c-1.086.023-1.733 1.323-1.813 3.124H24V9.298a1.4 1.4 0 0 0-.342-.047m-1.862 3.632c-.1 1.756.86 3.239 2.204 3.634v-3.634z"></path></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://www.youtube.com/@openvidu" target="_blank" rel="noopener" title="www.youtube.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M23.498 6.186a3.02 3.02 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.02 3.02 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.02 3.02 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.02 3.02 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814M9.545 15.568V8.432L15.818 12z"></path></svg>
+    </a>
+  
+</div>
+        </div>
+
+        <div class="footer-column grid-25 tablet-grid-50 mobile-grid-100">
+
+          <div class="subscription">
+            <h4>NEWSLETTER</h4>
+            <div class="md-copyright__highlight" style="font-size: .64rem">Keep up with OpenVidu news. Enter your e-mail and subscribe to our newsletter!</div>
+            
+            <div style="width:100%; padding-top: .4rem;">
+                <div id="mc_embed_signup">
+                    <form action="//openvidu.us16.list-manage.com/subscribe/post?u=5cccadc0d9ef9bab689a3c70f&amp;id=43f63ba2f8" method="post" id="mc-embedded-subscribe-form" name="mc-embedded-subscribe-form" target="_blank">
+                      <div id="mc_embed_signup_scroll" class="form-group subscribe-form-input" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                          <input type="email" value="" name="EMAIL" class="footer-subscribe-input" id="mce-EMAIL" placeholder="Email Address" aria-label="Email address" required="" style="flex: 1 1 120px; min-width: 0;">
+                          
+                          <div style="position: absolute; left: -5000px;" aria-hidden="true"><input type="text" name="b_5cccadc0d9ef9bab689a3c70f_43f63ba2f8" tabindex="-1" value=""></div>
+                          <div class="md-typeset" style="flex-shrink: 0;"><input type="submit" value="Subscribe" name="subscribe" id="mc-embedded-subscribe" class="md-button"></div>
+                      </div>
+                    </form>
+                </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="footer-column footer-products-gap grid-20 tablet-grid-50 mobile-grid-100">
+          <h4>PRODUCTS</h4>
+          <div class="footer-conditions-list">
+            
+            <a href="/latest/meet/">OpenVidu Meet</a>
+            <a href="/latest/docs/">OpenVidu Platform</a>
+            <a href="../../../../../openvidu-meet-vs-openvidu-platform/">Compare Meet vs Platform</a>
+          </div>
+        </div>
+
+        <div class="footer-column grid-20 tablet-grid-50 mobile-grid-100">
+          <h4>LEGAL</h4>
+          <div>
+            <div class="grid-100 tablet-grid-50 mobile-grid-50" style="padding-left: 0; padding-right: 0;">
+              <div class="md-copyright">
+                <div class="md-copyright__highlight">
+                  2026 © OpenVidu<br>
+                  <a href="#__consent">Change cookie settings</a>
+                </div>
+              </div>
+            </div>
+            <div class="grid-100 tablet-grid-50 mobile-grid-50" style="padding-left: 0; padding-right: 0;">
+              <div class="footer-conditions-list">
+                <a href="../../../../../conditions/privacy-policy/">Privacy policy</a>
+                <a href="../../../../../conditions/cookie-policy/">Cookie policy</a>
+                <a href="../../../../../conditions/terms-of-service/">Terms of service</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-column grid-15 tablet-grid-50 mobile-grid-100">
+          <h4>ACKNOWLEDGMENTS</h4>
+          <a href="../../../../../acknowledgments/" style="display: flex; gap: 8px;">
+            <img class="acknowledgments-footer" style="max-width: 260px; width: 100%;" src="../../../../../assets/images/sponsors/acknowledgments.png" alt="Acknowledgments" loading="lazy" width="509" height="154">
+          </a>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+      <div class="md-consent" data-md-component="consent" id="__consent" hidden="">
+        <div class="md-consent__overlay"></div>
+        <aside class="md-consent__inner">
+          <form class="md-consent__form md-grid md-typeset" name="consent">
+            <h4>Cookie consent</h4>
+<p>With your permission, we use <strong>Google Analytics</strong> (by Google) to count visits and see which pages are useful, so we can improve the site. It is off until you choose. You can change your choice at any time with "Change cookie settings" at the bottom of every page. <a href="/conditions/cookie-policy/" target="_blank">See cookie policy</a>
+</p>
+
+
+  
+    <input type="checkbox" name="analytics" hidden="">
+  
+
+<p class="md-consent__current" hidden=""></p>
+<div class="md-consent__controls">
+  <button class="md-button md-button--primary" data-consent-accept="">Accept</button>
+  <button type="reset" class="md-button md-button--primary">Reject</button>
+</div>
+<script>
+  (function () {
+    var form = document.forms.consent
+    form.querySelector("[data-consent-accept]").addEventListener("click", function () {
+      for (var input of form.elements)
+        if (input.name && input.type === "checkbox") input.checked = true
+    })
+    var saved = __md_get("__consent")
+    if (saved) {
+      var current = form.querySelector(".md-consent__current")
+      current.textContent = saved.analytics
+        ? "Your current choice: accepted. Google Analytics is on."
+        : "Your current choice: rejected. Google Analytics is off."
+      current.hidden = false
+    }
+  })()
+</script>
+          </form>
+        </aside>
+      </div>
+      <script>var consent=__md_get("__consent");if(consent)for(var input of document.forms.consent.elements)input.name&&(input.checked=consent[input.name]||!1);else"file:"!==location.protocol&&setTimeout((function(){document.querySelector("[data-md-component=consent]").hidden=!1}),250);var form=document.forms.consent;for(var action of["submit","reset"])form.addEventListener(action,(function(e){if(e.preventDefault(),"reset"===e.type)for(var n of document.forms.consent.elements)n.name&&(n.checked=!1);__md_set("__consent",Object.fromEntries(Array.from(new FormData(form).keys()).map((function(e){return[e,!0]})))),location.hash="",location.reload()}))</script>
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["announce.dismiss", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.tooltips", "navigation.tabs", "navigation.tracking", "navigation.footer", "navigation.path", "navigation.prune", "navigation.top", "navigation.indexes", "search.suggest", "search.highlight"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
+    
+    
+
+
+<script src="../../../../../javascripts/glightbox-gallery.js"></script>
+
+
+
+
+
+
+
+
+<script src="../../../../../javascripts/lazy-video.js"></script>
+
+
+
+
+
+
+
+
+
+      <script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+
+
+
+
+  
+<script src="../../../../../assets/javascripts/glightbox.min.js"></script><script id="init-glightbox">document.querySelectorAll('.glightbox').forEach(function(element) {
+    try {
+        var img = element.querySelector('img');
+        if (img) {
+            const imageSrc = img.dataset.src || img.src;
+            if (imageSrc) {
+                element.setAttribute('href', imageSrc);
+            } else {
+                console.log('No img element with src or data-src attribute found');
+            }
+        } else {
+            console.log('No img element found');
+        }
+    } catch (error) {
+        console.log('Error:', error);
+    }
+});
+const glightboxOptions = {"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"};
+</script></body></html>

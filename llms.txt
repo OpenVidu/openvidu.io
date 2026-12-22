@@ -51,6 +51,7 @@ OpenVidu is self-hosted: it runs on infrastructure you control. Two products sha
 - [OpenVidu 3.10.0 release notes](https://openvidu.io/blog/2026/11/27/release-3100/index.md): OpenVidu 3.10.0 is out with live broadcasts, locked rooms and reactions in Meet, plus a new Dashboard and Participant Passthrough Egress.
 - [AI in video calls on your own hardware: what runs in 2026](https://openvidu.io/blog/2026/12/15/ai-in-video-calls-on-your-own-hardware/index.md): Which AI in video calls runs on your own hardware in 2026, locally on the device or on your servers: captions, summaries, blur, real numbers, licence traps.
 - [Monitor self-hosted video calls with the new OpenVidu Dashboard](https://openvidu.io/blog/2026/12/01/new-openvidu-dashboard/index.md): OpenVidu 3.10 ships a rebuilt dashboard to watch rooms, participants and recordings live and to analyze usage and call quality over time.
+- [Scaling chat in OpenVidu Meet: three transport strategies with LiveKit](https://openvidu.io/blog/2026/12/22/scalable-chat-livekit-websocket/index.md): How OpenVidu Meet saves every chat message of a LiveKit meeting across replicas, the three designs we measured and why a WebSocket copy won.
 
 ## OpenVidu Meet
 

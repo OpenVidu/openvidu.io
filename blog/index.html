@@ -184,6 +184,12 @@
       "blogPost": [
         {
           "@type": "BlogPosting",
+          "headline": "Scaling chat in OpenVidu Meet: three transport strategies with LiveKit",
+          "url": "https://openvidu.io/blog/2026/12/22/scalable-chat-livekit-websocket/",
+          "datePublished": "2026-12-22"
+        },
+        {
+          "@type": "BlogPosting",
           "headline": "AI in video calls on your own hardware: what runs in 2026",
           "url": "https://openvidu.io/blog/2026/12/15/ai-in-video-calls-on-your-own-hardware/",
           "datePublished": "2026-12-15"
@@ -600,7 +606,7 @@
               <ul class="md-source__facts">
                 <li class="md-source__fact md-source__fact--version">v3.10.0</li>
                 <li class="md-source__fact md-source__fact--stars">2.2k</li>
-                <li class="md-source__fact md-source__fact--forks">483</li>
+                <li class="md-source__fact md-source__fact--forks">484</li>
               </ul>
             
           </div>
@@ -1670,6 +1676,58 @@
       <nav class="md-post__authors md-typeset">
         
           <span class="md-author">
+            <img src="https://openvidu.io/assets/images/about-us/authorCS.jpg" alt="Carlos Santos">
+          </span>
+        
+      </nav>
+    
+    <div class="md-post__meta md-meta">
+      <ul class="md-meta__list">
+        <li class="md-meta__item">
+          <time datetime="2026-12-22 00:00:00+00:00">December 22, 2026</time></li>
+        
+          <li class="md-meta__item">
+            in
+            
+              <a href="category/openvidu-meet/" class="md-meta__link">OpenVidu Meet</a>, 
+              <a href="category/research/" class="md-meta__link">Research</a></li>
+        
+        
+          
+          <li class="md-meta__item">
+            
+              11 min read
+            
+          </li>
+        
+        
+      </ul>
+      
+    </div>
+  </header>
+  <div class="md-post__content md-typeset">
+    <h2 id="scaling-chat-in-openvidu-meet-evaluating-three-transport-strategies-with-livekit"><a class="toclink" href="2026/12/22/scalable-chat-livekit-websocket/">Scaling chat in OpenVidu Meet: evaluating three transport strategies with LiveKit</a></h2>
+<p><img alt="The three strategies for saving the chat of an OpenVidu Meet meeting: a REST call per message, a Hidden Participant that Meet joins to each meeting, and a copy over a WebSocket" class="round-corners" src="/assets/images/blog/2026/12/scalable-chat-livekit-websocket/poster-light.png#only-light" title="Three strategies for saving the chat">
+<img alt="The three strategies for saving the chat of an OpenVidu Meet meeting: a REST call per message, a Hidden Participant that Meet joins to each meeting, and a copy over a WebSocket" class="round-corners" src="/assets/images/blog/2026/12/scalable-chat-livekit-websocket/poster-dark.png#only-dark" title="Three strategies for saving the chat"></p>
+<p>Implementing a chat looks simple until it has to scale and survive failures in a high-availability deployment. In this post we explain the three strategies we considered to save the chat of every meeting in <a href="/latest/meet/">OpenVidu Meet</a> 3.11, problems and solutions we found along the way, the results of our benchmarks and the one we implemented.</p>
+
+    
+      <nav class="md-post__action">
+        <a href="2026/12/22/scalable-chat-livekit-websocket/">
+          Continue reading
+        </a>
+      </nav>
+    
+    
+  </div>
+</article>
+      
+        <article class="md-post md-post--excerpt">
+  <header class="md-post__header">
+    
+      <nav class="md-post__authors md-typeset">
+        
+          <span class="md-author">
             <img src="https://openvidu.io/assets/images/about-us/authorFG.jpg" alt="Francisco Gortázar">
           </span>
         
@@ -2129,59 +2187,6 @@
     
       <nav class="md-post__action">
         <a href="2026/10/13/black-hole-node/">
-          Continue reading
-        </a>
-      </nav>
-    
-    
-  </div>
-</article>
-      
-        <article class="md-post md-post--excerpt">
-  <header class="md-post__header">
-    
-      <nav class="md-post__authors md-typeset">
-        
-          <span class="md-author">
-            <img src="https://openvidu.io/assets/images/about-us/authorJCM.jpg" alt="Juan Carlos Moreno">
-          </span>
-        
-      </nav>
-    
-    <div class="md-post__meta md-meta">
-      <ul class="md-meta__list">
-        <li class="md-meta__item">
-          <time datetime="2026-10-07 00:00:00+00:00">October 7, 2026</time></li>
-        
-          <li class="md-meta__item">
-            in
-            
-              <a href="category/ai/" class="md-meta__link">AI</a>, 
-              <a href="category/openvidu/" class="md-meta__link">OpenVidu</a></li>
-        
-        
-          
-          <li class="md-meta__item">
-            
-              7 min read
-            
-          </li>
-        
-        
-      </ul>
-      
-    </div>
-  </header>
-  <div class="md-post__content md-typeset">
-    <h2 id="introducing-the-openvidu-agent-plugin-for-coding-agents"><a class="toclink" href="2026/10/07/openvidu-agent-plugin/">Introducing the OpenVidu Agent Plugin for coding agents</a></h2>
-<p><img alt="The OpenVidu Agent Plugin: the OpenVidu documentation server and the version, edition and product skill, installed in one step in Claude Code, VS Code, GitHub Copilot, Codex, Cursor and Kiro" class="round-corners" src="/assets/images/blog/2026/10/openvidu-agent-plugin/poster-light.webp#only-light" title="The OpenVidu Agent Plugin">
-<img alt="The OpenVidu Agent Plugin: the OpenVidu documentation server and the version, edition and product skill, installed in one step in Claude Code, VS Code, GitHub Copilot, Codex, Cursor and Kiro" class="round-corners" src="/assets/images/blog/2026/10/openvidu-agent-plugin/poster-dark.webp#only-dark" title="The OpenVidu Agent Plugin"></p>
-<p>Many developers already let a coding agent write the code that connects their application to OpenVidu, like the backend that creates the rooms or the page where the meeting is embedded. To get that code right, it needs to know how OpenVidu works in the version you're running. That's why today we're releasing the <strong>OpenVidu Agent Plugin</strong>. Install it once in Claude Code, VS Code, GitHub Copilot, Codex, Cursor or Kiro, and your agent will read the official OpenVidu documentation for your version whenever a task needs it, so the code it writes is up to date and accurate.</p>
-<p>The plugin bundles two components: a documentation server with the <a href="/latest/meet/">OpenVidu Meet</a> and <a href="/latest/docs/">OpenVidu Platform</a> docs of every release from 3.4, and a skill that finds out the version, edition and product of the OpenVidu deployment your project uses. In this post we explain how they work together, how to install the plugin, and how much it improved the answers in our tests.</p>
-
-    
-      <nav class="md-post__action">
-        <a href="2026/10/07/openvidu-agent-plugin/">
           Continue reading
         </a>
       </nav>

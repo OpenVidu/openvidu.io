@@ -177,6 +177,10 @@
          <lastmod>2026-12-01</lastmod>
     </url>
     <url>
+         <loc>https://openvidu.io/blog/2026/12/22/scalable-chat-livekit-websocket/</loc>
+         <lastmod>2026-12-22</lastmod>
+    </url>
+    <url>
          <loc>https://openvidu.io/conditions/cookie-policy/</loc>
          <lastmod>2026-10-30</lastmod>
     </url>
@@ -997,6 +1001,14 @@
          
     </url>
     <url>
+         <loc>https://openvidu.io/blog/category/openvidu-meet/</loc>
+         
+    </url>
+    <url>
+         <loc>https://openvidu.io/blog/category/research/</loc>
+         
+    </url>
+    <url>
          <loc>https://openvidu.io/blog/category/ai/</loc>
          
     </url>
@@ -1013,10 +1025,6 @@
          
     </url>
     <url>
-         <loc>https://openvidu.io/blog/category/research/</loc>
-         
-    </url>
-    <url>
          <loc>https://openvidu.io/blog/category/success-story/</loc>
          
     </url>
@@ -1030,10 +1038,6 @@
     </url>
     <url>
          <loc>https://openvidu.io/blog/category/openvidu-platform/</loc>
-         
-    </url>
-    <url>
-         <loc>https://openvidu.io/blog/category/openvidu-meet/</loc>
          
     </url>
     <url>
