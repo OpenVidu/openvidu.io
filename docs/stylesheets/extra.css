@@ -378,6 +378,25 @@ button.md-tabs__dropdown-toggle {
   color: var(--ov-btn-primary-fg);
 }
 
+/* Deployment types: the Install row of the table, a compact pair of buttons for each type,
+   side by side (Scripts, filled, then the OpenVidu CLI, outlined). The cell never breaks
+   between them: the table widens that column instead. */
+.md-typeset td:has(> .md-button.ov-install-btn) {
+  white-space: nowrap;
+}
+
+.md-typeset td .md-button.ov-install-btn {
+  display: inline-flex;
+  min-height: 28px;
+  margin: 0.2em 0.25em 0.2em 0;
+  padding: 0.1em 0.65em;
+  gap: 0.3em;
+  border-width: 1.5px;
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+
+
 /* Links in body copy: ink-coloured underline in the accent on hover, like the mockup */
 .md-typeset a {
   text-underline-offset: 0.15em;
