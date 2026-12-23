@@ -85,6 +85,7 @@ Keep the secret in your server: never put it in a web page or in a mobile app. T
 - **Keep the stack's directory private.** `openvidu-stack.yml` has every password of the stack.
 - **Keep a copy of it somewhere safe.** If you lose it, you can [create it again](troubleshooting.md#i-lost-the-directory), but on a cloud only a stack deployed with `--remote-state` recovers everything.
 - **Back up the data.** The recordings and the users of OpenVidu Meet are on the server, not in that directory. Choose a method in [Backup and restore](how-to-guides/backup-and-restore.md), and try to restore it once before you need it.
+- **Get a message when something fails.** See [Monitor your stack and get alerts](how-to-guides/monitor-and-alerts.md).
 
 ## What next? { #what-next }
 

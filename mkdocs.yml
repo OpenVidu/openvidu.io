@@ -312,6 +312,7 @@ nav:
               - First steps: docs/self-hosting-cli/first-steps.md
               - Operate a stack: docs/self-hosting-cli/operations.md
               - Troubleshooting: docs/self-hosting-cli/troubleshooting.md
+              - Commands and words: docs/self-hosting-cli/commands.md
               - Upgrade: docs/self-hosting-cli/upgrade.md
               - Configuration:
                   - Changing config: docs/self-hosting-cli/configuration/changing-config.md
@@ -320,6 +321,8 @@ nav:
               - How To Guides:
                   - docs/self-hosting-cli/how-to-guides/index.md
                   - Backup and restore OpenVidu deployments: docs/self-hosting-cli/how-to-guides/backup-and-restore.md
+                  - Renew the certificate or the license: docs/self-hosting-cli/how-to-guides/renew-certificate-and-license.md
+                  - Monitor your stack and get alerts: docs/self-hosting-cli/how-to-guides/monitor-and-alerts.md
                   - Configure external S3: docs/self-hosting-cli/how-to-guides/external-s3.md
                   - Force media traffic through port 443: docs/self-hosting-cli/how-to-guides/force-single-port.md
                   - TURN server security: docs/self-hosting-cli/how-to-guides/turn-security.md

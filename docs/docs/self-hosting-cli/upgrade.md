@@ -18,14 +18,53 @@ Each version of `ov` deploys the same version of OpenVidu. To upgrade, [install 
 
 ## Update a stack { #update-a-stack }
 
-Run it from the stack's directory (`cd <name>`, or `--dir <path>`), with the new `ov`:
+The machines do not change, and your data and configuration are kept. OpenVidu stops for a short while, so do it when nobody is using it.
+
+**1. Make a copy**, in case you need to go back later. See [Backup and restore](how-to-guides/backup-and-restore.md).
+
+**2. Install the `ov` of the new version.** Its installer replaces the one you have:
 
 ```bash
-ov stack update --dry-run   # the plan
-ov stack update             # asks, then updates
+curl -fsSL https://get.openvidu.io/cli/<new-version>/install.sh | sh
+ov version
 ```
 
-The machines do not change. If anything fails, `ov` **goes back to the previous version** by itself.
+**3. See what will change**, from the stack's directory. This does not touch anything:
+
+```console
+$ cd my-stack
+$ ov stack update --dry-run
+update stack "my-stack" on 10.0.0.3 from OpenVidu <old-version> to <new-version>
+configuration: 2 file(s) take <new-version>'s version, 0 keep your edits, 0 new, 0 removed, 18 unchanged
+…
+(dry run — nothing changed; the stack still runs <old-version>)
+```
+
+If a file says `in conflict`, you and the new version changed the same lines. Keep a copy of your change, undo it, update, and make it again.
+
+**4. Update.** It shows the same plan and asks before starting:
+
+```bash
+ov stack update
+```
+
+**5. Check it.** Make a test call too:
+
+```bash
+ov stack test
+```
+
+### If the update fails { #if-the-update-fails }
+
+`ov` **goes back to the previous version** by itself: when a step fails, and also when the new version does not answer in time. It says so at the end, and your stack keeps working as before:
+
+```console
+ov: the update from <old-version> to <new-version> failed and was rolled back: the node runs <old-version> again, unchanged
+```
+
+The reason is in the line that starts with `✗`, a little above. Solve it and run `ov stack update` again.
+
+### Differences between editions { #update-editions }
 
 === "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
 

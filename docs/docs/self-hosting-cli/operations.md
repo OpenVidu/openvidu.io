@@ -31,6 +31,8 @@ From anywhere else, add `--dir <path>`. On a server of the stack, use `sudo`. If
 | --- | --- |
 | Install a new version | [`ov stack update`](upgrade.md) |
 | Back up the data, or restore it | [Backup and restore](how-to-guides/backup-and-restore.md) |
+| Renew the certificate or the license | [Its guide](how-to-guides/renew-certificate-and-license.md) |
+| Get a message when something fails | [Monitor your stack](how-to-guides/monitor-and-alerts.md) |
 | Support more users | [Scale the media nodes](#autoscaling), or a bigger machine: `ov stack deploy <name> --cloud <cloud> --param …`, in the administration guide of your cloud |
 | Turn the machines off for some days | [Power off the machines](#power-off-the-machines) |
 | Use the stack from another computer | [`ov stack import`](single-node/on-premises/admin.md#operate-from-another-machine) |

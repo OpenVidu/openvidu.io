@@ -86,7 +86,7 @@ Let's Encrypt has to reach your server. Check that the domain points to it and t
 ov stack restart caddy-proxy
 ```
 
-Let's Encrypt does not work on High Availability: use your own certificate there.
+Let's Encrypt does not work on High Availability: use your own certificate there. If you use your own certificate, it may have expired: see [how to know and renew it](how-to-guides/renew-certificate-and-license.md#the-certificate).
 
 **3. Are the ports open?** See [how to check them](#check-the-ports), just below.
 
@@ -146,7 +146,7 @@ ov stack status --wait
 ov stack test
 ```
 
-If you did not change anything, look at the [space left on the disk](#the-disk-is-almost-full).
+If you did not change anything, look at the [space left on the disk](#the-disk-is-almost-full). On **PRO**, if several services restart at the same time, it can be [the license](how-to-guides/renew-certificate-and-license.md#the-license).
 
 ## The server does not answer { #the-server-does-not-answer }
 

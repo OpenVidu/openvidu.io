@@ -14,7 +14,7 @@ What you need to back up is:
 - **The data**: recordings (in MinIO or S3), and statistics and OpenVidu Meet's rooms and users (in MongoDB).
 - **The configuration**: the stack's directory on your machine, with `openvidu-stack.yml`. On COMMUNITY, also `/opt/openvidu/config/` and the Docker Compose files in `/opt/openvidu/`. On PRO, also the service files you edited: save each one with `ov stack config file get <doc> --out <file>`.
 
-There are four methods:
+If you have a **COMMUNITY** server and want something simple, follow [A simple backup, step by step](#a-simple-backup). The rest of the page has four methods, for the other cases and to automate the copies:
 
 1. Snapshots of the whole machines, with your provider.
 2. A copy of `/opt/openvidu/`. COMMUNITY only.
@@ -24,6 +24,101 @@ There are four methods:
 !!! warning "PRO deployments on Kubernetes"
 
     Use [Method 3](#method-3-only-backup-data-from-minios3-and-mongodb) or, with external services, [Method 4](#method-4-only-snapshots-provided-by-external-services-used-for-s3-or-mongodb). **Method 2 does not copy the data of PRO**, and Method 1 has not been tested on it.
+
+## A simple backup, step by step { #a-simple-backup }
+
+It copies a **COMMUNITY** server into one file on your machine: the configuration, the recordings and the users and rooms of OpenVidu Meet. OpenVidu stops while it is copied, so do it when nobody is using it.
+
+### Make the copy { #simple-backup }
+
+Run this on your machine, from the stack's directory, with the address and the SSH key of your server:
+
+1. Stop OpenVidu:
+
+    ```bash
+    cd my-stack
+    ov stack stop
+    ```
+
+2. Copy it. It takes longer the more recordings you have:
+
+    ```bash
+    ssh -i ~/.ssh/id_ed25519 ubuntu@<server> "sudo tar -C /opt -czf - openvidu" > openvidu-backup.tar.gz
+    ```
+
+    Messages that end in `socket ignored` are normal.
+
+3. Start it again:
+
+    ```bash
+    ov stack start
+    ov stack status --wait
+    ```
+
+4. Check that the file is complete. It prints `OK`:
+
+    ```bash
+    gzip -t openvidu-backup.tar.gz && echo OK
+    ```
+
+Keep the file **outside the server**, and private: it has every password of the stack.
+
+If the recordings are in an [external S3](external-s3.md) or in the storage of your cloud, they are not in this file. [Method 4](#method-4-only-snapshots-provided-by-external-services-used-for-s3-or-mongodb) says how to copy them.
+
+### Restore it on the same server { #simple-restore }
+
+This puts everything as it was when you made the copy. **What was created later is lost.**
+
+1. Stop OpenVidu, from the stack's directory:
+
+    ```bash
+    ov stack stop
+    ```
+
+2. Put the copy in its place. What was there is kept aside, in `/opt/openvidu.old`:
+
+    ```bash
+    ssh -i ~/.ssh/id_ed25519 ubuntu@<server> "sudo mv /opt/openvidu /opt/openvidu.old && sudo tar -C /opt -xzf -" < openvidu-backup.tar.gz
+    ```
+
+3. Start it, and check it:
+
+    ```bash
+    ov stack start
+    ov stack status --wait
+    ov stack test
+    ```
+
+4. Enter OpenVidu Meet and check that your rooms and recordings are there. Then delete what you kept aside:
+
+    ```bash
+    ssh -i ~/.ssh/id_ed25519 ubuntu@<server> "sudo rm -r /opt/openvidu.old"
+    ```
+
+### Restore it on a new server { #simple-restore-new-server }
+
+If you lost the server:
+
+1. Deploy OpenVidu on the new one, with the **same version** of `ov` and the same domain, in a new directory. Follow the [installation guide](../single-node/on-premises/install.md#deploy).
+
+2. Restore the copy there, with the [steps above](#simple-restore) and the address of the new server.
+
+3. The passwords are now those of the copy, so create the stack's directory again from the server, with another name:
+
+    ```bash
+    cd ..
+    ov stack import restored-stack --ssh ubuntu@<new-server> --ssh-key ~/.ssh/id_ed25519
+    cd restored-stack
+    ov stack test
+    ```
+
+    From now on use this directory, and delete the one of the first step.
+
+4. Point the DNS record of the domain to the new server.
+
+!!! tip "Try it before you need it"
+
+    A copy you have never restored may not work. Restore it once on a test server.
 
 ## Which backup method should I use?
 
@@ -89,7 +184,6 @@ export AWS_DEFAULT_REGION="<S3_REGION>"
 
 - `RESTIC_REPOSITORY`: where the copies are stored, for example `s3:https://s3.amazonaws.com/<bucket>`.
 - `RESTIC_PASSWORD`: encrypts the copies. **Without it you cannot restore them.**
-- `RESTIC_HOST_TAG`: a name for the server, set below.
 - `OV_RESTIC_CACHE`: a local directory for restic.
 - `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`: the credentials of the bucket.
 - `AWS_DEFAULT_REGION`: the region of the bucket. With MinIO, any value.
@@ -611,7 +705,7 @@ From the stack's directory:
 
     === "OpenVidu **COMMUNITY**{ .openvidu-tag .openvidu-community-tag }"
 
-        Import the stack again with its new address: `ov stack import --ssh <user>@<new address> --replace`.
+        Import the stack again with its new address: `ov stack import --ssh <user>@<new address> --ssh-key <key> --replace`.
 
     === "OpenVidu **PRO**{ .openvidu-tag .openvidu-pro-tag }"
 
