@@ -312,7 +312,6 @@ nav:
               - First steps: docs/self-hosting-cli/first-steps.md
               - Operate a stack: docs/self-hosting-cli/operations.md
               - Troubleshooting: docs/self-hosting-cli/troubleshooting.md
-              - Commands and words: docs/self-hosting-cli/commands.md
               - Upgrade: docs/self-hosting-cli/upgrade.md
               - Configuration:
                   - Changing config: docs/self-hosting-cli/configuration/changing-config.md
@@ -333,6 +332,7 @@ nav:
                   - Deploy and configure with an external proxy: docs/self-hosting-cli/how-to-guides/deploy-with-external-proxy.md
                   - Customize OpenVidu Meet base path: docs/self-hosting-cli/how-to-guides/customize-meet-base-path.md
                   - Create AWS certificate for HA: docs/self-hosting-cli/how-to-guides/create-configure-AWS-certificate.md
+              - Command reference and glossary: docs/self-hosting-cli/commands.md
       - AI Services:
           - Overview: docs/ai/overview.md
           - Live captions: docs/ai/live-captions.md

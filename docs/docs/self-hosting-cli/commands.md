@@ -1,9 +1,9 @@
 ---
-title: "Command reference of the OpenVidu CLI"
+title: "Command reference and glossary of the OpenVidu CLI"
 description: "Every command of the OpenVidu CLI at a glance: what each one does, an example you can copy, and what the words of the documentation mean."
 ---
 
-# Commands and words
+# Command reference and glossary
 
 --8<-- "self-hosting-cli/common/cli-chip.md"
 
