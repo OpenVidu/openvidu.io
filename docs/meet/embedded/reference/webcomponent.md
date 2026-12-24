@@ -30,6 +30,16 @@ One of **`room-url`** or **`recording-url`** is required: the former determines 
 
 	You can obtain a room's access links programmatically from your backend with the [REST API](rest-api.md): the `access.anonymous.moderator.url`, `access.anonymous.speaker.url` and `access.user.url` properties of the [MeetRoom :fontawesome-solid-external-link:{.external-link-icon}](api.html#/schemas/MeetRoom){:target="_blank"} object, or the unique `accessUrl` of an [identified-guest member](../../features/room-members/overview.md#users-vs-identified-guests).
 
+## Preloading { #preloading }
+
+The script above is small. The rest of the Web Component is downloaded the first time an `<openvidu-meet>` element is added to the page. If your page adds the element later, for example when the user clicks a "Join" button, preload that download so the meeting shows up sooner after the click:
+
+```html
+<link rel="modulepreload" href="https://{{ your-domain }}/meet/v1/openvidu-meet.esm.js" crossorigin>
+```
+
+Use the same address as in the script, changing only the file name. Add the link only to pages where the user is likely to join a meeting, since the browser downloads the whole Web Component even if no meeting is opened. If the page already contains the `<openvidu-meet>` element when it loads, you don't need it.
+
 ## Content Security Policy { #content-security-policy }
 
 The Web Component runs in your page and opens its connections to OpenVidu Meet from it. If your page sets a [Content Security Policy :fontawesome-solid-external-link:{.external-link-icon}](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP){:target="_blank"}, allow the OpenVidu Meet origin in `connect-src` for HTTPS requests and for WebSocket too (`wss://`). The realtime connection of a participant [waiting to be admitted](../../features/meetings/locked-room.md) uses the WebSocket one.
