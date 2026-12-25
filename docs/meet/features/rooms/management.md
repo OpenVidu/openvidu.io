@@ -141,15 +141,17 @@ The visual appearance of your rooms (the color scheme of the meeting view) is co
 ![Room appearance settings in the Configuration page](../../../assets/images/meet/rooms/management/room-appearance-dark.png#only-dark){ .round-corners loading=lazy }
 ![Room appearance settings in the Configuration page](../../../assets/images/meet/rooms/management/room-appearance-light.png#only-light){ .round-corners loading=lazy }
 
-You can set separately the color of:
+Turn on **"Use my own visual design"** and choose a **Light** or a **Dark** base, which keeps the text readable over your colors. Then set each color separately:
 
-- **Main background**: background color of the meeting view.
+- **Meeting background**: background color of the meeting view.
 - **Main controls**: colors for the main control buttons (mic, camera, etc.)
 - **Secondary elements**: colors for logos, icons, borders and subtle details.
 - **Highlights & accents**: colors for active states and highlighted items.
 - **Panels & dialogs**: background color for side panels and dialog boxes.
 
-You can also choose between a `light` and a `dark` background style, to ensure the displayed text is always readable after applying your color scheme.
+Each color starts at the default of the base. Pick it with the color picker, or type it as a hexadecimal value (`#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`), so it can also carry transparency. A live preview of the meeting shows the result as you go.
+
+Press **"Save Changes"** to apply the colors, or **"Reset Colors"** to go back to the saved ones. Turning off the switch of a saved custom design is applied at once, without saving.
 
 ## REST API reference { #rest-api-reference }
 
