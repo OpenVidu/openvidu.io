@@ -31,7 +31,9 @@ The **Visible participants** selector sets how many remote participants appear i
 
 ## Your own video
 
-When there are other participants in the meeting, your own video floats over the layout by default, as a small tile that you can drag and resize. Under **Your video** in the same tab you can choose **In the grid** to dock it as one more tile of the grid, and **Floating** to float it again. The same switch is available from the float button that appears when you hover over your video tile, and the choice is remembered in your browser for the next meetings.
+When there are other participants in the meeting, your own video floats over the layout by default, as a small tile in a corner. Drag it and it settles in the nearest corner; drag any of its own corners to resize it. With the keyboard, reach it with the Tab key and move it to another corner with the arrow keys. The corner and the size are remembered in your browser until you dock the video yourself.
+
+Under **Your video** in the same tab you can choose **In the grid** to dock it as one more tile of the grid, and **Floating** to float it again. The same switch is available from the float button that appears when you hover over your video tile, and the choice is remembered in your browser for the next meetings.
 
 <a class="glightbox" href="/media/meet/meetings/smart-layout/own-video-dark.mp4" data-type="video" data-gallery="dark"><video class="round-corners lazy-video" src="/media/meet/meetings/smart-layout/own-video-dark.mp4#only-dark" preload="none" muted playsinline loop></video></a>
 <a class="glightbox" href="/media/meet/meetings/smart-layout/own-video-light.mp4" data-type="video" data-gallery="light"><video class="round-corners lazy-video" src="/media/meet/meetings/smart-layout/own-video-light.mp4#only-light" preload="none" muted playsinline loop></video></a>
