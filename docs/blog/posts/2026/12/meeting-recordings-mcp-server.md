@@ -1,12 +1,13 @@
 ---
-title: "Meeting recordings MCP server: ask your meetings questions, self-hosted (2026)"
-draft: true
+title: 'Meeting recordings MCP server: ask your meetings questions, self-hosted (2026)'
+draft: false
 date:
-  created: 2026-12-03
+  created: 2026-12-03T00:00:00.000Z
 slug: meeting-recordings-mcp-server
 description: >-
-  Build an MCP server over your meeting recordings on OpenVidu Platform: one audio track
-  per participant, local Whisper and Qwen3, cited answers. Self-hosted and free.
+  Build an MCP server over your meeting recordings on OpenVidu Platform: one
+  audio track per participant, local Whisper and Qwen3, cited answers.
+  Self-hosted and free.
 cover_image: cover.png
 categories:
   - AI
