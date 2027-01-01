@@ -24,9 +24,9 @@ dependencies = [
 build = [
     "mike==2.2.0",
     "mkdocs==1.6.1",
-    "pymdown-extensions==13.1",
-    "mkdocs-material[imaging]==9.8.2",
-    "pygments==2.21.0",
+    "pymdown-extensions==14.1",
+    "mkdocs-material[imaging]==9.8.3",
+    "pygments==2.21.1",
     "mkdocs-glightbox==0.5.3",
     "mkdocs-llmstxt==0.5.1",
     "mkdocs-rss-plugin==1.20.0",
@@ -38,9 +38,9 @@ build = [
 # Same, minus mike and the imaging extra: the lightweight link-validation build.
 validate = [
     "mkdocs==1.6.1",
-    "pymdown-extensions==13.1",
-    "mkdocs-material==9.8.2",
-    "pygments==2.21.0",
+    "pymdown-extensions==14.1",
+    "mkdocs-material==9.8.3",
+    "pygments==2.21.1",
     "mkdocs-glightbox==0.5.3",
     "mkdocs-llmstxt==0.5.1",
     "mkdocs-rss-plugin==1.20.0",
